@@ -21,3 +21,5 @@ ffmpeg -nostdin -hide_banner -loglevel error -xerror -y -i "$1" -map 0:a:0 \
 ffmpeg -nostdin -hide_banner -loglevel error -xerror -i "$tmp" -f null -
 mv -- "$tmp" "$out"
 printf 'Ready: %s\n' "$out"
+
+if command -v node >/dev/null 2>&1; then node "$root/tools/prepare-sync.mjs"; fi

@@ -20,3 +20,7 @@
 node_modules/
 __pycache__/
 .DS_Store
+
+# Local analysis and private renders
+*.response.js
+*.private.html
