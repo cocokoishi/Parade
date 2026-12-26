@@ -35,7 +35,7 @@ class Projector {
     }));
     sky.layers.set(3);sky.frustumCulled=false;sky.renderOrder=999;world.add(sky);
     this.atlas=screenMaterial(cloudBake,{field:u.field,grit:u.grit});
-    if(this.software)lab.sky.setSize(896,336);else lab.sky.setSize(2048,768);
+    lab.sky.setSize(2048,768);
     this.bake();
     const n=2048;
     const map=this.map=new T.WebGLRenderTarget(n,n,{depthBuffer:true});
@@ -43,7 +43,13 @@ class Projector {
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,1,100);
     this.depthOnly=new T.MeshDepthMaterial({side:T.DoubleSide});
     this.depthOnly.colorWrite=false;
-    this.maxAA=gl.getParameter(gl.MAX_SAMPLES);
+    // A floating point target may support fewer MSAA levels than an
+    // RGBA8 window. Query the colour and depth formats separately.
+    const colour=lab.hdr?gl.RGBA16F:gl.RGBA8;
+    const amounts=format=>Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)||[]);
+    const depthSamples=amounts(gl.DEPTH_COMPONENT24);
+    this.levels=amounts(colour).filter(value=>value<=4&&depthSamples.includes(value)).sort((a,b)=>b-a);
+    this.maxShadow=min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.fence=null;});
     canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.bake();});
   }
@@ -57,7 +63,11 @@ class Projector {
     this.width=w;this.height=h;this.camera.aspect=w/h;
     if(this.cpu){this.cpu.resize(w,h);return;}
     if(this.renderer.domElement.width!==w||this.renderer.domElement.height!==h)this.renderer.setSize(w,h,false);
-    this.lab.resize(w,h,aa?min(4,this.maxAA):0);
+    const ceiling=w*h>4100000?2:4;
+    const samples=aa ? this.levels.find(n=>n<=ceiling)||0 : 0;
+    this.lab.resize(w,h,samples);
+    const size=aa?this.maxShadow:2048;
+    if(this.map.width!==size)this.map.setSize(size,size);
     this.camera.aspect=w/h;
   }
   load(name,activate=true) {
@@ -87,8 +97,10 @@ class Projector {
     }
     return set;
   }
-  prepareNext(){
-    const i=this.details.shot,next=cuts[i+1]?.[1];
+  prepareNext(index=this.details.shot+1){
+    const i=this.details.shot,location=cuts[i]?.[1];
+    while(cuts[index]?.[1]===location)index++;
+    const next=cuts[index]?.[1];
     if(!next||this.cache.has(next)||this.preparing===next||this.lost)return;
     this.preparing=next;
     const fn=()=>{
@@ -234,10 +246,10 @@ export function serve(){
       const finish=()=>{
         try{
           if(p.lost){bitmap.close();return;}
-          if(!draft&&!p.ready()){setTimeout(finish,6);return;}
+          if(!draft&&!p.ready()){setTimeout(finish,1);return;}
           postMessage({kind:'paint',id:m.id,shot:detail.shot,triangles:detail.triangles,
-            seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover,bitmap},[bitmap]);
-          if(m.running&&!draft)p.prepareNext();
+            seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover,samples:p.lab?.main.samples,bitmap},[bitmap]);
+          if(!draft&&(m.running||m.cover))p.prepareNext(m.cover?0:undefined);
         }catch(e){fail(e);}
       };
       if(draft)finish();else setTimeout(finish,0);

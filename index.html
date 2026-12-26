@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect rx='6' width='40' height='40' fill='%23081115'/%3E%3Cpath fill='%23ffcb73' d='M19 20Q9 8 1 9L8 22L15 21Q9 24 11 32L19 26L20 31L21 26L29 32Q31 24 25 21L32 22L39 9Q31 8 21 20L20 10Z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="title-mode">
+<body class="title-mode priming">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.4v17.2a.8.8 0 0 0 1.23.68l13.9-8.6a.8.8 0 0 0 0-1.36l-13.9-8.6A.8.8 0 0 0 6 3.4Z" stroke="none" fill="currentColor"/></symbol>
@@ -119,10 +119,10 @@
       </div>
       <div class="quality" role="group" aria-labelledby="quality-title">
         <span id="quality-title" data-string="quality">画質</span>
-        <button type="button" data-quality="print" aria-pressed="false" data-string="print" hidden>上映版</button>
-        <button type="button" data-quality="screen" aria-pressed="true" data-string="screen">標準</button>
+        <button type="button" data-quality="screen" aria-pressed="false" data-string="screen">等倍</button>
+        <button type="button" data-quality="cinema" aria-pressed="true" data-string="cinema">シネマ</button>
         <button type="button" data-quality="uhd" aria-pressed="false">4K</button>
-        <button type="button" data-quality="draft" aria-pressed="false" data-string="draft">下見</button>
+        <button type="button" data-quality="draft" aria-pressed="false" data-string="draft" hidden>互換</button>
       </div>
       <p id="quality-tip"></p>
       <label class="switch"><span data-string="calm">動きを抑える</span><input type="checkbox" id="calm"></label>

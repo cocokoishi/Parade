@@ -24,6 +24,10 @@ async function run() {
       if(m.text().startsWith('Screening')) console.log(m.text());
     });
     await page.route(/^https?:/,async route=>{issues.push('Unexpected network request');await route.abort();});
+    // Exercise the Native setting for the long synthetic-device run.
+    await page.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{
+      document.querySelector('[data-quality=screen]').click();
+    }));
     await page.goto(pathToFileURL(file).href);
     await page.waitForSelector('body.webgl #screen[data-sync=recording] #projection[data-renderer="webgl2"]');
     const pixels=await page.evaluate(()=>{
@@ -47,7 +51,7 @@ async function run() {
       // Observe the real browser clock without advancing or replacing it.
       const desc=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
       let sampled=-1, previousShot=-1;
-      const stats=window.stats={samples:0,maxError:0,missedEdits:0,shots:[]};
+      const stats=window.stats={samples:0,webgl:0,maxError:0,missedEdits:0,shots:[]};
       Object.defineProperty(audio,'currentTime',{...desc,get(){
         sampled=desc.get.call(this);
         return sampled;
@@ -58,6 +62,7 @@ async function run() {
         const cuts=Theatre.cuts;
         const end=cuts.at(-1)[0];
         stats.samples++;
+        if (canvas.dataset.submittedRenderer==='webgl2') stats.webgl++;
         stats.maxError=Math.max(stats.maxError,Math.abs(pts-Math.min(end,sampled)));
         if(pts<cuts[shot][0] || (pts>=cuts[shot+1][0] && pts<end)) stats.missedEdits++;
         if(shot!==previousShot) {
@@ -81,7 +86,7 @@ async function run() {
     }
     const stats=await page.evaluate(()=>window.stats);
     console.log('Observed',stats.samples,'frames across',new Set(stats.shots).size,
-      'shots. Max clock sampling error',stats.maxError.toFixed(6),'s');
+      'shots,',stats.webgl,'WebGL requests. Max clock sampling error',stats.maxError.toFixed(6),'s');
     assert.equal(stats.missedEdits,0);
     assert(stats.maxError<.00001);
     for (const t of [20.72,20.75,39.93,63.7,147.95,231.18,313.54,1.55]) {

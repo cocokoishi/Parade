@@ -1,37 +1,27 @@
 // A depth-buffered software projection of the very same Three.js scene.
 // Used for the first projection while WebGL compiles, and on devices whose
 // browser cannot create a WebGL 2 context. Vertices stay in three dimensions.
-import {T,V,C,sat,min,max,sqrt,pow,abs,sin,cos,floor,mix,fract,seq,rng} from './craft.js';
-const pack=(r,g,b)=>0xff000000|(min(255,max(0,r))|0)|(min(255,max(0,g))<<8)|(min(255,max(0,b))<<16);
-const tone=x=>255*sqrt(sat((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));
-const srgb=(x,e)=>[tone(x.r*e),tone(x.g*e),tone(x.b*e)];
-const side=256;
-const grid=new Float32Array(side*side);
-const rnd=rng(579122);
-for(let i=0;i<grid.length;i++)grid[i]=rnd();
-function veil(x,y){
-  const a=floor(x),b=floor(y),l=a&255,r=(a+1)&255,t=(b&255)*side,d=((b+1)&255)*side;
-  const u=x-a,v=y-b;
-  return mix(mix(grid[t+l],grid[t+r],u),mix(grid[d+l],grid[d+r],u),v);
-}
+import {T,C,sat,min,max,sqrt,abs,floor,mix} from './craft.js';
+import {SoftLight,pack,tone,srgb,grid,veil} from './softlight.js';
 const makeTri=()=>({x:0,y:0,z:0});
 const white=C(0xffffff);
 export class Raster {
   constructor(canvas){
     this.canvas=canvas;this.g=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
-    this.project=new T.Matrix4();this.local=new T.Matrix4();
+    this.local=new T.Matrix4();
     this.world=new T.Matrix4();this.m=new T.Matrix4();this.normalMatrix=new T.Matrix3();
     this.sceneVP=new T.Matrix4();
     this.source=new Float32Array(90000);
     this.cuts=[makeTri(),makeTri(),makeTri(),makeTri(),makeTri()];
     this.luminous=[];this.labels=[];
+    this.light=new SoftLight();this.tag=0;
   }
   resize(w,h){
     if(w===this.w&&h===this.h)return;
     this.canvas.width=this.w=w;this.canvas.height=this.h=h;
     this.pixels=this.g.createImageData(w,h);
     this.colour=new Uint32Array(this.pixels.data.buffer);
-    this.depth=new Float32Array(w*h);
+    this.depth=new Float32Array(w*h);this.light.resize(w,h);
   }
   horizon(s){
     const {camera}=s,w=this.w,h=this.h,c=this.colour;
@@ -42,6 +32,7 @@ export class Raster {
     const sun=u.sunVec.value.clone().multiplyScalar(900).add(camera.position).project(camera);
     const sx=w*(.5+.5*sun.x),sy=h*(.5-.5*sun.y);
     const ax=2/camera.projectionMatrix.elements[0],ay=2/camera.projectionMatrix.elements[5];
+    this.sunPixel=sx;
     const sea=s.water?.position.y;
     const underwater=u.haze.value.w>0;
     this.rays=[world[1]*ax/w,-world[5]*ay/h,.5*(world[5]*ay-world[1]*ax)-world[9]];
@@ -53,7 +44,7 @@ export class Raster {
         const rx=x/h,ry=y/h;
         const glow=sun.z<1?max(0,1/(.34+(dx*dx+dy*dy)*13)-.16)*61:0;
         const bank=veil(rx*7,ry*13)*.54+veil(rx*15,ry*32)*.27+veil(rx*57,ry*111)*.19;
-        const cloud=(bank-.5)*(underwater?57:157);
+        const cloud=(bank-.5)*(underwater?57:127);
         const g=altitude>=0?hi:floor;
         const k=sat(.052+abs(altitude)*(altitude>0?1.81:4.67));
         const shade=underwater?.53+altitude*.43:sea!==undefined&&altitude<0?.67:1.;
@@ -78,14 +69,14 @@ export class Raster {
     const dz=((z1-z0)-az*(y1-y0))/det;
     let left=x0+(start-y0)*ax,z=z0+(start-y0)*az;
     const dx1=(x1-x0)/(y1-y0),dx2=(x2-x1)/(y2-y1);
-    const w=this.w,c=this.colour,d=this.depth;
+    const w=this.w,c=this.colour,d=this.depth,ids=this.light.ids;
     for(let y=start;y<end;y++,left+=ax,z+=az){
       const other=y<y1?x0+dx1*(y-y0):x1+dx2*(y-y1);
       const a=max(0,Math.ceil(min(left,other))),b=min(w,Math.ceil(max(left,other)));
       let depth=z+dz*(a-left);
       const stop=y*w+b;
       for(let px=y*w+a;px<stop;px++,depth+=dz){
-        if(depth>d[px]){d[px]=depth;c[px]=col;}
+        if(depth>d[px]){d[px]=depth;c[px]=col;ids[px]=this.tag;}
       }
     }
   }
@@ -115,11 +106,12 @@ export class Raster {
     const finish=uniform.finish?.value,kind=finish?.w;
     if(kind===7)return;
     const pigment=uniform.pigment.value||white;
+    const stamp=this.light.register(mat,obj)<<24;
     const count=obj.isInstancedMesh?obj.count:1;
     const geom=obj.geometry,P=geom.attributes.position,N=geom.attributes.normal;
     if(!N)return;
     const n=P.count,index=geom.index?.array,idx=index?index.length:n;
-    if(n*7>this.source.length)this.source=new Float32Array(n*7);
+    if(n*10>this.source.length)this.source=new Float32Array(n*10);
     const points=P.array,normals=N.array;
     const src=this.source,halfX=this.w*.5,halfY=this.h*.5;
     const pixelUnit=s.camera.projectionMatrix.elements[5]*halfY;
@@ -130,9 +122,8 @@ export class Raster {
     const near=s.camera.near,far=s.camera.far;
     const haze=u.haze.value,lighting=u.sunLux.value,ambient=u.skyLux.value;
     const fog=u.fogLight.value;
-    const fogR=tone(fog.r),fogG=tone(fog.g),fogB=tone(fog.b);
+    const fogR=tone(fog.r+.007),fogG=tone(fog.g+.013),fogB=tone(fog.b+.021);
     const g=finish?.z||0;
-    const diffuse=.44*max(lighting.r,lighting.g,lighting.b);
     if(!geom.boundingSphere)geom.computeBoundingSphere();
     const bounds=geom.boundingSphere,centre=bounds.center;
     this.calls++;
@@ -156,9 +147,9 @@ export class Raster {
       if(uniform.typeplate){
         this.labels.push({image:uniform.typeplate.value.image,X,Y,W,m:M.slice(0),w:diameter});
       }
-      const visibility=Math.exp(-max(0,W)*haze.x*.915);
+      const visibility=Math.exp(-max(0,W)*haze.x*1.078);
       const e=s.fx.exposure;
-      let lr=ambient.r*.66+g,lg=ambient.g*.66+g,lb=ambient.b*.66+g;
+      let lr=ambient.r*.815+g,lg=ambient.g*.815+g,lb=ambient.b*.815+g;
       const E=matrix.elements;
       if(W<24)for(let j=0;j<4;j++){
         const light=u.lamps.value[j];
@@ -178,13 +169,13 @@ export class Raster {
         const ax=Math.round((1+X/W)*halfX),ay=Math.round((1-Y/W)*halfY);
         if(ax>=0&&ay>=0&&ax<this.w&&ay<this.h){
           const k=ay*this.w+ax;
-          if(this.depth[k]<1/W){this.colour[k]=pack(red+fr,green+fg,blue+fb);this.depth[k]=1/W;}
+          if(this.depth[k]<1/W){this.colour[k]=pack(red+fr,green+fg,blue+fb);this.depth[k]=1/W;this.light.ids[k]=0;}
         }
         continue;
       }
       this.triangles+=idx/3;
       const A=this.normalMatrix.getNormalMatrix(matrix).elements;
-      for(let j=0,k=0;j<n*3;j+=3,k+=7){
+      for(let j=0,k=0;j<n*3;j+=3,k+=10){
         const vx=points[j],vy=points[j+1],vz=points[j+2];
         const w=M[3]*vx+M[7]*vy+M[11]*vz+M[15];
         const a=halfX*(w+M[0]*vx+M[4]*vy+M[8]*vz+M[12]);
@@ -200,24 +191,25 @@ export class Raster {
           if(v>.301&&v<.699)k1*=2.07;
         }
         src[k+3]=k1;
+        src[k+7]=unit*ax;src[k+8]=unit*ay;src[k+9]=unit*az;
       }
       for(let j=0;j<idx;j+=3){
-        const a=index?index[j]*7:j*7,b=index?index[j+1]*7:a+7,c=index?index[j+2]*7:b+7;
+        const a=index?index[j]*10:j*10,b=index?index[j+1]*10:a+10,c=index?index[j+2]*10:b+10;
         const low=min(src[a+2],src[b+2],src[c+2]);
         const x0=src[a+4],y0=src[a+5],x1=src[b+4],y1=src[b+5],x2=src[c+4],y2=src[c+5];
         if(low>near&&(max(x0,x1,x2)<0||min(x0,x1,x2)>=this.w||max(y0,y1,y2)<0||min(y0,y1,y2)>=this.h))continue;
-        const value=(src[a+3]+src[b+3]+src[c+3])*.33333;
+        const value=(src[a+3]+src[b+3]+src[c+3])*.347;
         let col=pack(red*value+fr,green*value+fg,blue*value+fb);
+        const nx=src[a+7]+src[b+7]+src[c+7];
+        const ny=src[a+8]+src[b+8]+src[c+8];
+        const nz=src[a+9]+src[b+9]+src[c+9];
+        const inv=127/sqrt(nx*nx+ny*ny+nz*nz+1.e-9);
+        this.tag=stamp|((nx*inv+127.5)|0)|(((ny*inv+127.5)|0)<<8)|(((nz*inv+127.5)|0)<<16);
         if(uv&&code==='mask'){
-          const x=abs(uv[2*a/7]-.5)*2,y=uv[2*a/7+1]*2-1;
+          const x=abs(uv[2*a/10]-.5)*2,y=uv[2*a/10+1]*2-1;
           if((x-.42)**2+((y-.12-.28*(x-.4))*3.4)**2<.075)col=pack(29,20,17);
           else if((x-.57)**2+(y+.12)**2<.037||(x<.32&&abs(y+.52)<.066))col=pack(169,36,14);
           else if(y>.688)col=pack(194,138,69);
-        }
-        if(uv&&code==='iris'){
-          const x=-cos(uv[2*a/7]*6.2831853)*sin(uv[2*a/7+1]*3.14159),y=-cos(uv[2*a/7+1]*3.14159);
-          col=x*x+1.71*y*y<.21?pack(6,9,11):pack(165*value,101*value,49*value);
-          if((x+.31)**2+(y-.38)**2<.018)col=pack(223,227,214);
         }
         if(low<=near){
           if(max(src[a+2],src[b+2],src[c+2])>near)this.clipped(a,b,c,near,col);
@@ -236,16 +228,25 @@ export class Raster {
         let a=c[k],red=a&255,green=(a>>8)&255,blue=(a>>16)&255;
         const alt=x*rx+y*ry+rz;
         if(D>0&&alt<0&&-alt>D*z[k]&&ry<-.00001){
-          const ty=floor(y-2*alt/ry+veil(x*.076,y*.237+s.t*.461)*7);
-          const q=c[x+max(0,min(h-1,ty))*w];
-          const u=veil(x*.031,y*.43+s.t*.276)*.34+.423;
-          red=19+u*(q&255);green=36+u*((q>>8)&255);blue=39+u*((q>>16)&255);
+          const broad=veil(x*.023,y*.298+s.t*.58);
+          const fine=veil(x*.112-s.t*.43,y*.96+s.t*.341);
+          const ripples=(broad+fine-1);
+          const amount=1-1/(1-alt*7);
+          const ty=floor(y-2*alt/ry+(.036*ripples*amount)*h);
+          const tx=floor(x+.017*h*amount*(fine-.5));
+          const q=c[max(0,min(w-1,tx))+max(0,min(h-1,ty))*w];
+          const u=.59+.39*ripples;
+          const lateral=(x-this.sunPixel)/h;
+          const flare=max(0,ripples-.28)*min(1,s.f.u.sunLux.value.r*.3)*
+            (18+422/(1+lateral*lateral*103));
+          red=13+u*(q&255)+flare;green=22+u*((q>>8)&255)+flare*.84;blue=29+u*((q>>16)&255)+flare*.63;
         }
         const g=grid[(k*53+k%53)&65535]*8-4;
         const l=(s.fx.fade||.01)*(.992-.96*((x/w-.5)**2+t*t));
         c[k]=pack(red*l+g,green*l+g,blue*l+g);
       }
     }
+    this.light.lens(this,s);
     const ctx=this.g;
     ctx.putImageData(this.pixels,0,0);
     for(const {image,X,Y,W,m} of this.labels){
@@ -262,15 +263,24 @@ export class Raster {
       grad.addColorStop(1,'rgba('+R+','+G+','+B+',0)');
       ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
+    for(const item of this.light.layers){
+      if(item.isMesh)this.light.halo(this,s,item);
+      else this.light.particles(this,s,item);
+    }
     ctx.globalCompositeOperation='source-over';
   }
   render(world,s){
     this.shot=s;this.calls=0;this.triangles=0;
-    this.depth.fill(0);this.labels.length=0;this.luminous.length=0;
+    this.depth.fill(0);this.labels.length=0;this.luminous.length=0;this.light.clear();
     this.horizon(s);
     world.updateMatrixWorld(true);
     this.sceneVP.multiplyMatrices(s.camera.projectionMatrix,s.camera.matrixWorldInverse);
-    world.traverseVisible(o=>{if(o.isMesh)this.geometry(o);});
+    world.traverseVisible(o=>{
+      if(o.isPoints||o.isLineSegments||o.material?.uniforms?.streak){
+        this.light.layers.push(o);
+      }else if(o.isMesh)this.geometry(o);
+    });
+    this.light.shade(this,s);
     this.finish(s);
     return {calls:this.calls,triangles:this.triangles};
   }

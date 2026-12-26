@@ -1,14 +1,13 @@
 'use strict';
 const LABELS = {
   ja: {
-    print: '上映版', printed: '事前描画',
-    printTip: '計算済みの映像と音を一緒に再生します。標準と 4K では、その場で立体シーンを描き直します。',
     waiting: '光と影を計算中…',
     quality: '画質',
-    screen: '標準',
+    screen: '等倍', cinema: 'シネマ',
     draft: '下見',
     chapters: 'チャプター',
-    standardTip: '画面に合わせて描画します。ソフトウェア描画では一時停止すると細部が鮮明になります。',
+    cinemaTip: '高精細な影と反射を使い、対応する GPU でマルチサンプリングを行います。',
+    standardTip: '画面の物理解像度に合わせて、最大 4K で描画します。',
     uhdTip: '最大 3840 × 2160 で描画します。一枚ごとの計算に時間がかかります。',
     draftTip: '同じ立体シーンを簡易照明で描画します。',
     flat: 'ソフトウェア描画', linked: '音源同期',
@@ -35,14 +34,13 @@ const LABELS = {
     wrongLength: '曲の長さが異なるため、映像とずれることがあります。'
   },
   en: {
-    print: 'Film', printed: 'Pre-rendered',
-    printTip: 'Plays the finished frames and sound together. Choose Display or 4K to render the 3D sets live.',
     waiting: 'Rendering light and shadows…',
     quality: 'Quality',
-    screen: 'Display',
+    screen: 'Native', cinema: 'Cinema',
     draft: 'Draft',
     chapters: 'Chapters',
-    standardTip: 'Matches your display. On software WebGL, pause for full detail.',
+    cinemaTip: 'High-resolution shadows and reflections, with multisampling on supported GPUs.',
+    standardTip: 'Matches the physical resolution of your display up to 4K.',
     uhdTip: 'Renders up to 3840 × 2160. Each frame may take time to develop.',
     draftTip: 'Uses the same 3D sets with simpler lighting.',
     flat: 'Software 3D', linked: 'Audio synced',
@@ -69,14 +67,13 @@ const LABELS = {
     wrongLength: 'This recording has a different duration. The visuals may drift.'
   },
   zh: {
-    print: '成片', printed: '预渲染',
-    printTip: '成片将已渲染的画面和音乐一起播放。选择标准或 4K 可实时重绘三维场景。',
     waiting: '正在计算光影…',
     quality: '画质',
-    screen: '标准',
+    screen: '原生', cinema: '影院',
     draft: '预览',
     chapters: '章节',
-    standardTip: '按屏幕尺寸渲染。使用软件 WebGL 播放时，暂停可查看完整分辨率。',
+    cinemaTip: '使用精细阴影与反射。在支持的 GPU 上启用多重采样抗锯齿。',
+    standardTip: '按屏幕物理分辨率实时渲染，最高 4K。',
     uhdTip: '最高渲染至 3840 × 2160，单帧需要更长时间。',
     draftTip: '保留相同的三维场景，使用简化光照。',
     flat: '三维软件渲染', linked: '音频同步',

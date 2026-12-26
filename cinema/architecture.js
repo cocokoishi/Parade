@@ -39,6 +39,7 @@ export function facade(f,scale=1,light=.19) {
     }
   `);
   const m=finishMaterial(f.u,'stone',C(0xffffff),{fragmentShader});
+  m.userData.facade={scale,light};
   f.tools.set(key,m);return m;
 }
 export function aerial(b,x,y,z,h,rnd,paint=0x51463f,lights=true){

@@ -33,16 +33,6 @@ button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: tran
 #film { z-index: 1; display: block; cursor: pointer; touch-action: manipulation; }
 .webgl #film { opacity: 0; }
 body:not(.webgl) #projection { visibility: hidden; }
-/* Optional local screening print. Its video and audio share one native
-   media timeline. The canvases remain available for real-time 3D. */
-video#soundtrack, #print-art {
-  display: none; position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; pointer-events: none; z-index: 0; background: #020609;
-}
-.screening #film { opacity: 0; }
-.screening #projection { visibility: hidden; }
-.screening:not(.title-mode) video#soundtrack, .screening.title-mode #print-art { display: block; }
-.screening #print-art { object-fit: cover; object-position: 65% 47%; }
 #shade {
   z-index: 2; pointer-events: none;
   background: linear-gradient(#020810bb, transparent 18%, transparent 77%, #020911ba);
@@ -116,6 +106,13 @@ html[lang=zh-Hans] .roman span { letter-spacing: .34em; padding-left: .34em; }
 .play-disc .icon { width: 40%; height: 40%; }
 #enter:is(:hover, :focus-visible) .play-disc { box-shadow: 0 0 45px #ffc76683; transform: scale(1.07); }
 #enter:active .play-disc { transform: scale(.94); }
+.priming #film { opacity: 0; }
+.priming #screen { background: radial-gradient(ellipse at 65% 42%, #405960, #10212e 54%, #03090d); }
+.priming .play-disc, .preparing .play-disc { position: relative; }
+.priming .play-disc::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1px solid #ffcf8540; border-top-color: var(--gold); animation: load 1.5s linear infinite;
+}
 .preparing .play-disc .icon { display:none; }
 .preparing .play-disc::after {
   content:""; width:36%; height:36%; border-radius:50%; border:2px solid currentColor;
@@ -245,7 +242,6 @@ h2 { font: 600 1.2rem/1.4 var(--book); letter-spacing: .1em; }
 }
 @media (max-width: 500px) {
   #languages { gap: 2px; }
-  .quality:has([data-quality=print]:not([hidden])) button { font-size: .82rem; padding-inline: .36rem; }
   #home { gap: .39rem; }
   .artist > span { font-size: .648rem; }
   .artist strong { font-size: .98rem; }

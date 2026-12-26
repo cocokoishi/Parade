@@ -10,8 +10,7 @@
   const stamp = s => [Math.floor(s / 60), Math.floor(s % 60)].map(v => String(v).padStart(2, '0')).join(':');
   const isLocal = !audio.hasAttribute('data-online') &&
     (location.protocol === 'file:' || ['localhost', '127.0.0.1','[::1]'].includes(location.hostname));
-  const printed = audio.hasAttribute('data-print');
-  const bundled = printed || audio.hasAttribute('src');
+  const bundled = audio.hasAttribute('src');
   let lang = 'ja', L = LABELS.ja;
   const screen3D = $('projection');
   let scoreReady = false, pending = null;
@@ -37,8 +36,6 @@
   calm.checked = motion.matches;
   body.classList.toggle('calm', calm.checked);
   audio.volume = +gain.value / 100;
-  if (printed && !calm.checked) cinema.select('print');
-  const screening = () => printed && !objectURL && mode === 'local' && cinema.mode === 'print';
   const chapters = Theatre.chapters;
   const chapterButtons = chapters.map(([time],i) => {
     if (i > 0) {
@@ -65,30 +62,22 @@
   const chapterAt = t => chapters.findLastIndex(([start]) => start <= t);
   const qualities = all('[data-quality]');
   function updateEngineLabel() {
-    const available = printed && !objectURL && mode === 'local';
-    if (cinema.mode === 'print' && (!available || calm.checked)) cinema.select('screen');
-    const showFilm = screening();
-    body.classList.toggle('screening',showFilm);
-    const draft = !showFilm && (cinema.mode === 'draft' || cinema.fallback);
-    const backend = showFilm ? L.printed : draft ? L.flat : cinema.previewing ? L.waiting : 'WebGL 2';
-    const w = showFilm ? audio.videoWidth : cinema.lastWidth;
-    const h = showFilm ? audio.videoHeight : cinema.lastHeight;
-    const renderSize = w ? ' · ' + w + ' × ' + h : '';
+    const draft = !!cinema.fallback;
+    if (cinema.lastWidth) body.classList.remove('priming');
+    const backend = draft ? L.flat : !cinema.lastWidth ? L.waiting : 'WebGL 2'+(cinema.hdr?' HDR':'');
+    const renderSize = cinema.lastWidth ? ' · ' + cinema.lastWidth + ' × ' + cinema.lastHeight : '';
     const desc = 'Three.js r' + Theatre.revision + ' · ' + backend + renderSize +
+      (cinema.samples ? ' · MSAA ×' + cinema.samples : '') +
       (mode === 'local' && scoreReady ? ' · ' + L.linked : '');
     if ($('engine-info').textContent !== desc) $('engine-info').textContent = desc;
-    const tip = showFilm ? L.printTip : draft ? L.draftTip : cinema.mode === 'uhd' ? L.uhdTip : L.standardTip;
+    const tip = draft ? L.draftTip : cinema.mode === 'cinema' ? L.cinemaTip : cinema.mode === 'uhd' ? L.uhdTip : L.standardTip;
     if ($('quality-tip').textContent !== tip) $('quality-tip').textContent = tip;
     for (const button of qualities) {
       const key = button.dataset.quality;
       const press = String(draft ? key === 'draft' : key === cinema.mode);
       if (button.getAttribute('aria-pressed') !== press) button.setAttribute('aria-pressed',press);
-      if (key === 'print') {
-        button.hidden = !available;
-        button.disabled = calm.checked;
-      } else {
-        button.disabled = !!cinema.fallback && key !== 'draft';
-      }
+      button.hidden = key === 'draft' ? !draft : draft && key === 'cinema';
+      button.disabled = draft;
     }
   }
   qualities.forEach(button => button.onclick = () => {
@@ -249,6 +238,10 @@
     const attempt = ++launch;
     showPanel('');
     preparing(true);
+    if (!cinema.lastWidth) {
+      await cinema.firstImage;
+      if (attempt !== launch) return;
+    }
     if (mode === 'local' && pending) {
       await pending;
       if (attempt !== launch) return;
@@ -345,7 +338,6 @@
     body.classList.toggle('calm', calm.checked);
     gx = gy = x = y = 0;
     message(calm.checked ? L.calming : L.normal, 1500);
-    updateEngineLabel();
     cinema.reset(); redraw();
   }
   function resize() {
@@ -362,12 +354,7 @@
     const naturalEnd = mode === 'local' && Math.abs(audio.duration - duration) < .7;
     if (playing && !naturalEnd && t >= duration) { finish(); return; }
     if (playing) progress(t);
-    if (screening()) {
-      if (playing) frame = requestAnimationFrame(paint);
-      return;
-    }
-    cinema.start();
-    const animate = cover && !calm.checked && cinema.available && !cinema.software && cinema.mode !== 'draft';
+    const animate = cover && !calm.checked && cinema.available && !cinema.software;
     if (dirty || playing || (animate && now-lastPaint >= 40)) {
       lastPaint = now; dirty = false;
       let poster = null;
@@ -447,7 +434,6 @@
   });
   audio.addEventListener('error', failed);
   audio.addEventListener('loadedmetadata', () => {
-    updateEngineLabel();
     if (objectURL && Math.abs(audio.duration - duration) > .7) message(L.wrongLength, 4800);
     if (mode === 'local' && position > .01) audio.currentTime = Math.min(position, audio.duration);
   });
@@ -515,5 +501,6 @@
   translate('ja');
   progress(0);
   scoreInstalled();
+  cinema.start();
   resize();
 })();
