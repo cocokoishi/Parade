@@ -24,7 +24,7 @@ async function run() {
     const measured=fs.existsSync(score);
     if(measured) await page.addScriptTag({path:score});
     const list=await page.evaluate(()=>{
-      Theatre.useResponse(window.PARADE_RESPONSE);
+      Theatre.useResponse(window.PARADE_RESPONSE,window.PARADE_HITS);
       const p=window.projector=Theatre.mount(document.getElementById('film'));
       if(!(p?.renderer.isWebGLRenderer && p.camera.isPerspectiveCamera && p.world.isScene &&
            p.renderer.getContext() instanceof WebGL2RenderingContext && p.target.depthBuffer))
@@ -33,7 +33,7 @@ async function run() {
       return Theatre.cuts;
     });
     const count=list.length-1;
-    assert.equal(count,74);
+    assert.equal(count,76);
     assert.equal(list[count][0],344.067);
     const seen=new Set(), cameras=new Set();
     let minTriangles=Infinity,maxTriangles=0;
@@ -84,12 +84,12 @@ async function run() {
       if(i===8) reference=frame;
       if(!((i+1)%8)) console.log('Read back',i+1,'WebGL frames');
     }
-    for(const i of [0,3,8,11,18,26,34,37,41,44,48,56,62,66,69,73]) await render(i,true);
+    for(const i of [0,3,5,8,12,19,27,31,32,33,35,39,43,46,50,58,64,68,71,75]) await render(i,true);
     const repeat=await render(8,false);
     assert.deepEqual(repeat.projection,reference.projection,'Seek changed the camera');
     assert.equal(repeat.triangles,reference.triangles,'Seek changed visible geometry');
     assert.equal(seen.size,40);
-    assert(cameras.size>=74);
+    assert(cameras.size>=76);
     console.log('PASS',count,'cuts,',seen.size,'3D sets,',minTriangles,'to',maxTriangles,
       'triangles. Portrait, reduced motion and seek replay verified.');
   } finally { await browser.close(); }

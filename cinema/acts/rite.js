@@ -1,111 +1,12 @@
-import {T,C,V,U,PI,TAU,max,min,sqrt,abs,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,profile,mat,smooth,axis,lens} from '../craft.js';
+import {C,V,U,PI,TAU,max,min,sqrt,abs,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,mat,smooth,axis,lens} from '../craft.js';
 import {surface,finishMaterial} from '../surface.js';
 import {mood,lamp} from '../atmosphere.js';
-import {weather,mist,halo,streamer,flags} from '../weather.js';
+import {weather,mist,streamer,flags} from '../weather.js';
 import {cable,spotlight,aerial} from '../architecture.js';
 import {traveller} from '../traveller.js';
 import {birds} from '../props.js';
 
-function taiko(f,root,detail){
-  const shell=f.geo('taiko',()=>profile([[0,-.92],[.96,-.93],[1.021,-.81],[1.113,-.48],[1.159,0],[1.113,.48],[1.02,.811],[.96,.93],[0,.92]],45));
-  f.mesh(root,shell,0x621a0c,'wood');
-  const head=f.drum(root,0,.93,0,1.028,.063,0xdaa669,'leather',64);
-  const b=f.batch(root);
-  for(const y of [-.91,.918]){
-    b.ring(0,y,0,1.024,.034,0x251613,'leather',42,PI/2);
-    b.ring(0,y*.886,0,1.037,.029,0xb48b51,'metal',42,PI/2);
-    for(let i=0;i<38;i++){
-      const a=TAU*i/38;
-      b.dot(1.037*cos(a),y*.936,1.037*sin(a),.037,0xbc8847,'metal');
-    }
-  }
-  for(let i=0;i<26;i++){
-    const a=TAU*i/26;
-    const point=(phase,h,r)=>[r*cos(phase),h,r*sin(phase)];
-    const p=point(a,.81,1.08),q=point(a+.083,0,1.172),z=point(a+.164,-.81,1.08);
-    b.rod(p,q,.014,mat.hemp,'rope',5);b.rod(q,z,.014,mat.hemp,'rope',5);
-  }
-  if(detail){
-    for(let i=0;i<63;i++){
-      const a=TAU*i/63;
-      b.dot(1.003*cos(a),.958,1.003*sin(a),.026,0x291711,'metal',.73);
-    }
-  }
-  b.seal();
-  const mallet=group(root);
-  f.drum(mallet,0,0,0,.061,2.13,0xbb8b4e,'wood');
-  f.orb(mallet,0,-1.067,0,.157,0xedc174,'wood',1.21);
-  f.drum(mallet,0,-.931,0,.09,.148,mat.brass);
-  f.drum(mallet,0,.731,0,.082,.291,0x751818,'leather');
-  f.rod(root,[1.234,-1.412,-.049],[1.234,2.132,-.049],.057,0x625047);
-  return (phase,hit)=>{
-    const bounce=abs(sin(phase*PI));
-    const a=-1.192+bounce*.719;
-    mallet.rotation.z=a;
-    mallet.position.set(1.04,1.137+1.067*cos(a)+bounce*.621,0);
-    head.position.y=.928+hit*.008*sin(phase*PI*6);
-  };
-}
-// A transient launches the ash. Its trajectory is analytic, so seeking directly
-// to an impact has exactly the same result as waiting for the mallet to fall.
-function ash(f,root,n){
-  const r=rng(640);
-  const geometry=new T.BufferGeometry();
-  const a=new T.Float32BufferAttribute(new Float32Array(n*3),3);
-  geometry.setAttribute('position',a);
-  const particles=new T.Points(geometry,new T.ShaderMaterial({
-    transparent:true,depthWrite:false,vertexShader:`varying float alpha;
-    void main(){
-      vec4 p=modelViewMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*p;
-      gl_PointSize=clamp(4.31/max(.04,-p.z),1.,12.);
-      alpha=.57+.36*sin(position.x*789.);
-    }`,fragmentShader:`varying float alpha;
-    void main(){gl_FragColor=vec4(.893,.632,.341,alpha*(1.-smoothstep(.143,.49,length(gl_PointCoord.xy-.5))));}`
-  }));
-  particles.frustumCulled=false;particles.layers.set(1);root.add(particles);
-  const rows=seq(n,()=>[r(.019,.81),r(0,TAU),r(.4,3.31),r(.02,.55),r(0,.079)]);
-  return phase=>{
-    for(let i=0;i<n;i++){
-      const [d,a1,v,rise,delay]=rows[i],t=max(0,fract(phase)*.6-delay);
-      const R=d+rise*t;
-      const h=max(0,v*t-5.61*t*t);
-      a.setXYZ(i,R*cos(a1),.969+h,R*sin(a1));
-    }
-    a.needsUpdate=true;
-  };
-}
-export function drum(f,root){
-  const drumhead=group(root),strike=taiko(f,drumhead,true),puff=ash(f,drumhead,1213);
-  const choir=[],r=rng(646);
-  for(let i=0;i<16;i++){
-    const a=i*.39+.6;
-    const stand=group(root,5.21*cos(a),r(-1.7,.48),5.1*sin(a),-a+PI/2,r(.77,1.354));
-    stand.rotation.x=-1.027;
-    choir.push(taiko(f,stand,false));
-    f.drum(root,stand.position.x,-5.71,stand.position.z,.571,10.643,0x45251d,'wood',12);
-  }
-  f.drum(root,0,-6.5,0,.897,11.4,0x3b2622,'wood');
-  for(let i=0;i<14;i++){
-    const a=i*TAU/14;
-    f.rod(root,[7*cos(a),-9,7*sin(a)],[7*cos(a),9,7*sin(a)],.086,0x1d1111);
-    halo(f,root,6.34*cos(a),r(1.23,3),6.34*sin(a),3.7,0xff4413,.29);
-  }
-  weather(f,root,'embers',{size:.061,wind:1.31,opacity:1.79});
-  mist(f,root,seq(18,()=>[r(-9,9),r(-3,2),r(-11,-3),5,2.79]),0x862109,.36,.23);
-  return s=>{
-    mood(s,'cinder',{shadow:[0,.61,0,5],density:.038,ev:.813,sky:.23,ambient:.162,rays:.057,sun:[-.79,.46,-.881],bloom:.28});
-    const phase=s.t/.6+.05;
-    strike(phase,s.kick);puff(phase);
-    choir.forEach((animate,i)=>animate(phase-i*.112,s.sample(-i*.067).kick));
-    lamp(s,0,[1.31,1.531,.79],0xff921d,.786+.41*s.audio.low,.24);
-    lamp(s,1,[-2.93,2.1,1.42],0xff6a1a,8.7+.73*s.audio.low,.32);
-    if(s.shot==='mallet')lens(s,35,[[-.451,1.104,1.621,.021,1.061,-.026,.056],
-      [-1.65,1.32,.633,.1,1.061,-.035,.026],[-1.124,1.951,-1.322,-.141,1.09,.035,-.186]],.012);
-    else lens(s,56,[[-2.76,2.19,-2.428,0,.48,.36,-.26],[.21,6.316,-4.24,.11,.03,.71,-1.23],
-      [3.639,11.03,.61,0,.026,0,-2.09]],.00097);
-  };
-}
+export {drum} from './percussion.js';
 
 export function saltland(f,root,seed=1271,cliff=false){
   const b=f.batch(root),r=rng(seed);

@@ -104,7 +104,7 @@ export function tram(f,root){
   mist(f,root,seq(24,()=>[r(-16,20),r(-7,3),r(-54,51),r(9,21),r(2,7)]),0x448da0,.29);
   weather(f,root,'rain',{range:19,wind:5.6,opacity:.34});
   return s=>{
-    const {u,t,shot,kick}=s,z=-17.8+8.72*t;
+    const {u,t,shot,kick}=s,z=-17.8+8.72*(shot==='headlights'?3.6*u:t+1.2);
     car.position.set(.023*sin(t*7.9),.008+.014*kick,z);
     car.rotation.z=.017*sin(t*4.11);
     tide(s);

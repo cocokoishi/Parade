@@ -6,14 +6,15 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const state={
   document:{body:{classList:{toggle(){}}}},
-  Theatre:{revision:180,shotAt:t=>Math.floor(t/5)},
+  Theatre:{revision:180,cuts:[[0],[344.067]],shotAt:t=>Math.floor(t/5)},
+  performance:{now:()=>now},
   devicePixelRatio:1
 };
 const code=fs.readFileSync(path.resolve(__dirname,'../src/projection.js'),'utf8');
 const Projection=vm.runInNewContext(code+'\nProjection',state);
 const received=[],dropped=[];
 const canvas={dataset:{},getContext:()=>({transferFromImageBitmap:bitmap=>received.push(bitmap.label)})};
-let pts=0,retry=0;
+let pts=0,retry=0,now=0;
 const p=new Projection(canvas,{},again=>{if(again)retry++;});
 const requests=[];
 const out=p.output={element:canvas,worker:{postMessage:m=>requests.push(m)}};
@@ -55,4 +56,22 @@ state.devicePixelRatio=2;
 assert.deepEqual([...p.dimensions(1920,1080)],[3840,2160]);
 send(2,'old size');
 assert.deepEqual(dropped,['stale','old size']);
+for(const cost of [12,13,78,14,13,140]){
+  const i=requests.length;
+  render(true);
+  now+=cost;
+  send(i,'running');
+  now+=4;pts+=(cost+4)/1000;
+}
+assert.equal(+canvas.dataset.sample,pts-.144);
+assert(Math.abs(+canvas.dataset.target-(+canvas.dataset.sample+.013))<1e-8);
+// The single long frame does not become a permanent offset.
+render(true);
+assert(Math.abs(requests.at(-1).seconds-pts-.013)<1e-8);
+send(requests.length-1,'running');
+render(true);
+assert.equal(requests.at(-1).seconds,pts,'stalled audio must not drift');
+send(requests.length-1,'stalled');
+p.reset();pts=9.311;render();
+assert.equal(requests.at(-1).seconds,pts,'exact after a seek');
 console.log('PASS one GPU renderer, supersampling, native and UHD sizes, and discard obsolete frames');

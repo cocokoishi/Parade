@@ -58,11 +58,11 @@ async function test() {
     assert.equal(await chapterButtons.count(),8);
     assert.match(await chapterButtons.nth(3).textContent(),/百鬼の列/);
     await chapterButtons.nth(3).click();
-    assert.equal(+await $('seek').inputValue(),138.33);
+    assert.equal(+await $('seek').inputValue(),138.03);
     await page.keyboard.press(']');
-    assert.equal(+await $('seek').inputValue(),141.93);
+    assert.equal(+await $('seek').inputValue(),141.63);
     await page.keyboard.press('[');
-    assert.equal(+await $('seek').inputValue(),138.33);
+    assert.equal(+await $('seek').inputValue(),138.03);
     await page.keyboard.press('c');
     assert.equal(await chapterButtons.nth(3).getAttribute('aria-current'),'true');
     await page.keyboard.press('Escape');
@@ -127,6 +127,11 @@ async function test() {
       await page.waitForFunction(() => document.getElementById('soundtrack').currentTime > .1);
       assert(await $('sync-file').isHidden());
       assert.equal(await has('screen','data-sync'), 'recording', 'Audio analysis worker did not finish');
+      const strikes=await page.evaluate(()=>{
+        const events=Theatre.performanceData();
+        return ['low','mid','high','extra'].map(p=>events[p].filter(hit=>hit.time>138.28&&hit.time<145.62).length);
+      });
+      assert.deepEqual(strikes,[6,6,13,24],'Imported recording did not reach the four instrument voices');
       await click('toggle');
       assert(await page.evaluate(() => document.getElementById('soundtrack').paused));
       await seek(147.93);

@@ -3,9 +3,9 @@
 // Times are media seconds. A dissolve is not simulated by running two clocks.
 export const chapters=[
   [0,      '灯守',     'The keeper',       '守灯人'],
-  [20.73,  '水没線',   'The drowned line', '沉没线'],
+  [20.43,  '水没線',   'The drowned line', '沉没线'],
   [78.33,  '海の底',   'The lower city',   '海底之城'],
-  [138.33, '百鬼の列', 'Night procession', '夜行'],
+  [138.03, '百鬼の列', 'Night procession', '夜行'],
   [187.53, '息継ぎ',   'One breath',       '换气'],
   [207.93, '鎖の塔',   'The mooring',      '锚塔'],
   [265.53, '離水',     'Liftoff',          '离水'],
@@ -19,7 +19,8 @@ export const cuts=[
   [13.53,  'rooftop',   'captive'],
   [18.33,  'hawser',    'tension'],
   // The moving train awakens the flooded district, household by household.
-  [20.73,  'tram',      'headlights'],
+  [20.43,  'drum',      'tutti'],
+  [21.93,  'tram',      'headlights'],
   [24.33,  'tram',      'viaduct'],
   [30.33,  'carriage',  'straps'],
   [33.93,  'carriage',  'reflection'],
@@ -45,9 +46,10 @@ export const cuts=[
   [128.73, 'hart',      'pursuit'],
   [133.53, 'hart',      'crown'],
   // The procession gathers speed, crossing a salt flat over a chasm.
-  [138.33, 'drum',      'mallet'],
-  [141.93, 'drum',      'answer'],
-  [145.53, 'silk',      'gust'],
+  [138.03, 'drum',      'mallet'],
+  [141.63, 'drum',      'answer'],
+  [145.23, 'drum',      'brass'],
+  [145.98, 'silk',      'gust'],
   [147.93, 'salt',      'colossi'],
   [153.93, 'salt',      'footfall'],
   [157.53, 'pilgrims',  'masks'],

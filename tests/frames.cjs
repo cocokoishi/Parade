@@ -31,9 +31,9 @@ async function exercise() {
       return {cuts:Theatre.cuts,chapters:Theatre.chapters,measured};
     });
     assert.deepEqual(measured,[0,.25,.5,1,1],'Interpolate each pair of 5 ms measurements');
-    assert.equal(cuts.length,75);
+    assert.equal(cuts.length,77);
     assert.equal(cuts.at(-1)[0],344.067);
-    assert.equal(new Set(cuts.slice(0,-1).map(c=>c[2])).size,74);
+    assert.equal(new Set(cuts.slice(0,-1).map(c=>c[2])).size,76);
     assert.equal(chapters.length,8);
     for (const [t,...names] of chapters) {
       assert(cuts.some(c=>c[0]===t) && names.length===3 && names.every(Boolean));

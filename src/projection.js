@@ -10,6 +10,7 @@ class Projection {
     this.mode = 'cinema';
     this.firstImage = new Promise(resolve => { this.resolveFirst = resolve; });
     this.lastWidth = this.lastHeight = 0;
+    this.costs = [];
   }
   start() {
     const threaded = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' &&
@@ -29,7 +30,7 @@ class Projection {
         worker.onerror = e => { e.preventDefault(); this.fail(out,e.message); };
         worker.onmessage = e => this.receive(out,e.data);
         worker.postMessage({kind:'init',draft:fallback});
-        worker.postMessage({kind:'score',bytes:Theatre.response()});
+        worker.postMessage({kind:'score',bytes:Theatre.response(),hits:Theatre.performanceData()});
         return;
       } catch {
         out.worker?.terminate();
@@ -58,10 +59,14 @@ class Projection {
     this.resolveFirst();
   }
   score() {
-    this.output?.worker?.postMessage({kind:'score',bytes:Theatre.response()});
+    this.output?.worker?.postMessage({kind:'score',bytes:Theatre.response(),hits:Theatre.performanceData()});
     this.reset();
   }
-  reset() { this.generation++; }
+  reset() {
+    this.generation++;
+    this.costs.length=0;
+    this.previous=undefined;
+  }
   select(mode) {
     if (this.mode===mode) return;
     this.mode=mode;
@@ -95,6 +100,15 @@ class Projection {
         data.bitmap.close();
       }
     }
+    if (out.submittedAt!==undefined) {
+      const delay=performance.now()-out.submittedAt;
+      // Loading a set or compiling a shader must not skew later beats.
+      if (delay>0 && delay<105) {
+        this.costs.push(delay);
+        if(this.costs.length>9)this.costs.shift();
+      }
+      out.submittedAt=undefined;
+    }
     out.last = data.id;
     this.lastWidth = data.w;
     this.lastHeight = data.h;
@@ -109,6 +123,7 @@ class Projection {
     stats.shot = String(data.shot);
     stats.triangles = data.triangles;
     stats.pts = data.seconds;
+    stats.contacts = data.contacts ?? Object.keys(data.impact||{}).filter(k=>data.impact[k].contact).join(' ');
     stats.measured = String(data.measured);
     this.resolveFirst();
     this.changed(false);
@@ -122,17 +137,35 @@ class Projection {
       this.mode==='uhd' ? uhd : Math.min(uhd,this.mode==='screen' ? display : cinema);
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
-  render(width,height,clock,still,local,cover,running) {
+  render(width,height,clock,still,local,cover,running,rate=1) {
     const out=this.output;
     if (!this.available || out.busy) return;
     if (out.last===this.generation && !running && (!cover || still || this.software)) return;
     const [w,h] = this.dimensions(width,height);
     const aa = !this.fallback && this.mode!=='screen';
-    const seconds=clock();
+    const sample=clock();
+    const now=performance.now();
+    // Estimate only the trip from sampling the media clock to presenting
+    // a completed GPU image. Always restart from the current audio sample.
+    // No offset is carried through a stall, a static pose or a seek.
+    const live=running && local && !cover && !this.software && !out.fallback && rate>0;
+    const before=this.previous;
+    let lead=0;
+    if (live && before && sample>before.sample && now-before.now<200 &&
+        Math.abs((sample-before.sample)*1000-(now-before.now)*rate)<50) {
+      if(this.costs.length>=3){
+        const values=this.costs.slice().sort((a,b)=>a-b);
+        lead=Math.min(65,values[values.length>>1])*rate/1000;
+      }
+    } else this.costs.length=0;
+    this.previous=live?{sample,now}:undefined;
+    out.submittedAt=live?now:undefined;
+    const seconds=Math.min(Theatre.cuts.at(-1)[0],sample+lead);
     const m={kind:'frame',id:this.generation,w,h,aa,seconds,still,local,cover,running};
     this.canvas.dataset.submittedRenderer=out.fallback?'raster':'webgl2';
     this.canvas.dataset.submittedShot=cover?3:Theatre.shotAt(seconds);
-    this.canvas.dataset.sample=seconds;
+    this.canvas.dataset.target=seconds;
+    this.canvas.dataset.sample=sample;
     out.busy=true;
     if (out.worker) out.worker.postMessage(m);
     else this.drawDirect(out,m);

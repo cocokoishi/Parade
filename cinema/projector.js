@@ -1,11 +1,11 @@
 import {Raster} from "./raster.js";
-import {T,V,U,Studio,group,fract,seq,max,min,sat} from './craft.js';
+import {T,V,Studio,group,max,min,sat} from './craft.js';
 import {shared,cloudBake,skyVertex,skyFragment,mood} from './atmosphere.js';
 import {Darkroom,screenMaterial} from './lens.js';
 import {cuts,shotAt} from './score.js';
-import {readPulse,copyResponse} from './clock.js';
+import {readPulse,readRhythm,copyResponse} from './clock.js';
 import {sets} from './acts/index.js';
-export {readPulse,analyzeFile,cancelAnalysis,useResponse,response} from './clock.js';
+export {readPulse,readRhythm,analyzeFile,cancelAnalysis,useResponse,response,performanceData} from './clock.js';
 export {cuts,chapters,shotAt} from './score.js';
 export const revision=T.REVISION;
 
@@ -178,10 +178,10 @@ class Projector {
     // Keep authored events such as ignition, collapse and release on the
     // same clock. Reduced motion eases the lens, weather and light pulses.
     const t=poster?4+poster.t*.18:elapsed;
-    const beat=(seconds-1.5324)/.6;
+    const rhythm=readRhythm(seconds,local);
     const audio=readPulse(seconds,local);
-    const kick=(.74*audio.kick+.39*(1-fract(beat))**6*audio.low)*(still?.16:1);
-    const hit=audio.attack*(still?.14:1);
+    const kick=rhythm.low.hit*(still?.16:1);
+    const hit=max(rhythm.mid.hit,rhythm.high.hit*.79,rhythm.accent.hit*.72,audio.attack*.48)*(still?.14:1);
     const fx={fade:1,bloom:.2,exposure:1,contrast:1,saturation:1.03,tint:[1,1,1],
       aperture:0,focus:10,vignette:.39,shaft:.12,light:null,warm:0};
     env.clockTime.value=poster?t:(still?seconds*.12:seconds);
@@ -189,12 +189,13 @@ class Projector {
     env.spectrum.value.set(audio.low,audio.bass,audio.presence,audio.energy);
     for(const light of env.lamps.value)light.w=-1;
     cam.near=.052;cam.far=2400;
-    const s={f:this.f,camera:cam,fx,i,shot,poster,still,t,span,elapsed,seconds,beat:still?t/.6:beat,
+    const s={f:this.f,camera:cam,fx,i,shot,poster,still,t,span,elapsed,seconds,beat:rhythm.beat,rhythm,
       start:setStart,local,u:position,kick,hit,audio,sample:dt=>readPulse(max(0,seconds+dt),local),
+      eventsAt:time=>readRhythm(time,local),
       stage:sat((seconds-start)/span),width:this.width,height:this.height};
     p.frame(s);
     if(this.cpu){
-      this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,
+      this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,rhythm,impact:s.impact,
         revision:T.REVISION,...this.cpu.render(this.world,s)};
       return this.details;
     }
@@ -204,7 +205,7 @@ class Projector {
     this.reflect(s);
     r.info.reset();
     r.setRenderTarget(this.lab.main);r.render(this.world,this.camera);
-    this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,
+    this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,rhythm,impact:s.impact,
       triangles:r.info.render.triangles,calls:r.info.render.calls,revision:T.REVISION};
     this.lab.print(s);
     const gl=r.getContext();
@@ -237,7 +238,7 @@ export function serve(){
         postMessage({kind:'mounted',software:p.software,hdr:p.lab?.hdr});
         return;
       }
-      if(m.kind==='score'){copyResponse(m.bytes);return;}
+      if(m.kind==='score'){copyResponse(m.bytes,m.hits);return;}
       if(m.kind!=='frame'||!p)return;
       p.resize(m.w,m.h,m.aa);
       const detail=p.draw(m.seconds,m.still,m.local,m.cover);
@@ -248,6 +249,7 @@ export function serve(){
           if(p.lost){bitmap.close();return;}
           if(!draft&&!p.ready()){setTimeout(finish,1);return;}
           postMessage({kind:'paint',id:m.id,shot:detail.shot,triangles:detail.triangles,
+            contacts:Object.keys(detail.impact||{}).filter(k=>detail.impact[k].contact).join(' '),
             seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover,samples:p.lab?.main.samples,bitmap},[bitmap]);
           if(!draft&&(m.running||m.cover))p.prepareNext(m.cover?0:undefined);
         }catch(e){fail(e);}

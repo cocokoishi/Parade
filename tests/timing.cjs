@@ -58,12 +58,13 @@ async function run() {
       }});
       new MutationObserver(()=>{
         if(!document.body.classList.contains('playing') || audio.seeking || audio.paused) return;
-        const pts=Number(canvas.dataset.sample),shot=Number(canvas.dataset.submittedShot);
+        const sample=Number(canvas.dataset.sample),pts=Number(canvas.dataset.target),shot=Number(canvas.dataset.submittedShot);
         const cuts=Theatre.cuts;
         const end=cuts.at(-1)[0];
         stats.samples++;
         if (canvas.dataset.submittedRenderer==='webgl2') stats.webgl++;
-        stats.maxError=Math.max(stats.maxError,Math.abs(pts-Math.min(end,sampled)));
+        stats.maxError=Math.max(stats.maxError,Math.abs(sample-Math.min(end,sampled)));
+        if(pts<sample || pts-sample>.06501)stats.missedEdits++;
         if(pts<cuts[shot][0] || (pts>=cuts[shot+1][0] && pts<end)) stats.missedEdits++;
         if(shot!==previousShot) {
           previousShot=shot;
@@ -71,11 +72,12 @@ async function run() {
           if(shot%6===0) console.log('Screening shot '+shot+' at '+pts.toFixed(3)+' s');
         }
       }).observe(canvas,{attributes:true,attributeFilter:['data-sample']});
-      if(!Theatre.readPulse(0).measured || Theatre.readPulse(0,false).measured)
+      if(!Theatre.readPulse(0).measured || Theatre.readPulse(0,false).measured ||
+          !Theatre.readRhythm(0).measured || Theatre.readRhythm(0,false).measured)
         throw Error('Wrong motion source');
       return Theatre.cuts.length-1;
     });
-    assert.equal(count,74);
+    assert.equal(count,76);
     await page.locator('#enter').click();
     await page.waitForFunction(()=>window.stats.samples>=3);
     if (process.env.FULL) {
@@ -89,7 +91,7 @@ async function run() {
       'shots,',stats.webgl,'WebGL requests. Max clock sampling error',stats.maxError.toFixed(6),'s');
     assert.equal(stats.missedEdits,0);
     assert(stats.maxError<.00001);
-    for (const t of [20.72,20.75,39.93,63.7,147.95,231.18,313.54,1.55]) {
+    for (const t of [20.74,21.92,21.95,138.34,142.54,145.554,147.95,231.18,313.54,1.55]) {
       await page.evaluate(t=>{
         const input=document.getElementById('seek');
         for(const pos of [t+3.6, t+1.8, t]) {
@@ -106,16 +108,18 @@ async function run() {
         const frame=document.getElementById('projection').dataset;
         const audio=document.getElementById('soundtrack');
         const pts=Number(frame.pts);
-        return {paused:audio.paused,pts,audio:audio.currentTime,shot:Number(frame.shot),
+        return {paused:audio.paused,pts,audio:audio.currentTime,shot:Number(frame.shot),contacts:frame.contacts,
           expected:Theatre.cuts.findLastIndex(c=>c[0]<=pts),triangles:Number(frame.triangles)};
       });
       assert(sample.paused && Math.abs(sample.audio-sample.pts)<.001);
       assert.equal(sample.shot,sample.expected);
+      const hit={20.74:'low',138.34:'low',142.54:'mid',145.554:'high'}[t];
+      if(hit)assert(sample.contacts.split(' ').includes(hit),'Missing '+hit+' contact at '+t);
       assert(sample.triangles>1000);
       console.log('Seeked to shot',sample.shot,'at',sample.pts,'s');
     }
     assert.deepEqual(issues,[]);
-    console.log('PASS private audio clock, exact edits, backtracking and eight paused seeks');
+    console.log('PASS private audio clock, exact edits, backtracking and ten paused seeks');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

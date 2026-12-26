@@ -20,8 +20,9 @@
   });
   function scoreInstalled() {
     if (!window.PARADE_RESPONSE || objectURL) return;
-    Theatre.useResponse(window.PARADE_RESPONSE);
+    Theatre.useResponse(window.PARADE_RESPONSE,window.PARADE_HITS);
     window.PARADE_RESPONSE = undefined;
+    window.PARADE_HITS = undefined;
     scoreReady = true;
     cinema.score();
     updateSource(); redraw();
@@ -362,7 +363,8 @@
         gx += (x - gx) * .17; gy += (y - gy) * .17;
         poster = {t: animate ? Math.max(0,now/1000-firstFrame) : 0, dx:gx, dy:gy};
       }
-      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing);
+      const rate=audio.paused||audio.seeking||audio.readyState<3||document.hidden?0:audio.playbackRate;
+      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing,rate);
     }
     if ((playing || animate) && !frame) frame = requestAnimationFrame(paint);
   }
