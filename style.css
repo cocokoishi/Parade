@@ -25,7 +25,12 @@ button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: tran
 .icon-btn:hover, #audio-mode:hover, [aria-expanded=true] { color: #ff5b40; }
 #screen, #film, #grain, #screen::after { position: absolute; inset: 0; height: 100%; width: 100%; }
 #screen { isolation: isolate; user-select: none; -webkit-user-select: none; }
-#film { z-index: 0; display: block; cursor: pointer; touch-action: manipulation; }
+#projection { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events:none; }
+#film { z-index: 1; display: block; cursor: pointer; touch-action: manipulation; }
+body.webgl:not(.title-mode) #film { opacity:0; }
+body.webgl:not(.title-mode) #grain { opacity:.24; }
+body:not(.webgl) #projection { visibility: hidden; }
+#engine-info { font: 500 .83rem var(--mono); color: #f4d493; }
 #grain { z-index: 2; pointer-events: none; opacity: .53; }
 #screen::after {
   z-index: 3;
@@ -60,10 +65,16 @@ button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: tran
 .roman i { display: block; width: 3.55vw; height: clamp(3px, .31vw, 6px); background: var(--red); }
 .roman span { font-size: clamp(1rem,1.49vw,2.1rem); line-height: 1.2; font-weight: 800; letter-spacing: .58em; }
 html[lang=zh-Hans] .roman span { letter-spacing: .24em; }
-#enter {
-  gap: 1.1em; font-size: clamp(1.03rem, 1.29vw, 1.5rem); line-height: 1.2; letter-spacing: .2em;
-  margin: clamp(21px, 6.2vh, 6rem) 0 0 .25vw; pointer-events: auto;
+.title-actions {
+  display:flex; align-items:center; gap:clamp(12px,2vw,36px);
+  margin: clamp(21px, 6.2vh, 6rem) 0 0 .25vw;
 }
+#enter, #sync-file { pointer-events:auto; white-space:nowrap; }
+#enter { gap: 1.1em; font-size: clamp(1.03rem, 1.29vw, 1.5rem); line-height: 1.2; letter-spacing: .2em; }
+#sync-file { gap:.42em; min-height:42px; font-size:clamp(.77rem,1vw,1rem); letter-spacing:.04em; }
+#sync-file::before { content:""; height:1.45em; width:1px; margin-right:clamp(7px,1.54vw,28px); background:#15161266; }
+#sync-file .icon { width:1.58em; height:1.58em; }
+#sync-file:is(:hover,:focus-visible), .preparing #enter { color:var(--red); }
 .play-disc {
   display: grid; place-items: center; color: var(--paper); width: clamp(58px, 5.1vw, 6rem);
   border-radius: 50%; aspect-ratio: 1; background: var(--red); transition: transform .25s, background-color .25s;
@@ -71,6 +82,13 @@ html[lang=zh-Hans] .roman span { letter-spacing: .24em; }
 .play-disc .icon { width: 42%; height: 42%; }
 #enter:is(:hover, :focus-visible) .play-disc { background: var(--ink); transform: scale(1.07); }
 #enter:active .play-disc { transform: scale(.94); }
+.preparing .play-disc .icon { display:none; }
+.preparing .play-disc::after {
+  content:""; width:36%; height:36%; border-radius:50%; border:2px solid currentColor;
+  border-top-color:transparent; animation: load .9s linear infinite;
+}
+@keyframes load { to { transform:rotate(360deg); } }
+.calm .play-disc::after { animation:none; }
 .chrome { transition: opacity .23s; }
 .immersive .chrome { opacity: 0; pointer-events: none; }
 .immersive, .immersive #film { cursor: none; }
@@ -158,7 +176,8 @@ body:not(.title-mode) .chrome svg { filter: drop-shadow(0 1px 2px #15161285); }
   .roman { justify-content: center; gap: .75rem; margin: 1.18vh 0 0; }
   .roman span { font-size: clamp(.83rem, 1.75vh, 1.16rem); padding-left: .58em; }
   .roman i, .roman::after { content: ""; display: block; width: 24px; height: 2px; background: var(--red); }
-  #enter { font-size: 1rem; margin: 2.3vh 0 0; gap: .83em; }
+  .title-actions { margin: 2.3vh 0 0; }
+  #enter { font-size: 1rem; gap: .83em; }
   .play-disc { width: clamp(42px, 6.3vh, 74px); }
   .transport { bottom: max(env(safe-area-inset-bottom), 1.62%); height: 44px; }
 }
@@ -192,7 +211,8 @@ body:not(.title-mode) .chrome svg { filter: drop-shadow(0 1px 2px #15161285); }
   .mast { top: max(env(safe-area-inset-top), 1.55%); }
   .transport { bottom: max(env(safe-area-inset-bottom), .29%); height: 40px; }
   .title-card { top: 44%; width: min(37%, 63vh); }
-  #enter { margin-top: 4.5vh; font-size: 1rem; }
+  .title-actions { margin-top: 4.5vh; }
+  #enter { font-size: 1rem; gap:.64em; }
   .play-disc { width: clamp(37px, 10.6vh, 55px); }
   .roman { margin-top: 2vh; }
   .roman span { font-size: .88rem; }

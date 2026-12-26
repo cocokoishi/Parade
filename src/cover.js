@@ -122,10 +122,14 @@ const Cover = (() => {
     box(g, 0, base - h * .04, w, h, grad);
     flakes(g, 0, base + h * .04, w, h, .15);
   }
-  function build(w, h, density) {
+  function layout(w, h) {
     const mobile = w / h < 1.02, s = h / (mobile ? 1470 : 900);
     const x = w * (mobile ? .514 : .704), y = h * (mobile ? .319 : .433);
     const r = min(w * (mobile ? .339 : .226), h * (mobile ? .188 : .35));
+    return { x, y, r, mobile, s };
+  }
+  function build(w, h, density) {
+    const { x, y, r, mobile, s } = layout(w,h);
     const road = h * (mobile ? .904 : .921);
     const angle = mobile ? -.038 : -Math.atan(.141 * h / w);
     const sky = layer(w, h, g => {
@@ -140,13 +144,18 @@ const Cover = (() => {
     }, density);
     set = { w, h, x, y, r, mobile, sky, city, front, density, angle, road };
   }
-  function draw(g, w, h, t, dx = 0, dy = 0, density = 1) {
+  function draw(g, w, h, t, dx = 0, dy = 0, density = 1, window3D = false) {
     if (!set || set.w !== w || set.h !== h || set.density !== density) build(w, h, density);
     const { x, y, r, mobile, sky, city, front, angle, road } = set;
     g.drawImage(sky, 0, 0, w, h);
-    Watcher.crown(g, x, y, r * 1.56, .046 * t);
-    const blink = 1 - smooth(.016, .179, abs((t + .48) % 7.2 - 5.02));
-    Watcher.draw(g, x, y, r * 1.56, dx * .25 + .055 * sin(t * .6), dy * .24, blink, 1 + .058 * sin(t * 2.1));
+    if (window3D) {
+      g.save(); g.globalCompositeOperation='destination-out';
+      circle(g, x, y, Math.max(1,r-1), K); g.restore();
+    } else {
+      Watcher.crown(g, x, y, r * 1.56, .046 * t);
+      const blink = 1 - smooth(.016, .179, abs((t + .48) % 7.2 - 5.02));
+      Watcher.draw(g, x, y, r * 1.56, dx * .25 + .055 * sin(t * .6), dy * .24, blink, 1 + .058 * sin(t * 2.1));
+    }
     const rng = random(470);
     for (let j = 0; j < 14; j++) {
       const k = (j > 7 ? -1 : 1);
@@ -162,5 +171,5 @@ const Cover = (() => {
     g.drawImage(front, 0, 0, w, h);
   }
   const release = () => { set = undefined; };
-  return { sun, draw, release };
+  return { sun, draw, release, layout };
 })();

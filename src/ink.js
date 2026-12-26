@@ -23,7 +23,9 @@ const Ink = (() => {
     const el = document.createElement('canvas');
     el.width = Math.max(1, Math.ceil(w * scale));
     el.height = Math.max(1, Math.ceil(h * scale));
-    const g = el.getContext('2d');
+    // These print plates contain thousands of pen strokes. Keep them on the
+    // CPU even when the 3D canvas is backed by a software WebGL driver.
+    const g = el.getContext('2d', {willReadFrequently:true});
     g.scale(scale, scale);
     if (fn) fn(g, w, h);
     return el;

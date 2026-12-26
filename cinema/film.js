@@ -1,6 +1,6 @@
 // The projection is a native Three.js scene, rendered through a perspective
 // camera into a colour/depth target. There are no captured frames or videos.
-import {T, Forge, V, val, color, group, seq, rand, sin, min, max, clamp, fract} from './forge.js';
+import {T, aim, Forge, V, val, color, group, seq, rand, sin, min, max, clamp, fract} from './forge.js';
 import {skyVert, skyFrag, screenVert, finish, defocus} from './light.js';
 import {readPulse} from './clock.js';
 import {cathedral,lastTrain,endTitle} from './exit.js';
@@ -127,7 +127,7 @@ class Projector {
     this.details={};
     this.current=null;
     this.lost=false;
-    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;});
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;this.fence=null;});
     canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;});
   }
   resize(w,h) {
@@ -139,7 +139,7 @@ class Projector {
     this.b.setSize(this.a.width,this.a.height);
     this.look.uniforms.px.value.set(1/x,1/y);
   }
-  set(name) {
+  set(name,activate=true) {
     let part=this.cache.get(name);
     if(!part) {
       const root=group(null);
@@ -148,12 +148,12 @@ class Projector {
     }
     this.cache.delete(name);
     this.cache.set(name,part);
-    if(this.current!==part) {
+    if(activate && this.current!==part) {
       if (this.current) this.world.remove(this.current.root);
       this.current=part;this.world.add(part.root);
     }
     if(this.cache.size>4) {
-      const [name,old]=this.cache.entries().next().value;
+      const [name,old]=Array.from(this.cache).find(([,p])=>p!==this.current);
       const keep=new Set([...this.f.geometry.values(),...this.f.materials.values()]);
       old.root.traverse(o=>{
         if(o.isInstancedMesh)o.dispose();
@@ -169,7 +169,33 @@ class Projector {
     }
     return part;
   }
-  draw(seconds,still=false,local=true) {
+  // Construct the next set off stage, before the edit. The live camera,
+  // animation and uniforms still refer to this frame only.
+  prepareNext() {
+    const shot=this.details.shot;
+    const next=cuts[shot+1]?.[1];
+    if (!next || this.cache.has(next) || this.preparing===next || this.lost) return;
+    this.preparing=next;
+    const prepare=()=>{
+      if(this.preparing!==next)return;
+      this.preparing=null;
+      if(this.lost||this.details.shot!==shot||this.cache.has(next))return;
+      const part=this.set(next,false);
+      this.renderer.compile(part.root,this.camera,this.world);
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(prepare,{timeout:1200});
+    else setTimeout(prepare,75);
+  }
+  // Keep the command stream bounded when running on a software GPU.
+  // Skip a stale frame instead of letting an old timestamp queue behind it.
+  ready() {
+    if (!this.fence || this.lost) return true;
+    const gl=this.renderer.getContext();
+    if (gl.clientWaitSync(this.fence,0,0)===gl.TIMEOUT_EXPIRED) return false;
+    gl.deleteSync(this.fence); this.fence=null;
+    return true;
+  }
+  draw(seconds,still=false,local=true,poster=null) {
     if(this.lost)return;
     let i=0;
     while(i<cuts.length-2 && seconds>=cuts[i+1][0])i++;
@@ -196,7 +222,19 @@ class Projector {
     const fx={bloom:.48+.21*hit,fringe:still?0:.14+.57*hit,fade:1,dust:.7,silver:0};
     const s={clock:seconds,sample:lag=>readPulse(max(0,seconds-lag),local),t,beat:still?seconds*.21:beat,phase:still?t/1.2:beat*.5,u,v,span,
       elapsed,i,still,weight,audio,kick,down:down*weight,hit,env,fx,camera:this.camera};
+    if(poster) {
+      s.u=.45; s.still=true; s.t=poster.t*.39+3.85;
+      s.beat=0; s.kick=0; s.hit=0; s.audio.voice=.35; s.audio.presence=.15;
+    }
     p.render(s);
+    if(poster){
+      env.zenith.value.setRGB(.79,.082,.041);env.fog.value.setRGB(.942,.224,.087);
+      env.nadir.value.setRGB(.93,.119,.045);env.disk.value.y=0;
+      env.depth.value.set(13,.74);
+      env.lit.value.setRGB(1,.81,.57);env.cool.value.setRGB(.29,.29,.4);
+      fx.bloom=.233;fx.dust=0;fx.fringe=.19;fx.silver=.06;
+      aim(this.camera,.84+poster.dx*.58,.15-poster.dy*.68,8.39,0,0,0,.075,50);
+    }
     this.dust.material.uniforms.dust.value=fx.dust;
     const r=this.renderer;
     r.info.reset();
@@ -215,6 +253,10 @@ class Projector {
     this.look.uniforms.fx.value.set(fx.fringe,fx.bloom,fx.silver);
     this.look.uniforms.fade.value=fx.fade;
     r.setRenderTarget(null);r.render(this.screen,this.flat);
+    const gl=r.getContext();
+    if(this.fence) gl.deleteSync(this.fence);
+    this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    gl.flush();
     return this.details;
   }
 }

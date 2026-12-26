@@ -4,7 +4,7 @@ import { measure } from './analysis.mjs';
 // Decode a separate copy only to read the envelope. A slow frame never queues
 // simulated beats or updates the sound. The next frame samples its actual PTS.
 const names = ['low','bass','voice','presence','air','kick','attack','energy'];
-let lanes, serial = 0, worker;
+let lanes, serial = 0, stopWorker;
 export function useResponse(base64) {
   lanes = base64 ? Uint8Array.from(atob(base64), c => c.charCodeAt(0)) : null;
 }
@@ -27,7 +27,8 @@ export function readPulse(seconds, local = true) {
 }
 export function cancelAnalysis() {
   serial++;
-  worker?.terminate(); worker = null;
+  stopWorker?.();
+  stopWorker = null;
   useResponse(null);
 }
 export async function analyzeFile(file) {
@@ -49,9 +50,11 @@ export async function analyzeFile(file) {
   const program = '\nonmessage=e=>{const a=(' + measure.toString() +
     ')(e.data.mono,e.data.rate);postMessage(a,[a.buffer])}';
   const url = URL.createObjectURL(new Blob([program], {type:'text/javascript'}));
+  let job;
   try {
     const bytes = await new Promise((resolve,reject) => {
-      const job = worker = new Worker(url);
+      job = new Worker(url);
+      stopWorker = () => { job.terminate(); resolve(null); };
       job.onmessage = e => resolve(e.data);
       job.onerror = reject;
       job.postMessage({mono,rate},[mono.buffer]);
@@ -60,7 +63,8 @@ export async function analyzeFile(file) {
     lanes = bytes;
     return true;
   } finally {
+    job?.terminate();
     URL.revokeObjectURL(url);
-    if (serial === id) { worker?.terminate(); worker=null; }
+    if (serial === id) stopWorker = null;
   }
 }

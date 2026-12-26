@@ -6,6 +6,7 @@ from base64 import b64encode
 import os
 from pathlib import Path
 import re
+import subprocess
 from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,6 +45,16 @@ def build(private=False, standalone=False):
         track = ROOT / "local/parade.mp3"
         if not track.is_file():
             raise SystemExit("First run tools/prepare-audio.sh with your local recording.")
+        response = ROOT / "local/response.js"
+        prepare = ROOT / "tools/prepare-sync.mjs"
+        algorithm = ROOT / "cinema/analysis.mjs"
+        if not response.is_file() or any(f.stat().st_mtime > response.stat().st_mtime
+                                        for f in (track, prepare, algorithm)):
+            subprocess.run(["node", str(prepare)], check=True)
+        measurements = response.read_text(encoding="ascii")
+        if not re.fullmatch(r'window\.PARADE_RESPONSE="[a-zA-Z0-9+/=]+";\s*', measurements):
+            raise ValueError("Unexpected analysis data")
+        page = page.replace(reference, f'<script>{measurements}</script>\n    ' + reference)
         data = b64encode(track.read_bytes()).decode("ascii")
         page = page.replace(reference, reference + f' src="data:audio/mpeg;base64,{data}"')
     else:

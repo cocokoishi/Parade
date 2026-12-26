@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#151612">
-  <meta name="description" content="平沢進「パレード」の非公式な映像作品。An unofficial, code-drawn music film for Parade.">
+  <meta name="description" content="平沢進「パレード」のための非公式な3D映像作品。A real-time Three.js music film for Parade.">
   <title>パレード ｜ 平沢進</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e7351c'/%3E%3Cpath d='M1 16Q16 3 31 16Q16 29 1 16Z' fill='%23f1ecdc'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23151612'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
@@ -26,6 +26,7 @@
     </defs>
   </svg>
   <main id="screen">
+    <canvas id="projection" aria-hidden="true"></canvas>
     <canvas id="film" role="img" aria-label="赤い太陽の中の眼と、鉄塔の街を行進する人々"></canvas>
     <div id="grain" aria-hidden="true"></div>
     <header class="mast chrome">
@@ -64,10 +65,16 @@
         </svg>
       </h1>
       <div class="roman" aria-hidden="true"><i></i><span data-string="title">PARADE</span></div>
-      <button type="button" id="enter">
-        <span class="play-disc"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
-        <span data-string="play">再生</span>
-      </button>
+      <div class="title-actions">
+        <button type="button" id="enter">
+          <span class="play-disc"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+          <span data-string="play">再生</span>
+        </button>
+        <button type="button" id="sync-file" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-music"/></svg>
+          <span data-string="syncFile">音源と同期</span>
+        </button>
+      </div>
     </section>
     <div id="notice" role="status" aria-live="polite"></div>
     <section id="source" class="panel chrome" aria-labelledby="source-name" hidden>
@@ -102,6 +109,7 @@
       <p data-string="motionTip"></p>
       <label class="switch narrow"><span data-string="mute">消音</span><input type="checkbox" id="quiet"></label>
       <label class="switch"><span data-string="repeat">リピート</span><input type="checkbox" id="repeat"></label>
+      <p id="engine-info"></p>
       <p class="shortcuts" data-string="shortcuts"></p>
     </section>
     <div class="transport chrome">
@@ -146,6 +154,7 @@
   <script src="src/finale.js"></script>
   <script src="src/reel.js"></script>
   <script src="src/labels.js"></script>
+  <script src="src/theatre.js"></script>
   <script src="src/player.js"></script>
 </body>
 </html>

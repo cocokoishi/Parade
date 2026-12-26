@@ -1,6 +1,9 @@
 'use strict';
 const LABELS = {
   ja: {
+    flat: 'WebGL 2 非対応 · 版画モード', linked: '音源同期',
+    analyzing: 'この端末で音声を解析中…', clockOnly: '再生位置のみで同期します。',
+    precision: '音声の再生位置と、5 ミリ秒ごとに測定した強弱に合わせて上映します。ファイルは端末内に残ります。',
     name: 'パレード', title: 'PARADE', artist: '平沢 進', byline: 'SUSUMU HIRASAWA',
     alt: '朱い太陽の中の眼。テレビや時計の頭を持つ人々が、鉄塔の街を行進する。',
     language: '言語', home: 'タイトルに戻る', play: '再生', pause: '一時停止', replay: 'もう一度再生',
@@ -12,7 +15,8 @@ const LABELS = {
     browse: '音声ファイルを選択…', silent: '映像のみ', restartVisual: '映像をゼロに戻す',
     independent: '音楽の再生・停止は上のプレーヤーで操作します。曲が始まったら、映像の位置を合わせてください。',
     localTip: '音声はこの端末で再生します。ファイルは送信されません。',
-    cloudTip: '外部プレーヤーで再生できない場合は、お手元の音声ファイルを選択してください。',
+    syncFile: '音源と同期',
+    cloudTip: '外部プレーヤーの時刻は取得できません。自動同期にはお手元の音声ファイルを選択してください。',
     silentTip: '音声なしで上映します。音源はいつでも切り替えられます。',
     badAudio: '音声を読み込めません。別のファイルを選んでください。',
     interrupted: '再生ボタンをもう一度押してください。', noFull: 'この環境では全画面表示を利用できません。',
@@ -21,6 +25,9 @@ const LABELS = {
     wrongLength: '曲の長さが異なるため、映像とずれることがあります。'
   },
   en: {
+    flat: 'WebGL 2 unavailable · Print edition', linked: 'Audio synced',
+    analyzing: 'Analyzing audio on this device…', clockOnly: 'Using the playback clock only.',
+    precision: 'The film follows the audio clock and the dynamics measured every 5 milliseconds. The file stays on your device.',
     name: 'Parade', title: 'PARADE', artist: 'Susumu Hirasawa', byline: '平沢 進',
     alt: 'An engraved eye in a vermilion sun. Figures with television and clock heads march beneath the pylons.',
     language: 'Language', home: 'Return to title', play: 'Play', pause: 'Pause', replay: 'Play again',
@@ -32,7 +39,8 @@ const LABELS = {
     browse: 'Choose an audio file…', silent: 'Visuals only', restartVisual: 'Reset visuals',
     independent: 'Use the player above to start or pause the music. Reset or nudge the visuals to match when the track starts.',
     localTip: 'Your file plays on this device. It stays here.',
-    cloudTip: 'If the external player is unavailable, choose your own recording.',
+    syncFile: 'Sync a file',
+    cloudTip: 'NetEase has its own clock. Choose a local recording to sync the film automatically.',
     silentTip: 'The film plays in silence. You can switch audio sources at any time.',
     badAudio: 'This audio could not be loaded. Choose another file.',
     interrupted: 'Press play again to continue.', noFull: 'Full screen is unavailable on this device.',
@@ -41,6 +49,9 @@ const LABELS = {
     wrongLength: 'This recording has a different duration. The visuals may drift.'
   },
   zh: {
+    flat: 'WebGL 2 不可用 · 版画模式', linked: '音频同步',
+    analyzing: '正在本机分析音频…', clockOnly: '仅按音频播放位置同步。',
+    precision: '画面跟随音频播放位置和每 5 毫秒测得的声音强弱。文件只保留在本机。',
     name: '游行', title: '游行 · PARADE', artist: '平泽 进', byline: 'SUSUMU HIRASAWA',
     alt: '朱红色的太阳中悬着一只眼睛。顶着电视和时钟的行人穿过电塔林立的城市。',
     language: '语言', home: '返回封面', play: '播放', pause: '暂停', replay: '重播',
@@ -52,7 +63,8 @@ const LABELS = {
     browse: '选择音频文件…', silent: '仅看画面', restartVisual: '画面归零',
     independent: '请在上方播放器中控制音乐的播放和暂停。听到开头时，可将画面归零或微调时间。',
     localTip: '音频只在当前设备播放，文件不会上传。',
-    cloudTip: '如果外部播放器无法播放，可以选择本地音频文件。',
+    syncFile: '选择音频同步',
+    cloudTip: '网页无法读取网易云播放器的进度。选择本地音频文件即可自动同步。',
     silentTip: '仅播放画面。随时可以切换音源。',
     badAudio: '音频无法读取，请选择其他文件。',
     interrupted: '请再按一次播放按钮。', noFull: '当前设备不支持全屏播放。',
