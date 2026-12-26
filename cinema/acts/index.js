@@ -1,3 +1,7 @@
+import {prairie,seed,titles} from './return.js';
+import {breach,uplift,firmament} from './skyward.js';
+import {shackle,rupture,inundation} from './unmooring.js';
+import {sanctum,cocoon} from './offering.js';
 import {cage,furnace,loom,circuit} from './tower.js';
 import {bridge,fall,breath} from './breath.js';
 import {pilgrims,kites} from './parade.js';
@@ -7,4 +11,4 @@ import {library,medusae,soundings,belfry,drift} from "./depths.js";
 import {spire,beacons,gates,arcade,flotilla} from "./market.js";
 import {tram,carriage} from "./line.js";
 import {wick,rooftop,hawser} from './keeper.js';
-export const sets={cage,furnace,loom,circuit,bridge,fall,breath,pilgrims,kites,drum,silk,salt,mangrove,hart,library,medusae,soundings,belfry,drift,spire,beacons,gates,arcade,flotilla,tram,carriage,wick,rooftop,hawser};
+export const sets={prairie,seed,titles,breach,uplift,firmament,shackle,rupture,inundation,sanctum,cocoon,cage,furnace,loom,circuit,bridge,fall,breath,pilgrims,kites,drum,silk,salt,mangrove,hart,library,medusae,soundings,belfry,drift,spire,beacons,gates,arcade,flotilla,tram,carriage,wick,rooftop,hawser};
