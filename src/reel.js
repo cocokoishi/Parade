@@ -23,9 +23,10 @@ const Reel = (() => {
     [121.53, Space.armillary, 'jade'],
     [131.13, Space.conduit, 'dark', 2],
     [138.33, Machinery.shutter, 'dark'],
-    [147.93, procession, 'print'],
+    [147.93, Moth.awakening, 'blue'],
+    [157.53, Carousel.carnival, 'jade'],
     [167.13, Space.armillary, 'blue', 1],
-    [176.73, procession, 'print'],
+    [176.73, Carousel.convoy, 'dusk'],
     [187.53, Tide.stillwater, 'dusk'],
     [198.33, monitors, 'eclipse', 1],
     [207.93, Rail.city,  'dusk', 2],
@@ -35,7 +36,9 @@ const Reel = (() => {
     [246.33, Tide.ocean, 'dusk', 2],
     [255.93, Tide.ocean, 'eclipse', 3],
     [265.53, Machinery.shutter, 'eclipse', 1],
-    [275.13, procession, 'print'],
+    [275.13, Moth.awakening, 'eclipse', 1],
+    [284.73, Carousel.carnival, 'eclipse', 1],
+    [294.33, procession, 'print'],
     [344.067]
   ];
   function procession(s) {
