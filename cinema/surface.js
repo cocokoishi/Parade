@@ -78,7 +78,7 @@ vec3 fogged(vec3 c,vec3 w,float d){
   float alt=clamp((.7*w.y+.3*cameraPosition.y-haze.z)*haze.y,-1.15,2.8);
   float t=max(d,0.)*haze.x*exp(-alt);
   float f=1.-exp(-t*(1.+.045*t));
-  vec3 veil=fogLight+sunLux*(.045+.19*pow(max(0.,dot(dir,sunVec)),10.));
+  vec3 veil=fogLight+sunLux*(.012+.046*pow(max(0.,dot(dir,sunVec)),10.));
   if(haze.w>.01){
     vec2 p=w.xz*.009-dir.xz*2.+clockTime*.009;
     float shaft=texture2D(grit,p).x;
