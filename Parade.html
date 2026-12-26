@@ -228,6 +228,13 @@ body:not(.title-mode) .chrome svg { filter: drop-shadow(0 1px 2px #15161285); }
   .roman span { font-size: .88rem; }
   .transport { background: linear-gradient(transparent, #151612b5); }
 }
+@media (max-height: 530px) {
+  .panel { padding-block:.65rem .86rem; }
+  .panel-heading { margin-bottom:.18rem; }
+  .panel p { margin-block:.53rem .28rem; font-size:.84rem; line-height:1.45; }
+  .panel a { margin-top:.45rem; }
+  .switch, .choices button { padding-block:.56em; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
