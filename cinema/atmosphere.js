@@ -45,7 +45,7 @@ export function shared(){
     upperSky:U(C(0)),lowerSky:U(C(0)),cloudBase:U(C(0)),cloudLight:U(C(0)),
     lamps:U(seq(4,()=>new T.Vector4(0,0,0,-1))),power:U(seq(4,()=>C(0))),
     field:U(lattice(true)),grit:U(lattice(false)),environment:U(null),
-    shadowDepth:U(null),sunMatrix:U(new T.Matrix4()),shadowSize:U(V()),clipHeight:U(-99999)
+    shadowDepth:U(null),sunMatrix:U(new T.Matrix4()),shadowSize:U(V())
   };
 }
 export const flatVertex=`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -102,6 +102,7 @@ export const skyFragment=functions+`
 varying vec3 dir;
 void main(){
   vec3 rd=normalize(dir);
+  if(haze.w>.01){gl_FragColor=vec4(fogLight,1.);return;}
   vec3 sky=skybox(rd,0.);
   float d=length(rd-sunVec);
   float rim=1.-smoothstep(.012,.015,d);

@@ -126,10 +126,17 @@ class Projector {
     r.lookAt(dir.add(r.position));r.projectionMatrix.copy(cam.projectionMatrix);r.updateMatrixWorld();
     mat.reflected.value.multiplyMatrices(r.projectionMatrix,r.matrixWorldInverse);
     mat.image.value=this.lab.mirror.texture;
-    this.f.u.clipHeight.value=y-.025;
+    // Oblique near plane at the waterline. This lets the rasterizer reject
+    // submerged triangles before running the relatively expensive material.
+    const plane=new T.Plane(V(0,1,0),.025-y).applyMatrix4(r.matrixWorldInverse);
+    const clip=new T.Vector4(...plane.normal.toArray(),plane.constant);
+    const m=r.projectionMatrix.elements;
+    const farCorner=new T.Vector4(Math.sign(clip.x)/m[0],Math.sign(clip.y)/m[5],-1,(1+m[10])/m[14]);
+    clip.multiplyScalar(2/clip.dot(farCorner));
+    m[2]=clip.x;m[6]=clip.y;m[10]=clip.z+1;m[14]=clip.w;
+    r.projectionMatrixInverse.copy(r.projectionMatrix).invert();
     this.renderer.setRenderTarget(this.lab.mirror);
     this.renderer.render(this.world,r);
-    this.f.u.clipHeight.value=-99999;
   }
   ready(){
     if(!this.fence||this.lost)return true;

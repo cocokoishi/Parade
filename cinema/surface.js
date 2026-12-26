@@ -32,7 +32,7 @@ void main(){
 }`;
 export const functions=`
 const float PI=3.14159265359;
-uniform float clockTime, clipHeight;
+uniform float clockTime;
 uniform vec4 pulse, spectrum;
 uniform vec3 sunVec,sunLux,skyLux,groundLux,fogLight;
 uniform vec3 upperSky,lowerSky,cloudBase,cloudLight;
@@ -130,7 +130,6 @@ varying vec2 vUV;
 varying float vD;
 uniform vec4 finish;
 void main(){
-  if(vW.y<clipHeight)discard;
   vec3 v=normalize(cameraPosition-vW);
   vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.);
   vec3 base=vTint;
