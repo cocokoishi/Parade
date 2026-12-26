@@ -11,10 +11,20 @@ const Reel = (() => {
     [15.93,  speakers,   'print'],
     [20.73,  Rail.city,  'print'],
     [30.33,  Rail.city,  'print', 1],
-    [39.93,  procession, 'print'],
+    [39.93,  Avenue.march, 'print'],
+    [49.53,  Avenue.march, 'gold', 1],
+    [59.13,  Tide.ocean, 'mint'],
+    [68.73,  Tide.ocean, 'print', 1],
+    [78.33,  procession, 'print'],
+    [187.53, Tide.stillwater, 'dusk'],
+    [198.33, monitors, 'eclipse', 1],
     [207.93, Rail.city,  'dusk', 2],
     [217.53, Rail.city,  'dusk', 3],
-    [227.13, procession, 'print'],
+    [227.13, Avenue.engine, 'mint'],
+    [236.73, Avenue.engine, 'gold', 1],
+    [246.33, Tide.ocean, 'dusk', 2],
+    [255.93, Tide.ocean, 'eclipse', 3],
+    [265.53, procession, 'print'],
     [344.067]
   ];
   function procession(s) {
