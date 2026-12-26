@@ -6,10 +6,11 @@ import { halo } from './observatory.js';
 export function cityGlass(f) {
   const name='cityGlass';
   if(f.materials.has(name))return f.materials.get(name);
-  const vert=vertex.replace('void main(){','varying vec2 panes; varying float seed;\nvoid main(){')
+  const vert=vertex.replace('void main(){','varying vec2 panes; varying float seed; varying float cap;\nvoid main(){')
     .replace('mat3 m=mat3(instanceMatrix);',`mat3 m=mat3(instanceMatrix);
       vec3 dim=vec3(length(m[0]),length(m[1]),length(m[2]));
-      panes=uv*vec2(abs(normal.x)>.5?dim.z:dim.x,dim.y)*vec2(1.28,1.55);
+      cap=abs(normal.y);
+      panes=uv*(dim.x<1.1?18.:1.)*vec2(abs(normal.x)>.5?dim.z:dim.x,dim.y)*vec2(1.28,1.55);
       seed=float(gl_InstanceID);
     `);
   const fragment=common+`
@@ -20,7 +21,7 @@ export function cityGlass(f) {
       vec3 N=normalize(vN);
       vec3 c=vBase*(.27+.6*max(0.,dot(N,sun)));
       float fy=fract(panes.y),fx=fract(panes.x);
-      float roof=abs(N.y);
+      float roof=cap;
       if(roof<.4){
         float h=hash(floor(panes)+s*2.57);
         float room=step(.17,fx)*step(fx,.85)*step(.23,fy)*step(fy,.73);
