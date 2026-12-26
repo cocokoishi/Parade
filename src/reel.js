@@ -38,12 +38,13 @@ const Reel = (() => {
     [265.53, Machinery.shutter, 'eclipse', 1],
     [275.13, Moth.awakening, 'eclipse', 1],
     [284.73, Carousel.carnival, 'eclipse', 1],
-    [294.33, procession, 'print'],
+    [294.33, Finale.bloom, 'eclipse'],
+    [303.93, Finale.recede, 'gold'],
+    [313.53, Finale.solitary, 'print'],
+    [323.13, Finale.solitary, 'print', 1],
+    [332.73, Finale.signOff, 'dark'],
     [344.067]
   ];
-  function procession(s) {
-    Cover.draw(s.g, s.w, s.h, s.beat * 1.7, 0, 0, 1);
-  }
   function draw(g, width, height, clock, still = false) {
     const scale = min(width, height) / 900, w = width / scale, h = height / scale;
     const cx = w * .5, cy = h * .5;
@@ -61,7 +62,7 @@ const Reel = (() => {
     box(g, 0, 0, w, h, p[0]);
     const s = {g,w,h,cx,cy,t,u,clock,beat,kick,down,v,p,still,span};
     render(s);
-    if (still) {
+    if (still && index < cues.length - 2) {
       // A short dip at a cut. There is no rapid alternating shutter.
       const k = 1 - smooth(.01, .58, min(elapsed, span - elapsed));
       if (k > 0) { g.globalAlpha = k * .82; box(g,0,0,w,h,Ink.BLACK); }
