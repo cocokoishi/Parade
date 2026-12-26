@@ -210,7 +210,7 @@ export function mask(f,parent,large=false){
       rough=.34;
       relief=.0016;
     `.replace('smoothstep(.017,.01,brow)','(1.-smoothstep(.01,.017,brow))').replace('smoothstep(.027,.0,abs(y+.509))','(1.-smoothstep(.0,.027,abs(y+.509)))'))});
-    f.tools.set(key,porcelain);
+    porcelain.userData.print='mask';f.tools.set(key,porcelain);
   }
   const face=f.geo('ceramic'+large,()=>skin(large?58:15,large?54:16,(u,v)=>{
     const y=(v-.5)*2,x=(u-.5)*2,w=sqrt(max(.0,1.-y*y));

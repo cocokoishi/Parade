@@ -179,7 +179,7 @@ export function sign(f,parent,text,x,y,z,w,h,options={}){
   const key=['letter',text,ink,ground,vertical,light,trim,w/h].join(':');
   let face=f.tools.get(key);
   if(!face){
-    const paper=document.createElement('canvas');
+    const paper=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
     const a=w>=h?1024:Math.ceil(1024*w/h),b=h>w?1024:Math.ceil(1024*h/w);
     paper.width=a;paper.height=b;
     const g=paper.getContext('2d',{willReadFrequently:true});

@@ -8,6 +8,9 @@ let lanes, serial = 0, stopWorker;
 export function useResponse(base64) {
   lanes = base64 ? Uint8Array.from(atob(base64), c => c.charCodeAt(0)) : null;
 }
+// A worker receives only the dynamics, never the recording itself.
+export function response(){return lanes;}
+export function copyResponse(bytes){lanes=bytes;}
 export function readPulse(seconds, local = true) {
   const gate = local && !!lanes;
   const out = { measured:gate };

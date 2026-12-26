@@ -113,8 +113,9 @@ export function rooftop(f,root) {
   antenna.seal();
   for(let i=0;i<3;i++){
     cable(f,deck,[-2.66,5.72+i*.54,1.41],[-12,1.33,-3],1.74+i*.17,.018);
-    cable(f,deck,[-2.66,5.72+i*.54,1.41],[-4,3.,-24],4.19+i*.19,.024);
+    cable(f,deck,[-2.66,5.72+i*.54,1.41],[-4,3.+i*.21,-24],3.33+i*.156,.024);
   }
+  f.rod(deck,[-4,-2,-24],[-4,3.66,-24],.089,mat.iron);
   const tide=sea(f,root,{y:-1.36,wave:.21,ripple:.89,rain:1,color:0x154456});
   const keeper=traveller(f,root);
   const animal=whale(f,root,{bridle:true});
@@ -123,12 +124,12 @@ export function rooftop(f,root) {
     [55,8,-47,8,9,2],[28,0,-43,8,9,2],[19,4,-58,10,11,1],[-17,4,-53,6,6,1],
     [-10,2,-23,4,6,2],[-18,7,-23,8,7,2],[10,-.4,-39,7,7,2],[0,2,-40,5,6,2]];
   district(f,root,docks,{windowSize:.33,light:.121});
-  skyline(f,root,{w:363,h:43,count:39,z:-117,rows:2,light:.12,size:.71});
+  skyline(f,root,{w:363,h:27,count:39,z:-117,rows:2,light:.12,size:.71});
   const industry=f.batch(root);
   for(let i=0;i<19;i++){
     const x=r(-89,97),z=r(-95,-27);
     if(x>0&&x<37)continue;
-    const h=r(5,24);
+    const h=r(4,14);
     aerial(industry,x,-1.7,z,h,r);
   }
   for(const [x,y,z] of [[-12,5,-32],[35,6,-47],[7,2.63,-47]]){
@@ -152,7 +153,7 @@ export function rooftop(f,root) {
     keeper.root.rotation.y=PI-.24-.27*smooth(3,6,t);
     keeper.move(t,s.beat*.5,{stride:night?.925*sin(PI*s.u):0,wind:1.28,raise:.27+d*.113,look:-.164,nod:-.203});
     keeper.light.illuminate(s,0,1,.233);
-    lamp(s,1,[.29,1.62,1.208],0xff9153,.432,.62);
+    lamp(s,1,[.29,1.62,1.208],0xff9153,.263,.69);
     animal.root.position.y=18.66+.72*sin(t*.507);
     animal.root.rotation.z=.038+.018*sin(.8*t);
     animal.swim(t*.67,.64);
@@ -175,7 +176,7 @@ export function rooftop(f,root) {
     }
     if(poster){
       const portrait=s.camera.aspect<1.03;
-      if(portrait) lens(s,34,[[1.54+dx*.25,1.4+dy*.13,4.76,1.31,1.84,.1]],.0008);
+      if(portrait) lens(s,39.5,[[1.39+dx*.25,.967+dy*.13,4.31,1.31,1.63,.1]],.0008);
       else lens(s,39.5,[[-.22+dx*.38,1.01+dy*.16,7.71,-.025,2.073,0]],.0008);
     }else if(night)lens(s,48,[
       [1.45,5.18,3.66,1.45,.034,3.3,-.32],

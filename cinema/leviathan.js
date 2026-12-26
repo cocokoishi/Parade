@@ -149,6 +149,7 @@ export function whale(f,parent,{city=true,detail=true,bridle=false,baby=false}={
       col+=vec3(.31,.117,.024)*max(.0,1.-length(offset-vec2(.37,-.216))*2.86);
     `);
     f.tools.set(irisKey,finishMaterial(f.u,'glaze',C(0x5f3719),{fragmentShader:pigment}));
+    f.tools.get(irisKey).userData.print='iris';
   }
   const eyes=[],fins=[],tail=group(tube,-10,0,0);
   const zub=f.batch(head);

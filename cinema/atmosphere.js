@@ -37,14 +37,14 @@ function lattice(volume) {
   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
   tex.needsUpdate=true;return tex;
 }
-export function shared(){
+export function shared(textures=true){
   return {
     clockTime:U(0), pulse:U(new T.Vector4()),spectrum:U(new T.Vector4()),
     sunVec:U(V()),sunLux:U(C(0)),skyLux:U(C(0)),groundLux:U(C(0)),
     fogLight:U(C(0)),haze:U(new T.Vector4()),weather:U(new T.Vector4()),
     upperSky:U(C(0)),lowerSky:U(C(0)),cloudBase:U(C(0)),cloudLight:U(C(0)),
     lamps:U(seq(4,()=>new T.Vector4(0,0,0,-1))),power:U(seq(4,()=>C(0))),
-    field:U(lattice(true)),grit:U(lattice(false)),environment:U(null),
+    field:U(textures?lattice(true):null),grit:U(textures?lattice(false):null),environment:U(null),
     shadowDepth:U(null),sunMatrix:U(new T.Matrix4()),shadowSize:U(V())
   };
 }

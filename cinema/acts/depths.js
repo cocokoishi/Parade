@@ -213,7 +213,7 @@ export function drift(f,root){
 function pageTint(f){
   const key='waterlogged-paper';
   if(f.tools.has(key))return f.tools.get(key);
-  const paper=document.createElement('canvas');
+  const paper=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   paper.width=1024;paper.height=1360;
   const g=paper.getContext('2d',{willReadFrequently:true});
   g.fillStyle='#fbebbe';g.fillRect(0,0,1024,1360);

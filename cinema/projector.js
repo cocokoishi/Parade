@@ -1,35 +1,41 @@
+import {Raster} from "./raster.js";
 import {T,V,U,Studio,group,fract,seq,max,min,sat} from './craft.js';
 import {shared,cloudBake,skyVertex,skyFragment,mood} from './atmosphere.js';
 import {Darkroom,screenMaterial} from './lens.js';
 import {cuts,shotAt} from './score.js';
-import {readPulse} from './clock.js';
+import {readPulse,copyResponse} from './clock.js';
 import {sets} from './acts/index.js';
-export {readPulse,analyzeFile,cancelAnalysis,useResponse} from './clock.js';
+export {readPulse,analyzeFile,cancelAnalysis,useResponse,response} from './clock.js';
 export {cuts,chapters,shotAt} from './score.js';
 export const revision=T.REVISION;
 
 class Projector {
-  constructor(canvas){
-    const r=this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,stencil:false,powerPreference:'high-performance'});
-    const gl=r.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
-    this.software=debug&&/llvmpipe|swiftshader|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
-    r.outputColorSpace=T.LinearSRGBColorSpace;
-    r.info.autoReset=false;
+  constructor(canvas,softwareRenderer=false){
     const world=this.world=new T.Scene(),cam=this.camera=new T.PerspectiveCamera(39,1,.055,2400);
     cam.layers.enable(1);cam.layers.enable(2);cam.layers.enable(3);
+    const u=shared(!softwareRenderer);
+    this.f=new Studio(u);
+    this.cache=new Map();this.details={};this.current=null;
+    if(softwareRenderer){
+      this.software=true;
+      this.cpu=new Raster(canvas);
+      return;
+    }
+    const r=this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,stencil:false,powerPreference:'high-performance'});
+    const gl=r.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
+    this.software=!!debug&&/llvmpipe|swiftshader|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+    r.outputColorSpace=T.LinearSRGBColorSpace;
+    r.info.autoReset=false;
     this.reflection=new T.PerspectiveCamera();
     this.reflection.layers.enable(1);this.reflection.layers.enable(3);
     const lab=this.lab=new Darkroom(r);
     this.target=lab.main;
-    const u=shared();
-    this.f=new Studio(u);
-    this.cache=new Map();this.details={};this.current=null;
     const sky=new T.Mesh(new T.SphereGeometry(1,32,24),new T.ShaderMaterial({
       vertexShader:skyVertex,fragmentShader:skyFragment,uniforms:u,depthTest:true,depthWrite:false,side:T.BackSide
     }));
     sky.layers.set(3);sky.frustumCulled=false;sky.renderOrder=999;world.add(sky);
     this.atlas=screenMaterial(cloudBake,{field:u.field,grit:u.grit});
-    lab.sky.setSize(2048,768);
+    if(this.software)lab.sky.setSize(896,336);else lab.sky.setSize(2048,768);
     this.bake();
     const n=2048;
     const map=this.map=new T.WebGLRenderTarget(n,n,{depthBuffer:true});
@@ -48,6 +54,8 @@ class Projector {
   }
   resize(width,height,aa=false){
     const w=max(1,Math.round(width)),h=max(1,Math.round(height));
+    this.width=w;this.height=h;this.camera.aspect=w/h;
+    if(this.cpu){this.cpu.resize(w,h);return;}
     if(this.renderer.domElement.width!==w||this.renderer.domElement.height!==h)this.renderer.setSize(w,h,false);
     this.lab.resize(w,h,aa?min(4,this.maxAA):0);
     this.camera.aspect=w/h;
@@ -88,9 +96,9 @@ class Projector {
       this.preparing=null;
       if(this.lost||this.details.shot!==i||this.cache.has(next))return;
       const p=this.load(next,false);
-      this.renderer.compile(p.root,this.camera,this.world);
+      this.renderer?.compile(p.root,this.camera,this.world);
     };
-    if(window.requestIdleCallback)window.requestIdleCallback(fn,{timeout:1300});else setTimeout(fn,96);
+    if(globalThis.requestIdleCallback)globalThis.requestIdleCallback(fn,{timeout:1300});else setTimeout(fn,96);
   }
   shadows(s) {
     const u=this.f.u;
@@ -169,8 +177,13 @@ class Projector {
     cam.near=.052;cam.far=2400;
     const s={f:this.f,camera:cam,fx,i,shot,poster,still,t,span,elapsed,seconds,beat:still?t/.6:beat,
       start:setStart,local,u:position,kick,hit,audio,sample:dt=>readPulse(max(0,seconds+dt),local),
-      stage:sat((seconds-start)/span),width:this.lab.main.width,height:this.lab.main.height};
+      stage:sat((seconds-start)/span),width:this.width,height:this.height};
     p.frame(s);
+    if(this.cpu){
+      this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,
+        revision:T.REVISION,...this.cpu.render(this.world,s)};
+      return this.details;
+    }
     const r=this.renderer;
     r.info.reset();
     this.shadows(s);
@@ -189,4 +202,38 @@ class Projector {
 export function mount(canvas){
   if(!canvas.getContext('webgl2',{alpha:false,antialias:false,stencil:false,powerPreference:'high-performance'}))return null;
   return new Projector(canvas);
+}
+export function fallback(canvas){
+  return new Projector(canvas,true);
+}
+
+// A single frame in flight. Only acknowledge it when its WebGL fence has
+// signalled. The next request takes its timestamp from the audio element then.
+export function serve(){
+  let projector=null;
+  function fail(e){postMessage({kind:'unavailable',reason:String(e?.message||e)});}
+  globalThis.onmessage=({data:m})=>{
+    try{
+      if(m.kind==='init'){
+        projector=mount(m.canvas);
+        if(!projector){fail('WebGL 2');return;}
+        m.canvas.addEventListener('webglcontextlost',()=>fail('context lost'));
+        postMessage({kind:'mounted',software:projector.software,hdr:projector.lab.hdr});
+        return;
+      }
+      if(m.kind==='score'){copyResponse(m.bytes);return;}
+      if(m.kind!=='frame'||!projector)return;
+      projector.resize(m.w,m.h,m.aa);
+      const detail=projector.draw(m.seconds,m.still,m.local,m.cover);
+      if(!detail){fail('no context');return;}
+      const finish=()=>{
+        if(projector.lost)return;
+        if(!projector.ready()){setTimeout(finish,7);return;}
+        postMessage({kind:'paint',id:m.id,shot:detail.shot,triangles:detail.triangles,
+          seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover});
+        if(m.running)projector.prepareNext();
+      };
+      setTimeout(finish,0);
+    }catch(e){fail(e);}
+  };
 }
