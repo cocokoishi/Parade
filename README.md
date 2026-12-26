@@ -6,36 +6,35 @@
 
 An unofficial HTML music film for Susumu Hirasawa’s *Parade*. I’m cocokoishi, and I asked Codex to generate it with a single sentence.
 
-[楽曲を開く · 网易云音乐 · NetEase Cloud Music](https://music.163.com/#/song?id=28872585)
+**[Parade.html](./Parade.html)** · ファイル右上のダウンロードボタンで保存 / 点击文件页右上角的下载按钮 / Download the raw file and open it in a browser
 
-**[Parade.html](./Parade.html)** · 右上のダウンロードボタンで保存 / 点击文件页右上角的下载按钮 / Download the raw file and open it in a browser
+[楽曲を開く · 网易云音乐 · NetEase Cloud Music](https://music.163.com/#/song?id=28872585)
 
 ## 日本語
 
-赤い太陽がまばたきすると、テレビや時計の頭を持つ人々が歩き出す。街は時計の文字盤になり、鯉は空を泳ぎ、四枚の機械の翅が開く。最後に残るのは、一人の行進者と小さな光点。
+機械の眼の奥で、ブラウン管の街が目を覚ます。行進する人形たちの頭上を錦鯉が泳ぎ、時計の歯車が星の軌道に変わる。最後の一人は、誰もいなくなった高架橋を渡る。
 
-1. `Parade.html` を保存して開くか、リポジトリを展開して `index.html` を開きます。右上の **JP / EN / 中文** で言語を変更できます。初期表示は日本語です。
-2. **再生** を押します。音源がない場合は NetEase の公式埋め込みプレーヤーが開きます。音が出ないときは **音源** からプレーヤーを操作してください。配信状況やブラウザの設定によっては再生できない場合があります。
-3. 正確に同期させるには **音源 → 音声ファイルを選択** から、お手元の音源を読み込みます。ファイルを画面にドロップすることもできます。音声は端末内で再生され、アップロードされません。
+1. `Parade.html` を保存してブラウザで開きます。リポジトリを展開した場合は `index.html` でも再生できます。初期表示は日本語です。右上の **JP / EN / 中文** から切り替えられます。
+2. **音源と同期** を押して、お手元の M4A や MP3 を選択します。画面にドロップしても再生できます。端末内で音楽の強弱を 5 ミリ秒ごとに解析し、再生位置に合わせてカメラや人形を動かします。音声は送信されません。
+3. 音源を選ばずに **再生** を押すと NetEase の公式プレーヤーが開きます。再生できる曲は配信状況によって異なります。外部プレーヤーの再生時刻は取得できないため、曲の冒頭で **映像をゼロに戻す** を押し、必要なら 0.25 秒ずつ調整してください。
 
-外部プレーヤーと映像の再生位置は独立しています。曲の冒頭で **映像をゼロに戻す** を押し、必要なら 0.25 秒ずつ調整できます。回転や急なズームを控えたいときは、上映前に **上映設定 → 動きを抑える** を選んでください。OS の視差効果を減らす設定にも対応しています。
+Three.js と WebGL 2 を使った全 38 カットの映像です。外部の画像、動画、3D モデルは使用していません。**上映設定** で描画方式を確認できます。WebGL 2 が利用できないときは版画モードに切り替わります。回転や急なズームを控えたい場合は **動きを抑える** を選んでください。
 
 ## 中文
 
-单独下载 `Parade.html`，或解压整个仓库并打开 `index.html`。右上角可切换到中文。封面、镜头、字体图形和动画用原生 JavaScript、Canvas 2D、SVG 与 CSS 绘制。无需安装前端依赖、图片素材或独立显卡。
+下载 `Parade.html`，用浏览器打开即可。也可以解压整个仓库，打开 `index.html`。默认日语，右上角可切换到中文或英文。
 
-- **联网播放**　点击播放后，如未找到本地音源，网页会打开网易云音乐官方播放器。若浏览器阻止自动播放，请在「音源」内点击官方播放器。可播放范围由平台决定。
-- **对时**　网易云组件独立控制音乐。听到开头时点击「画面归零」，也可用 ±0.25 秒微调。进度条控制画面。切换到本地音源后，暂停、跳转、循环都跟随音频。
-- **本地播放**　从「音源」选择自己持有的 M4A 或 MP3，也可以直接拖进页面。文件只在当前设备使用。没有音乐也能选择「仅看画面」。
-- **动效**　影片有快速推进、旋转和密集图案。在「播放设置」中开启「减弱动效」可放缓运动、减少镜头旋转。系统已开启减少动态效果时，页面默认采用此模式。
+- **自动同步**　点击封面的「选择音频同步」，或拖入自己持有的 M4A、MP3。浏览器在本机每 5 毫秒分析一次声音，从音频当前播放位置计算镜头、步伐、翅膀和灯光。暂停、跳转、循环共用音频时钟。文件不会上传。
+- **联网播放**　没有本地音源时，点击「播放」会打开网易云音乐官方组件。能否播放取决于服务和浏览器。网页读不到组件内部的播放进度，请在「音源」中控制音乐，听到开头时点击「画面归零」，需要时可按 ±0.25 秒微调画面。
+- **画面**　Three.js 已内置。全片共 17 组立体场景、38 个镜头，模型、材质、光效和封面均由代码绘制。可在「播放设置」查看渲染模式。浏览器无法创建 WebGL 2 上下文时会切到二维版画模式。影片有旋转和快速推进，按 R 或开启「减弱动效」可放缓镜头。
 
 ## English
 
-Save `Parade.html` on its own, or extract the repository and open `index.html`. Choose **EN**. The film runs in plain JavaScript and Canvas 2D with an SVG title. It needs no build step or dedicated GPU.
+Download `Parade.html` and open it in a browser, or extract the repository and open `index.html`. Choose **EN** at the top right. Three.js is included. No installation is needed to watch.
 
-- **Play** opens the official NetEase widget when no local copy is available. Playback depends on the service and browser. If music does not start, use the widget under **Audio**. It has its own clock. Select **Reset visuals** at the start of the track or nudge the film by 0.25 seconds.
-- For synchronized playback, choose a recording you have under **Audio**, or drag it onto the film. The file stays on your device. **Visuals only** runs the film without music.
-- For less camera movement, select **Playback settings → Reduce motion**. This also follows the system’s reduced-motion preference.
+- **Sync a file** opens a local recording. You can also drop a file onto the page. The browser measures the sound every 5 ms and poses each shot from the playback position. Pause, seek and repeat share the audio clock. The recording stays on your device.
+- **Play** opens the official NetEase widget when no recording is selected. Availability depends on the service and browser. The widget has a separate clock. Use **Audio → Reset visuals** at the start of the track, then nudge the film in 0.25-second steps if needed.
+- **Playback settings** shows the active renderer. WebGL 2 runs 38 shots across 17 procedural sets. Browsers without WebGL 2 use the Canvas 2D print edition. For less camera movement, select **Reduce motion**. The player also respects the system preference.
 
 ## 操作 / 快捷键 / Controls
 
@@ -48,25 +47,30 @@ Save `Parade.html` on its own, or extract the repository and open `index.html`. 
 | R | 動きを抑える | 切换减弱动效 | Toggle reduced motion |
 | Home | タイトルに戻る | 回到封面 | Return to the title |
 
+## 仕組み / 实现 / Inside the film
+
+[The edit list](cinema/film.js) follows the 344.067-second recording. Its rhythmic grid starts at 1.5324 seconds and advances every 0.60 seconds. [The audio analysis](cinema/analysis.mjs) measures five frequency bands, bass attacks, broadband attacks and overall energy. [The playback clock](cinema/clock.js) interpolates these eight channels at the current media position. Another release with different leading silence or edits may need a matching recording.
+
+[The player](src/player.js) samples the audio element again each time it draws. Dropped frames skip straight to the current pose. The 5 ms analysis interval describes the sound measurements. The browser, display and audio device still determine when a frame is seen or heard.
+
+[Three.js r180](https://github.com/mrdoob/three/tree/r180) draws the scene through a perspective camera and a depth buffer. The [puppets](cinema/rig.js) have articulated legs, the [carp](cinema/sea.js) flex along a curved body, and the [wings](cinema/elytra.js) pivot on individual hinges. [GLSL shaders](cinema/light.js) provide metal reflections, atmospheric depth and bloom. The [poster](src/cover.js) combines a live 3D lens with ink plates and hand-drawn SVG lettering. The Three.js MIT license is included in both JavaScript and HTML builds.
+
 ## 制作 / 本地构建 / Local builds
 
-The 38 shots in [src/reel.js](src/reel.js) follow the 344.067-second recording. The first vocal pulse lands at 1.53 seconds. A beat lasts 0.60 seconds. Local playback uses the audio element’s clock on every frame, so seeking lands on the corresponding pose. Other editions may have different leading silence.
+**音源は含まれません。仓库不含音频或预分析数据。No recording or measured audio data is included in Git.**
 
-The repository contains **no audio**. The optional commands below run locally. FFmpeg converts a copy to 320 kbps stereo MP3, leaving the source untouched. Python 3 can pack the code into one HTML file.
+The checked-in HTML is ready to open. To change the 3D film, install Node.js, npm and Python 3. FFmpeg is needed only for local conversion and pre-analysis. The original recording is left untouched.
 
 | Command | Output |
 | --- | --- |
-| `python3 tools/pack.py` | `dist/Parade.html` · 音源なし / 联网单文件，无音频 / No recording |
-| `python3 tools/pack.py --standalone` | Refresh `Parade.html` in the repository without audio |
-| `./tools/prepare-audio.sh "/path/to/your.m4a"` | `local/parade.mp3` · ローカル音源 / 本地音源 / Local audio |
-| `python3 tools/pack.py --with-audio` | `local/Parade.local.html` · 個人用 / 私人离线版，含音频 / Private offline copy with audio |
-| `python3 tools/check-repo.py --history` | Check the Git index and reachable commits for recordings and embedded media |
+| `npm ci` | Install the pinned development dependencies |
+| `npm run build` | Compile `cinema/film.js` into `src/theatre.js` and refresh the audio-free `Parade.html` and `dist/Parade.html` |
+| `./tools/prepare-audio.sh "/path/to/your.m4a"` | Create `local/parade.mp3` at 320 kbps stereo and `local/response.js` with the eight measured channels |
+| `npm run private` | Build `local/Parade.local.html` for private offline playback with local audio and analysis |
+| `python3 tools/check-repo.py --history` | Scan the Git index and reachable commits for recordings, binary files and embedded media |
 
-When served locally or opened as a file, `index.html` tries `local/parade.mp3`. The public build starts with the NetEase option. Both builds accept a local recording. Keep the original, converted audio and private HTML out of Git. The `local/` and `dist/` directories are ignored.
+On a local filesystem or localhost, `index.html` looks for the optional files in `local/`. The public single-file viewer prompts for a recording instead. Keep source recordings, converted audio, analysis data and private HTML out of Git. The `local/` and `dist/` directories are ignored.
 
-Optional browser checks use `playwright-core` and Chromium. Build the public HTML first. The player test substitutes an offline page for the external widget. Set `CHROMIUM` to your browser executable if necessary.
+### Tests
 
-```sh
-node tests/frames.cjs
-node tests/player.cjs
-```
+After `npm run build`, run `npm test` with Chromium installed. Set `CHROMIUM` if the browser is outside `/usr/bin/chromium`. The tests render WebGL 2 frames with SwiftShader, exercise the print edition and intercept the external widget with an offline test page. Private checks run when the corresponding local files exist. Use `FULL=1 node tests/timing.cjs` to play through the local copy and compare frame timestamps with the browser audio clock.

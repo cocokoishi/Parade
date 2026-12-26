@@ -12,12 +12,13 @@ const recording = path.join(root, 'local/parade.mp3');
 async function test() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-    args: ['--disable-dev-shm-usage', '--disable-gpu']
+    args: ['--disable-dev-shm-usage', '--disable-webgl']
   });
   try {
     const page = await browser.newPage({
       viewport: { width: 1056, height: 646 }, reducedMotion: 'reduce'
     });
+    page.setDefaultTimeout(120000);
     const errors = [], opened = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/^https?:/, async route => {
@@ -37,8 +38,8 @@ async function test() {
       slider.dispatchEvent(new Event('input'));
     }, seconds);
     const ready = async file => {
-      await page.goto(url(file), { timeout: 60000 });
-      await page.waitForSelector('#grain[style]', { state: 'attached', timeout: 45000 });
+      await page.goto(url(file));
+      await page.waitForSelector('#grain[style]', { state: 'attached' });
       assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
       assert(await $('calm').isChecked());
       assert.equal(await has('enter','tabindex'), '0');
@@ -46,6 +47,7 @@ async function test() {
     await ready('dist/Parade.html');
     assert.equal(opened.length, 0);
     assert.equal(await has('soundtrack', 'src'), null);
+    assert(await $('sync-file').isVisible());
     for (const code of ['en','zh','ja']) {
       await page.locator('[data-lang=' + code + ']').click();
       assert.equal(await page.locator('html').getAttribute('lang'), code === 'zh' ? 'zh-Hans' : code);
@@ -92,7 +94,7 @@ async function test() {
     for (const [width, height] of [[390,844],[320,568],[844,390],[1024,768],[1536,864]]) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(() => document.getElementById('film').width > 0);
-      for (const id of ['enter','home','full','languages','audio-mode','seek']) {
+      for (const id of ['enter','sync-file','home','full','languages','audio-mode','seek']) {
         const b = await $(id).boundingBox();
         assert(b && b.x >= -1 && b.y >= -1 && b.x+b.width <= width+1 && b.y+b.height <= height+1,
           id+' outside viewport '+[width,height].join('x'));
@@ -100,8 +102,12 @@ async function test() {
     }
     console.log('PASS languages, official iframe routing, sync, mute film, settings and viewport bounds');
     if (fs.existsSync(recording)) {
-      await $('file').setInputFiles(recording);
+      const open=page.waitForEvent('filechooser');
+      await click('sync-file');
+      await (await open).setFiles(recording);
       await page.waitForFunction(() => document.getElementById('soundtrack').currentTime > .1);
+      assert(await $('sync-file').isHidden());
+      assert.equal(await has('screen','data-sync'), 'recording', 'Audio analysis worker did not finish');
       await click('toggle');
       assert(await page.evaluate(() => document.getElementById('soundtrack').paused));
       await seek(147.93);
@@ -123,6 +129,7 @@ async function test() {
       await click('toggle');
       await click('home');
       await ready('local/Parade.local.html');
+      assert.equal(await has('screen','data-sync'), 'recording');
       assert(await page.evaluate(() => document.getElementById('soundtrack').src.startsWith('data:audio/mpeg;')));
       await click('enter');
       await page.waitForFunction(() => document.getElementById('soundtrack').currentTime > .05);

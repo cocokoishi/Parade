@@ -1,0 +1,100 @@
+/* Private integration test. No media or remote player is required in CI. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright-core');
+const root = path.resolve(__dirname,'..');
+const file = path.join(root,'local/Parade.local.html');
+
+async function run() {
+  if (!fs.existsSync(file)) {
+    console.log('SKIP private playback. Build the local file to include this check.');
+    return;
+  }
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
+    args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+  });
+  try {
+    const page=await browser.newPage({viewport:{width:640,height:360},reducedMotion:'no-preference'});
+    page.setDefaultTimeout(180000);
+    const issues=[];
+    page.on('pageerror',e=>issues.push(e.message));
+    page.on('console',m=>{
+      if(m.type()==='error')issues.push(m.text().slice(0,1800));
+      if(m.text().startsWith('Screening')) console.log(m.text());
+    });
+    await page.route(/^https?:/,async route=>{issues.push('Unexpected network request');await route.abort();});
+    await page.goto(pathToFileURL(file).href);
+    await page.waitForSelector('body.webgl #screen[data-sync=recording] #projection[style]');
+    const count=await page.evaluate(()=>{
+      const audio=document.getElementById('soundtrack');
+      const canvas=document.getElementById('projection');
+      // Observe the real browser clock without advancing or replacing it.
+      const desc=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');
+      let sampled=-1, previousShot=-1;
+      const stats=window.stats={samples:0,maxError:0,missedEdits:0,shots:[]};
+      Object.defineProperty(audio,'currentTime',{...desc,get(){
+        sampled=desc.get.call(this);
+        return sampled;
+      }});
+      new MutationObserver(()=>{
+        if(!document.body.classList.contains('playing') || audio.seeking || audio.paused) return;
+        const pts=Number(canvas.dataset.pts),shot=Number(canvas.dataset.shot);
+        const cuts=Theatre.cuts;
+        const end=cuts.at(-1)[0];
+        stats.samples++;
+        stats.maxError=Math.max(stats.maxError,Math.abs(pts-Math.min(end,sampled)));
+        if(pts<cuts[shot][0] || (pts>=cuts[shot+1][0] && pts<end)) stats.missedEdits++;
+        if(shot!==previousShot) {
+          previousShot=shot;
+          stats.shots.push(shot);
+          if(shot%6===0) console.log('Screening shot '+shot+' at '+pts.toFixed(3)+' s');
+        }
+      }).observe(canvas,{attributes:true,attributeFilter:['data-pts']});
+      if(!Theatre.readPulse(0).measured || Theatre.readPulse(0,false).measured)
+        throw Error('Wrong motion source');
+      return Theatre.cuts.length-1;
+    });
+    assert.equal(count,38);
+    await page.locator('#enter').click();
+    await page.waitForFunction(()=>window.stats.samples>=3);
+    if (process.env.FULL) {
+      await page.waitForFunction(()=>document.getElementById('toggle').getAttribute('aria-label')==='もう一度再生',
+        null,{timeout:450000});
+    } else {
+      await page.evaluate(()=>document.getElementById('toggle').click());
+    }
+    const stats=await page.evaluate(()=>window.stats);
+    console.log('Observed',stats.samples,'frames across',new Set(stats.shots).size,
+      'shots. Max clock sampling error',stats.maxError.toFixed(6),'s');
+    assert.equal(stats.missedEdits,0);
+    assert(stats.maxError<.00001);
+    for (const t of [20.72,20.75,39.93,63.7,147.95,231.18,313.54,1.55]) {
+      await page.evaluate(t=>{
+        const input=document.getElementById('seek');
+        input.value=t;input.dispatchEvent(new Event('input'));
+      },t);
+      await page.waitForFunction(t=>{
+        const audio=document.getElementById('soundtrack');
+        const pts=Number(document.getElementById('projection').dataset.pts);
+        return !audio.seeking && Math.abs(pts-t)<.001;
+      },t);
+      const sample=await page.evaluate(()=>{
+        const frame=document.getElementById('projection').dataset;
+        const audio=document.getElementById('soundtrack');
+        const pts=Number(frame.pts);
+        return {paused:audio.paused,pts,audio:audio.currentTime,shot:Number(frame.shot),
+          expected:Theatre.cuts.findLastIndex(c=>c[0]<=pts),triangles:Number(frame.triangles)};
+      });
+      assert(sample.paused && Math.abs(sample.audio-sample.pts)<.001);
+      assert.equal(sample.shot,sample.expected);
+      assert(sample.triangles>1000);
+    }
+    assert.deepEqual(issues,[]);
+    console.log('PASS private audio clock, exact edits, backtracking and eight paused seeks');
+  }finally{await browser.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

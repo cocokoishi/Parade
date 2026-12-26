@@ -20,6 +20,18 @@ async function exercise() {
     }
     const labels = await page.evaluate(() => Object.values(LABELS).map(dict => Object.keys(dict).sort()));
     for (const keys of labels) assert.deepEqual(keys, labels[0], 'Missing translation');
+    const timelines = await page.evaluate(() => [Theatre.cuts,Reel.cues].map(cues=>cues.map(c=>c[0])));
+    assert.deepEqual(...timelines, '3D and print editions need identical cuts');
+    const sampled=await page.evaluate(()=>{
+      const step=new Uint8Array(16);
+      step.fill(255,8);
+      Theatre.useResponse(btoa(String.fromCharCode(...step)));
+      const result = [0,.00125,.0025,.005,.1].map(t=>Theatre.readPulse(t).kick);
+      if (Theatre.readPulse(.005,false).measured) throw Error('Local data in cloud mode');
+      Theatre.useResponse(null);
+      return result;
+    });
+    assert.deepEqual(sampled,[0,.25,.5,1,1],'Interpolate each pair of 5 ms measurements');
     const result = await page.evaluate(() => {
       const frame = document.createElement('canvas');
       const g = frame.getContext('2d', { willReadFrequently: true });
