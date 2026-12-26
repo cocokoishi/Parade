@@ -3,6 +3,7 @@
 import {T, Forge, V, val, color, group, seq, rand, sin, min, max, clamp, fract} from './forge.js';
 import {skyVert, skyFrag, screenVert, finish, defocus} from './light.js';
 import {readPulse} from './clock.js';
+import {tide} from './sea.js';
 import {parade,titan} from './procession.js';
 import {express} from './city.js';
 import {broadcast} from './broadcast.js';
@@ -10,7 +11,7 @@ import {observatory} from './observatory.js';
 export {readPulse, analyzeFile, cancelAnalysis, useResponse} from './clock.js';
 
 export const revision = T.REVISION;
-const sets = { observatory,broadcast,express,parade,titan };
+const sets = { observatory,broadcast,express,parade,titan,tide };
 export const cuts = [
   [0,'observatory','nocturne',0],
   [6.33,'broadcast','nocturne',0],
@@ -20,13 +21,18 @@ export const cuts = [
   [30.33,'express','scarlet',1],
   [39.93,'parade','cinnabar',0],
   [49.53,'parade','eclipseBlue',1],
-  [59.13,'observatory','nocturne',0],
+  [59.13,'tide','lagoon',0],
+  [68.73,'tide','cinnabar',1],
+  [78.33,'observatory','amber',0],
+  [187.53,'tide','eclipseBlue',4],
   [198.33,'broadcast','eclipse',2],
   [207.93,'express','marine',2],
   [217.53,'express','eclipse',3],
   [227.13,'titan','scarlet',0],
   [236.73,'titan','lagoon',1],
-  [246.33,'observatory','marine',0],
+  [246.33,'tide','marine',2],
+  [255.93,'tide','eclipse',3],
+  [265.53,'observatory','nocturne',1],
   [344.067]
 ];
 function particles(f){
