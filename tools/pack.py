@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Build a one-file viewer. Audio is opt-in, only in the ignored local folder."""
+
+from argparse import ArgumentParser
+from base64 import b64encode
+import os
+from pathlib import Path
+import re
+from tempfile import NamedTemporaryFile
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def inline(script):
+    source = read(script[1])
+    if "</script" in source.lower():
+        raise ValueError(f"Unexpected script terminator in {script[1]}")
+    return f'<script>\n{source}\n</script>'
+
+
+def build(private=False):
+    page = read("index.html")
+    page = page.replace('<link rel="stylesheet" href="style.css">',
+                        f'<style>\n{read("style.css")}\n</style>')
+    page = re.sub(r'<script src="(src/[a-z]+\.js)"></script>', inline, page)
+    if '<script src=' in page or 'rel="stylesheet"' in page:
+        raise ValueError("Unresolved local resource")
+    target = ROOT / ("local/Parade.local.html" if private else "dist/Parade.html")
+    target.parent.mkdir(exist_ok=True)
+    if target.parent.resolve() != target.parent:
+        raise ValueError("Refusing to write into a symlinked directory")
+    reference = '<audio id="soundtrack" preload="metadata"'
+    if page.count(reference) != 1:
+        raise ValueError("Unexpected audio markup")
+    if private:
+        track = ROOT / "local/parade.mp3"
+        if not track.is_file():
+            raise SystemExit("First run tools/prepare-audio.sh with your local recording.")
+        data = b64encode(track.read_bytes()).decode("ascii")
+        page = page.replace(reference, reference + f' src="data:audio/mpeg;base64,{data}"')
+    else:
+        page = page.replace(reference, reference + ' data-online')
+        if re.search(r'data:audio/|;base64,', page, re.I):
+            raise ValueError("Audio or embedded binary data in the public build")
+    with NamedTemporaryFile(mode="w", dir=target.parent, delete=False,
+                            encoding="utf-8", prefix="build-") as tmp:
+        tmp.write(page)
+    os.replace(tmp.name, target)
+    print(f"{target.relative_to(ROOT)}  {target.stat().st_size:,} bytes")
+    return target
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--with-audio", action="store_true",
+                        help="make only a private copy with your local MP3")
+    args = parser.parse_args()
+    build(args.with_audio)

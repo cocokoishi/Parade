@@ -161,7 +161,7 @@ const Rail = (() => {
       City.skyline(q,1600,440,x=>320 + sin(.006*x)*50,331,night ? mist : '#bdb9a8',edge,.86,false);
       City.skyline(q,1600,440,x=>367 + cos(.013*x)*35,52,night ? shade : '#878679',paper,.51,true);
     });
-    for(let j=-1;j<2;j++)g.drawImage(far,-800+j*1600,-419);
+    for(let j=-1;j<2;j++)g.drawImage(far,-800+j*1600,-419,1600,440);
     box(g,-3400,16,6800,3200,skyline);
     const projected = z => {
       const d = max(39,z), k=focal/d;

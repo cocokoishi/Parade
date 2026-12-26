@@ -11,7 +11,7 @@ const Finale = (() => {
     const {g,w,h,cx,cy,t,u,beat,kick,down,still,p:[paper,ink,red,mist,mid,gold]}=s;
     const n=12, a=TAU/n;
     const extent=1300, height=753;
-    mirror ??= layer(extent,height,null,.8);
+    mirror ??= layer(extent,height,null,Ink.compact ? .39 : .78);
     const q=mirror.getContext('2d');
     q.clearRect(0,0,extent,height); q.save(); q.beginPath(); q.moveTo(0,0);q.lineTo(extent,0);q.lineTo(extent,height);
     q.closePath();q.clip();box(q,0,0,extent,height,paper);
@@ -32,7 +32,11 @@ const Finale = (() => {
     Watcher.draw(q,0,0,273,sin(t)*.52,.16,0,1.24);
     q.restore();
     const p=279+sin(.76*t)*89;
-    Tide.fish(q,773+p*.34,361+94*cos(t*.8),574,t,-.56,1,3);
+    const rX=773+p*.34,rY=361+94*cos(t*.8);
+    if (Ink.compact) {
+      const carp=cached('glass-fish',648,286,q=>Tide.fish(q,330,125,562,2.74,0,1,3));
+      at(q,rX,rY,1,1,-.56+.08*sin(t));q.drawImage(carp,-324,-143);q.restore();
+    } else Tide.fish(q,rX,rY,574,t,-.56,1,3);
     orbit(q,590,.67,.55,t,ink,12);
     q.restore();
     const zoom=still?1.13:max(1.02,.97+.18*sin(t*.6)+.16*down,Math.hypot(cx,cy)/1271);

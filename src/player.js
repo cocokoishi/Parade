@@ -8,14 +8,17 @@
   const duration = 344.067, cloud = 'https://music.163.com/outchain/player?type=2&id=28872585&auto=1&height=66';
   const clamp = Ink.clamp, wall = () => performance.now() / 1000;
   const stamp = s => [Math.floor(s / 60), Math.floor(s % 60)].map(v => String(v).padStart(2, '0')).join(':');
-  const isLocal = /^(file:)$/.test(location.protocol) || ['localhost', '127.0.0.1','[::1]'].includes(location.hostname);
+  const isLocal = !audio.hasAttribute('data-online') &&
+    (location.protocol === 'file:' || ['localhost', '127.0.0.1','[::1]'].includes(location.hostname));
   const bundled = audio.hasAttribute('src');
   let lang = 'ja', L = LABELS.ja;
   let mode = bundled || isLocal ? 'local' : 'cloud', hasFile = mode === 'local';
   let state = 'title', position = 0, origin = 0, scrubbing = false;
-  let panel = '', idle, toast, objectURL, launch = 0, activeControl;
+  let panel = '', idle, toast, cloudIntro, objectURL, launch = 0, activeControl;
   let x = 0, y = 0, gx = 0, gy = 0, firstFrame = wall(), frame = 0, lastPaint = -1;
   let width = 0, height = 0, dpi = 1, dirty = true;
+  let quality = Ink.compact ? 1 : 0, slowFrames = 0, stableFrames = 0;
+  let lastSample = 0, resizing = false;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   calm.checked = motion.matches;
   body.classList.toggle('calm', calm.checked);
@@ -40,6 +43,7 @@
     $('recording').hidden = !hasFile;
     $('volume').hidden = mode !== 'local';
     $('source-tip').textContent = L[mode + 'Tip'];
+    $('source').setAttribute('data-mode', mode);
     for (const [id, key] of [['online','cloud'],['recording','local'],['silent','silent']]) {
       $(id).setAttribute('aria-pressed', String(mode === key));
     }
@@ -58,6 +62,8 @@
     const muted = audio.muted || audio.volume === 0;
     setIcon('mute', muted ? 'mute' : 'sound', muted ? L.unmute : L.mute);
     $('mute').setAttribute('aria-pressed', String(muted));
+    $('quiet').checked = muted;
+    $('quiet').parentElement.hidden = mode !== 'local';
     updateSource();
   }
   function translate(key) {
@@ -87,6 +93,8 @@
     }
   }
   function showPanel(name, focus = false) {
+    clearTimeout(cloudIntro);
+    $('source').classList.remove('intro');
     if (panel && panel !== name && focus) activeControl?.focus({ preventScroll: true });
     panel = name;
     for (const [id, button] of [['source','audio-mode'], ['options','settings']]) {
@@ -113,7 +121,7 @@
   function change(next) {
     const wasTitle = state === 'title';
     state = next;
-    if (wasTitle !== (state === 'title')) resize();
+    resize();
     if (wasTitle && state !== 'title') Cover.release();
     if (next === 'title') firstFrame = wall();
     controls(); reveal(); redraw();
@@ -139,6 +147,14 @@
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     $('widget').replaceChildren(iframe);
     updateSource();
+    showPanel('source');
+    $('source').classList.add('intro');
+    cloudIntro = setTimeout(() => {
+      if (panel === 'source' && !$('source').matches(':focus-within, :hover')) {
+        showPanel('');
+        message(L.onlineNotice, 2400);
+      }
+    }, 6400);
   }
   async function play() {
     if (state === 'ended' || position >= duration - .01) setTime(0);
@@ -156,7 +172,7 @@
       }
       if (attempt !== launch) return;
     } else if (mode === 'cloud' && !cloudActive()) {
-      widget(); showPanel('source');
+      widget();
     }
     origin = wall() - position;
     change('playing');
@@ -174,7 +190,7 @@
   }
   function finish() {
     if (state !== 'playing') return;
-    launch++; audio.pause(); unloadWidget();
+    launch++; audio.pause(); unloadWidget(); showPanel('');
     if (repeat.checked && mode !== 'cloud') {
       setTime(0); play(); return;
     }
@@ -225,13 +241,42 @@
     message(calm.checked ? L.calming : L.normal, 1500);
     redraw();
   }
+  // Lower raster cost when several frames miss their deadlines. Use
+  // hysteresis, so one expensive cut cannot start a resize loop. The score
+  // and poses are never resampled. Paused frames get the full resolution.
+  function raster() {
+    const playing = state === 'playing' && !scrubbing;
+    const base = Math.min(width * height * Math.min(devicePixelRatio || 1, 2)**2,
+      state === 'title' ? 2600000 : 1920000);
+    const pixels = playing ? Math.min(base, Math.max(370000, base * [1,.72,.49,.32,.22][quality])) : base;
+    dpi = Math.sqrt(pixels / (width * height));
+    const x = Math.max(1, Math.round(width * dpi)), y = Math.max(1, Math.round(height * dpi));
+    if (x !== film.width || y !== film.height) {
+      film.width = x; film.height = y;
+    }
+    g.setTransform(x / width, 0, 0, y / height, 0, 0);
+  }
   function resize() {
-    width = screen.clientWidth; height = screen.clientHeight;
-    const pixels = state === 'title' ? 2600000 : 1920000;
-    dpi = Math.min(devicePixelRatio || 1, 2, Math.sqrt(pixels / (width * height)));
-    film.width = Math.round(width * dpi); film.height = Math.round(height * dpi);
-    g.setTransform(film.width / width, 0, 0, film.height / height, 0, 0);
+    width = Math.max(1, screen.clientWidth); height = Math.max(1, screen.clientHeight);
+    lastSample = slowFrames = stableFrames = 0;
+    resizing = true;
     redraw();
+  }
+  function sample(now) {
+    const dt = now - lastSample;
+    lastSample = now;
+    if (dt < 16 || dt > 360 || document.hidden) return;
+    if (dt > 49) {
+      stableFrames = 0;
+      if (++slowFrames >= 10 && quality < 4) {
+        quality++; slowFrames = 0; raster();
+      }
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1);
+      if (++stableFrames >= 106 && quality > 0) {
+        quality--; stableFrames = 0; raster();
+      }
+    }
   }
   // The sound element is the timebase even when frames are skipped. No
   // accumulated frame delta is used for camera position, poses or edits.
@@ -241,6 +286,8 @@
     const t = clock();
     if (playing && t >= duration - .004 && !scrubbing) { finish(); return; }
     if (dirty || now - lastPaint >= (cover ? 49 : 32) - 1) {
+      if (resizing) { raster(); resizing = false; }
+      else if (playing && !dirty && !scrubbing) sample(now);
       lastPaint = now; dirty = false;
       g.save();
       if (cover) {
@@ -301,10 +348,14 @@
     audio.volume = +gain.value / 100; audio.muted = false; controls();
   };
   $('mute').onclick = mute;
+  $('quiet').onchange = mute;
   $('full').onclick = full;
   calm.onchange = changeMotion;
   motion.addEventListener?.('change', () => { calm.checked = motion.matches; changeMotion(); });
   audio.addEventListener('ended', finish);
+  audio.addEventListener('pause', () => {
+    if (state === 'playing' && mode === 'local' && audio.paused && !audio.ended && !scrubbing) pause();
+  });
   audio.addEventListener('error', failed);
   audio.addEventListener('loadedmetadata', () => {
     if (objectURL && Math.abs(audio.duration - duration) > .7) message(L.wrongLength, 4800);
@@ -339,7 +390,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     reveal();
     if (e.key === 'Escape') { showPanel('', true); return; }
-    if (e.target.matches('input,button,a') && ['Enter',' '].includes(e.key) && e.target.matches(':focus-visible')) return;
+    if (e.target.matches('input[type=checkbox],button,a') && ['Enter',' '].includes(e.key) && e.target.matches(':focus-visible')) return;
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) {
       if (e.target === gain) return;
     }

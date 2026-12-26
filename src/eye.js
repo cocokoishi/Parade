@@ -157,9 +157,9 @@ const Watcher = (() => {
   function init() {
     if (iris) return;
     iris = layer(428, 428, engraveIris, 1.5);
-    white = layer(1040, 430, engraveWhite, 1.25);
-    lids = layer(1256, 880, engraveLids);
-    halo = layer(1604, 1604, engraveHalo);
+    white = layer(1040, 430, engraveWhite, Ink.compact ? .76 : 1.25);
+    lids = layer(1256, 880, engraveLids, Ink.compact ? .77 : 1);
+    halo = layer(1604, 1604, engraveHalo, Ink.compact ? .61 : 1);
   }
   function draw(g, x, y, width, gazeX = 0, gazeY = 0, blink = 0, dilation = 1, angle = 0) {
     init();
@@ -177,24 +177,24 @@ const Watcher = (() => {
     arc(g, 0, 0, 155, 3.96, 4.35, 2.4, W);
     oval(g, 96, 84, 30, 6, -.69, '#fffde08a');
     g.restore(); g.restore();
-    if (b < .012) g.drawImage(lids, -628, -440);
+    if (b < .012) g.drawImage(lids, -628, -440, 1256, 880);
     else {
       g.save(); g.beginPath(); g.rect(-650, -460, 1300, 918);
       g.moveTo(-620, 449); g.lineTo(-620, 22);
       for (let j = 0; j <= 52; j++) g.lineTo(...rim(j / 52, 1));
       g.lineTo(620, -18); g.lineTo(620, 449); g.clip('evenodd');
       g.translate(0, b * 152); g.scale(1, 1 - .91 * b);
-      g.drawImage(lids, -628, -440); g.restore();
+      g.drawImage(lids, -628, -440, 1256, 880); g.restore();
       g.save(); g.beginPath(); g.moveTo(-620, 449); g.lineTo(-620, 26);
       for (let j = 0; j <= 52; j++) g.lineTo(...rim(j / 52, 1, -4));
       g.lineTo(620, -16); g.lineTo(620, 449); g.clip();
-      g.drawImage(lids, -628, -440); g.restore();
+      g.drawImage(lids, -628, -440, 1256, 880); g.restore();
     }
     g.restore();
   }
   function crown(g, x, y, width, angle = 0) {
     init(); at(g, x, y, width / 1000, width / 1000, angle);
-    g.drawImage(halo, -802, -802); g.restore();
+    g.drawImage(halo, -802, -802, 1604, 1604); g.restore();
   }
   return { draw, crown, init };
 })();

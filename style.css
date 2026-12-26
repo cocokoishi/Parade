@@ -117,6 +117,7 @@ html[lang=zh-Hans] .roman span { letter-spacing: .24em; }
   border-top: 3px solid var(--red); box-shadow: 0 8px 36px #0a090939;
 }
 .panel-heading, .switch, #sync-buttons { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.switch.narrow, #source.intro .choices, #source.intro #source-tip, #source.intro > a { display: none; }
 .panel-heading { margin: -.25em -.45em .52em 0; }
 h2 { font-size: 1.09rem; line-height: 1.4; letter-spacing: .1em; }
 .panel p { margin: .7rem 0 .45rem; color: #cbc7bb; font-size: .895rem; line-height: 1.6; }
@@ -180,6 +181,7 @@ body:not(.title-mode) .chrome svg { filter: drop-shadow(0 1px 2px #15161285); }
   .artist > span { font-size: .648rem; }
   .artist strong { font-size: .98rem; }
   #volume { display: none; }
+  .switch.narrow { display: flex; }
   .shortcuts { display: none; }
   #sync-buttons button { font-size: .81rem; }
 }

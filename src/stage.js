@@ -18,6 +18,9 @@ const Stage = (() => {
   const plates = new Map();
   let memory = 0;
   function cached(key, w, h, paint, ratio = 1) {
+    // Long strips are minified heavily by the camera. Keep those plates
+    // close to their projected size on machines with limited parallelism.
+    if (Ink.compact && w*h > 260000) ratio *= .61;
     const id = key + ' ' + w + ' ' + h + ' ' + ratio;
     let img = plates.get(id);
     if (img) plates.delete(id);
@@ -87,7 +90,7 @@ const Stage = (() => {
   function field(s, color, count, depth = 1, speed = 1) {
     const {g, w, h, t} = s, rng = random(1922);
     g.save(); g.fillStyle = color;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < (Ink.compact ? count * .61 : count); i++) {
       const k = rng(.2, 1), x = (rng() * w + w + (t * k * speed * 22) % w) % w;
       const y = (rng() * h + h - t * k * speed * 16 % h) % h;
       const d = (1 + k * k * 3.3) * depth;

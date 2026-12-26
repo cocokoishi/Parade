@@ -5,6 +5,7 @@ const Ink = (() => {
   const TAU = Math.PI * 2, PI = Math.PI;
   const { sin, cos, sqrt, abs, floor, min, max, pow, atan2, hypot } = Math;
   const BLACK = '#151612', PAPER = '#f1ecdc', RED = '#e7351c';
+  const compact = navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2;
   const clamp = (x, a = 0, b = 1) => min(max(x, a), b);
   const mix = (a, b, t) => a + (b - a) * t;
   const fract = x => x - floor(x);
@@ -140,6 +141,6 @@ const Ink = (() => {
     }
   }
   return { TAU, PI, sin, cos, sqrt, abs, floor, min, max, pow, atan2, hypot, BLACK, PAPER,
-    RED, clamp, mix, fract, ease, smooth, range, random, layer, box, line, poly, arc,
+    RED, compact, clamp, mix, fract, ease, smooth, range, random, layer, box, line, poly, arc,
     circle, oval, bezier, at, radial, ticks, substrate, flakes, cross, aperture };
 })();

@@ -168,7 +168,7 @@ const Avenue = (() => {
       City.horn(q,-233,-243,116,.43,-1,ink,paper,red);
       flakes(q,-241,-77,481,71,.41);
     });
-    g.drawImage(belly,-387,-579);
+    g.drawImage(belly,-387,-579,774,640);
     g.translate(0,-112);
     compass(g,112,phase*.67,ink,paper,red);
     Watcher.draw(g,0,0,192,sin(phase*2)*.4,.3*sin(phase),0,1.04 + .25*cos(phase*4*PI));

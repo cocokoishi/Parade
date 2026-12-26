@@ -61,7 +61,7 @@ const Tide = (() => {
     }
     g.strokeStyle=black; g.lineWidth=small?2.6:1.7;
     g.beginPath();
-    const cols = small ? 15 : 27;
+    const cols = small ? (Ink.compact ? 10 : 15) : 27;
     for(let j=0;j<cols;j++) {
       const k=.304+j*.68/cols, q=joint(k), r=q.r;
       const count=small?4:8;
@@ -128,7 +128,7 @@ const Tide = (() => {
       for(let j=0;j<=w;j+=4) p.push(j,y(j)+rng(-9,9));
       p.push(w,h);poly(g,p,ink);
       g.save();g.clip();
-      for(let j=0;j<990;j++) {
+      for(let j=0;j<(Ink.compact?434:990);j++) {
         const x=rng(0,w), u=y(x);
         let l=rng(0,119) * (y(x+43)>u?2:.54);
         if (j%3===0) l+=67;
@@ -164,7 +164,7 @@ const Tide = (() => {
     const {g,w,h,t,p:[paper,ink,red,mist,mid,gold]} = s;
     const rng=random(8228);
     box(g,0,y,w,h-y,paper);
-    for(let j=0;j<345;j++) {
+    for(let j=0;j<(Ink.compact?205:345);j++) {
       const z=pow(rng(),1.6), d=y+z*(h-y), b=rng(-1,1);
       const u = x+wSun*b*(.91-.72*z) + 35*sin(t*2+z*63)*z;
       const len=rng(2,151)*(1-.46*z);
