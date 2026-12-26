@@ -1,7 +1,48 @@
+/* One edit list, one master clock. A frame is a pure function of recording
+   time. No simulation needs to catch up after seeking or backgrounding. */
 'use strict';
 const Reel = (() => {
-  function draw(g, w, h, t, calm) {
-    Cover.draw(g, w, h, calm ? .1 : t * 3.4 / 1.2);
+  const { min, max, abs, sin, cos, PI, TAU, floor, fract, pow, clamp, smooth, box, at, poly } = Ink;
+  const { focus, monitors, chorusLine, speakers } = Signal;
+  const cues = [
+    [0,      focus,      'print'],
+    [6.33,   chorusLine, 'print'],
+    [11.13,  monitors,   'alarm'],
+    [15.93,  speakers,   'print'],
+    [20.73,  Rail.city,  'print'],
+    [30.33,  Rail.city,  'print', 1],
+    [39.93,  procession, 'print'],
+    [207.93, Rail.city,  'dusk', 2],
+    [217.53, Rail.city,  'dusk', 3],
+    [227.13, procession, 'print'],
+    [344.067]
+  ];
+  function procession(s) {
+    Cover.draw(s.g, s.w, s.h, s.beat * 1.7, 0, 0, 1);
   }
-  return { draw };
+  function draw(g, width, height, clock, still = false) {
+    const scale = min(width, height) / 900, w = width / scale, h = height / scale;
+    const cx = w * .5, cy = h * .5;
+    let index = 0;
+    while (index < cues.length - 2 && cues[index + 1][0] <= clock) index++;
+    const [start, render, palette, v = 0] = cues[index];
+    const elapsed = max(0, clock - start), span = cues[index + 1][0] - start;
+    const u = clamp(elapsed / span), p = Stage.palettes[palette];
+    const t = still ? elapsed * .145 + 1.1 : elapsed;
+    const beat = still ? t / .6 : (clock - 1.53) / .6 + 1e-6;
+    const kick = still || clock < 1.53 ? 0 : pow(1 - fract(beat), 5);
+    const down = still || clock < 1.53 ? 0 : pow(1 - fract(beat / 2), 7);
+    g.save();
+    g.scale(scale, scale);
+    box(g, 0, 0, w, h, p[0]);
+    const s = {g,w,h,cx,cy,t,u,clock,beat,kick,down,v,p,still,span};
+    render(s);
+    if (still) {
+      // A short dip at a cut. There is no rapid alternating shutter.
+      const k = 1 - smooth(.01, .58, min(elapsed, span - elapsed));
+      if (k > 0) { g.globalAlpha = k * .82; box(g,0,0,w,h,Ink.BLACK); }
+    }
+    g.restore();
+  }
+  return { draw, cues };
 })();
