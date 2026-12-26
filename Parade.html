@@ -197,6 +197,20 @@ h2 { font: 600 1.2rem/1.4 var(--book); letter-spacing: .1em; }
 #widget iframe { display: block; border: 0; width: 100%; height: 100%; }
 #sync-buttons { margin: .8rem 0; gap: .23em; }
 #sync-buttons button { font-size: .875rem; min-height: 34px; border: 1px solid #f1ecdc48; min-width: 4.8em; padding: .3rem .6rem; }
+#drum-start, #timing-tools { display: flex; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; }
+#drum-start {
+  width: 100%; padding: .72em 0; color: var(--gold);
+  border-block: 1px solid #f1ecdc3b; margin: .95rem 0 .76rem;
+}
+#drum-start .icon { width: 1em; height: 1em; }
+#drum-start time { margin-left: auto; font-size: .85em; }
+#drum-start kbd { font-family: inherit; font-size: .73em; font-weight: 500; border: 1px solid #f1ecdc55; padding: .12em .42em; border-radius: 3px; }
+#timing-tools { font-size: .9rem; gap: .3rem; }
+#timing-title { margin-right: auto; }
+#timing-tools button { border: 1px solid #f1ecdc48; min-height: 36px; min-width: 3em; }
+#timing-tools #zero-offset { min-width: 5.4em; color: var(--gold); }
+#drum-start:hover, #timing-tools button:hover { background: #f1ecdc13; }
+#local-sync p { font-size: .8rem; margin-bottom: 0; }
 #resync { flex: 1; }
 #engine-info { font: 500 .81rem/1.75 var(--mono); color: var(--gold); }
 .chrome svg:not(.seal) { filter: drop-shadow(0 1px 2px #01090b9c); }
@@ -390,6 +404,20 @@ h2 { font: 600 1.2rem/1.4 var(--book); letter-spacing: .1em; }
         <button type="button" id="silent" data-string="silent">映像のみ</button>
       </div>
       <p id="source-tip"></p>
+      <div id="local-sync" hidden>
+        <button type="button" id="drum-start" aria-keyshortcuts="D">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+          <span data-string="drums">打楽器から再生</span>
+          <time datetime="PT2M18S">02:18</time><kbd>D</kbd>
+        </button>
+        <div id="timing-tools" role="group" aria-labelledby="timing-title">
+          <span id="timing-title" data-string="picture">映像の位置</span>
+          <button type="button" id="later">−10</button>
+          <button type="button" id="zero-offset"><output id="offset">0 ms</output></button>
+          <button type="button" id="earlier">+10</button>
+        </div>
+        <p data-string="adjust">映像が遅いときは ＋、早いときは −。中央で自動に戻ります。</p>
+      </div>
       <a href="https://music.163.com/#/song?id=28872585" rel="noopener noreferrer" target="_blank" data-string="neteaseLink">网易云音乐で開く</a>
     </section>
     <section id="scene-panel" class="panel chrome" aria-labelledby="scene-name" hidden>
@@ -460,14 +488,17 @@ const LABELS = {
     draftTip: '同じ立体シーンを簡易照明で描画します。',
     flat: 'ソフトウェア描画', linked: '音源同期',
     analyzing: 'この端末で音声を解析中…', clockOnly: '再生位置のみで同期します。',
-    precision: '音声の再生位置と、5 ミリ秒ごとに測定した強弱に合わせて上映します。ファイルは端末内に残ります。',
+    precision: '音源から打音の時刻と強弱を読み取り、再生位置に合わせて映像を動かします。解析は端末内で行います。',
+    drums: '打楽器から再生', picture: '映像の位置',
+    later: '映像を10ミリ秒遅らせる', earlier: '映像を10ミリ秒進める', zero: '自動同期に戻す',
+    adjust: '映像が遅いときは ＋、早いときは −。中央のボタンで自動同期に戻せます。',
     name: 'パレード', title: 'PARADE', artist: '平沢 進', byline: 'SUSUMU HIRASAWA',
     alt: '赤い外套の灯守が、街を背負った鯨の鎖を解きに行く。水没線の先には、灯りを待つ海底の図書館がある。',
     language: '言語', home: 'タイトルに戻る', play: '再生', pause: '一時停止', replay: 'もう一度再生',
     close: '閉じる', position: '再生位置', mute: '消音', unmute: '消音を解除', volume: '音量',
     full: '全画面表示', exit: '全画面を閉じる', settings: '上映設定', source: '音源',
     calm: '動きを抑える', repeat: 'リピート', motionTip: '回転や急なズームを含む映像です。動きを抑えるとカメラの揺れや光の変化が和らぎます。',
-    shortcuts: 'スペースで再生・停止、左右キーで5秒移動、［ ］で前後のカットへ。C でチャプター、F で全画面、M で消音、R で動きを抑えます。',
+    shortcuts: 'スペースで再生・停止、左右キーで5秒移動、［ ］で前後のカットへ。ローカル音源では D で打楽器から再生。C でチャプター、F で全画面、M で消音、R で動きを抑えます。',
     cloud: 'NetEase Cloud Music', neteaseLink: 'NetEase で曲を開く', recording: 'ローカル音源',
     browse: '音声ファイルを選択…', silent: '映像のみ', restartVisual: '映像をゼロに戻す',
     independent: '音楽の再生・停止は上のプレーヤーで操作します。曲が始まったら、映像の位置を合わせてください。',
@@ -493,14 +524,17 @@ const LABELS = {
     draftTip: 'Uses the same 3D sets with simpler lighting.',
     flat: 'Software 3D', linked: 'Audio synced',
     analyzing: 'Analyzing audio on this device…', clockOnly: 'Using the playback clock only.',
-    precision: 'The film follows the audio clock and the dynamics measured every 5 milliseconds. The file stays on your device.',
+    precision: 'The film follows the playback clock and the timing and strength of individual strikes. Your file stays on your device.',
+    drums: 'Play from the drums', picture: 'Picture timing',
+    later: 'Delay picture by 10 ms', earlier: 'Advance picture by 10 ms', zero: 'Reset to automatic sync',
+    adjust: 'If the picture is late, press +. If it is early, press −. Press the centre value to reset.',
     name: 'Parade', title: 'PARADE', artist: 'Susumu Hirasawa', byline: '平沢 進',
     alt: 'A keeper in a red coat crosses the drowned railroad to free a whale with a city on its back. A library on the seafloor waits for the light.',
     language: 'Language', home: 'Return to title', play: 'Play', pause: 'Pause', replay: 'Play again',
     close: 'Close', position: 'Playback position', mute: 'Mute', unmute: 'Unmute', volume: 'Volume',
     full: 'Full screen', exit: 'Exit full screen', settings: 'Playback settings', source: 'Audio',
     calm: 'Reduce motion', repeat: 'Repeat', motionTip: 'The film uses spins and fast zooms. Reduce motion softens camera shake and changes in light.',
-    shortcuts: 'Space plays or pauses. The arrows skip 5 seconds. [ and ] move between shots. C opens chapters, F toggles full screen, M mutes and R reduces motion.',
+    shortcuts: 'Space plays or pauses. The arrows skip 5 seconds. [ and ] move between shots. D plays from the drums with a local recording. C opens chapters, F toggles full screen, M mutes and R reduces motion.',
     cloud: 'NetEase Cloud Music', neteaseLink: 'Open the song on NetEase', recording: 'Local recording',
     browse: 'Choose an audio file…', silent: 'Visuals only', restartVisual: 'Reset visuals',
     independent: 'Use the player above to start or pause the music. Reset or nudge the visuals to match when the track starts.',
@@ -526,14 +560,17 @@ const LABELS = {
     draftTip: '保留相同的三维场景，使用简化光照。',
     flat: '三维软件渲染', linked: '音频同步',
     analyzing: '正在本机分析音频…', clockOnly: '仅按音频播放位置同步。',
-    precision: '画面跟随音频播放位置和每 5 毫秒测得的声音强弱。文件只保留在本机。',
+    precision: '按录音里每次敲击的时刻和力度同步画面。音频仅在本机分析和播放。',
+    drums: '从鼓段播放', picture: '画面微调',
+    later: '画面延后 10 毫秒', earlier: '画面提前 10 毫秒', zero: '恢复自动同步',
+    adjust: '画面偏慢按 ＋，偏快按 −。点中间的数值恢复自动同步。',
     name: '游行', title: '游行 · PARADE', artist: '平泽 进', byline: 'SUSUMU HIRASAWA',
     alt: '身穿红衣的守灯人沿着沉没的铁道，去解开鲸身上的锁链。鲸背负着一座城，海底的书库在等一盏灯。',
     language: '语言', home: '返回封面', play: '播放', pause: '暂停', replay: '重播',
     close: '关闭', position: '播放进度', mute: '静音', unmute: '取消静音', volume: '音量',
     full: '全屏', exit: '退出全屏', settings: '播放设置', source: '音源',
     calm: '减弱动效', repeat: '循环播放', motionTip: '影片包含旋转与快速推进镜头。开启后减弱镜头晃动和光线变化。',
-    shortcuts: '空格播放或暂停，左右键跳转 5 秒，［ ］切换镜头。C 打开章节，F 全屏，M 静音，R 减弱动效。',
+    shortcuts: '空格播放或暂停，左右键跳转 5 秒，［ ］切换镜头。本地播放时按 D 跳到鼓段。C 打开章节，F 全屏，M 静音，R 减弱动效。',
     cloud: '网易云音乐', neteaseLink: '在网易云音乐中打开', recording: '本地音源',
     browse: '选择音频文件…', silent: '仅看画面', restartVisual: '画面归零',
     independent: '请在上方播放器中控制音乐的播放和暂停。听到开头时，可将画面归零或微调时间。',
@@ -5211,7 +5248,7 @@ void main(){
     base=mix(base,vec3(.91,.467,.12),step(.043,abs(a-.5))*.05+(1.-smoothstep(.03,.13,abs(a-.5)))*.89);
     base*=.79+.17*cos(91.*st.x);
     glow=b*.074;
-  `)});return u.uniforms.feed=Gt(0),s.mesh(t,c,16777215,u).name="loom-cloth",be(s,t,"dust",{count:1742,range:18,tint:16756586}),h=>{let{accent:d,mid:f,high:p}=h.rhythm,g=h.still?.35:1,m=h.shot==="shuttle";le(h,"hall",{ev:.88,density:.046,shadow:[0,0,-3,9],sun:[-.31,.96,.32],bloom:.412,rays:.08,ambient:.306});let x=d.age+d.due,v=Number.isFinite(x)?d.age/x:d.index<0?pt(0,1-d.due/.4):oe(.21,d.age),y=d.index%2?-1:1,_=mt(0,.21,v);n.forEach(({rack:T,d:E,feed:b,front:S})=>{T.position.y=E*y*(2*_-1)*(2.36+.31*g*f.hit);for(let C of[b,S]){let I=(T.position.y-C.position.y)/(T.position.z-C.position.z);C.rotation.x=-Math.atan(I),C.scale.z=Ne(1+I*I)}}),o.position.z=i-g*(1.16+.54*d.nextStrength)*_g(d,.113,.11,.013),u.uniforms.feed.value=.114*pt(0,d.index+mt(.008,.104,d.age));let M=pt(0,(v-.21)/.79),w=r*y*(1-2*M*M*(2-M));l.position.set(w,.067,-1.046),jt(h,0,[w,.227,-.646],16750642,4.28+g*d.hit*6,.141),jt(h,1,[-6,2.1,-5],16682019,22+g*f.hit*12,.51),jt(h,2,[6,-1.661,-3],6742015,41+g*p.hit*25,.843),jt(h,3,[0,2.34,5.774],16766323,43,.763),m?It(h,65+26*pt(0,1.68-h.camera.aspect),[[-1.28,8.51,-9.21,.19,.001,-1.036,.096],[.13,11.6,-4.39,0,.04,-.512,.031],[1.38,11.42,-6.31,-.14,-.06,-1.01,-.116]],.004):It(h,49,[[-5.17,2.931,9.214,0,-.24,3.78,-.166],[3.36,2.65,8.8,1.91,.03,3.54,.33],[9.33,4.2,7.3,2.81,.1,3.66,.12],[7.95,.91,4.88,1.63,.01,3.86,-.236]],.005)}}function vg(s,t,e,n,i,r,o){let a=Vt(i),l=Ct(27,f=>At()),c=s.mesh(t,zt(26,5,(f,p)=>[f,p,0]),8448767,"fire");c.name="arc-"+r+"-"+i;let u=a(0,9),h=At(n[2]-e[2],0,e[0]-n[0]).normalize(),d=r==="low"?.19:r==="mid"?.14:.094;return f=>{let p=f.rhythm[r];if(c.visible=p.age<d&&p.strength>0&&p.index%2===o,!c.visible)return;let g=1-mt(.024,d,p.age),m=p.strength*g*(f.still?.26:1),x=u+p.index*2.4+p.age*(f.still?.41:3.1);for(let v=0;v<l.length;v++){let y=v/(l.length-1),_=R(y*W)*(.19+.32*m),M=_*R(2.13*v+x*3.21);l[v].set(Zt(e[0],n[0],y)+h.x*M,Zt(e[1],n[1],y)+_*(B(1.29*v+x*2.36)+.91),Zt(e[2],n[2],y)+h.z*M)}An(c.geometry,26,5,(v,y,_)=>{let M=l[_],w=.004*g+.032*m,T=w*R(y*gt);return[M.x+h.x*T,M.y+w*B(y*gt),M.z+h.z*T]})}}function Sg(s,t){let e=s.batch(t),n=Vt(460),i=[],r=[],o=s.geo("valve",()=>gn([[.49,.063],[.589,.131],[.619,.517],[.619,2.462],[.561,2.617],[.407,2.779],[.197,2.871],[.071,2.94],[.041,3.06],[.013,3.079]],41));for(let h=0;h<7;h++){for(let d of[-1,1]){let f=d*2.731,p=10-h*4.09;e.box(f,-.281,p,3.291,.529,3.967,3351326,"wood"),e.put(s.cylinder(24),2763055,"metal",f,.281,p,.781,.581,.781),e.put(s.cylinder(26),F.brass,"metal",f,.517,p,.791,.096,.791),e.put(o,7634823,"glass",f,.391,p,1.18,1.18,1.18),e.put(s.cylinder(16),F.brass,"metal",f,1.191,p,.129,1.592,.129);for(let v=0;v<6;v++){let y=gt*v/6;e.rod([f+.372*B(y),.513,p+.372*R(y)],[f+.372*B(y),3.173,p+.372*R(y)],.029,8548193,"metal",6),e.ring(f,1.441+v*.311,p,.389,.061,F.gold,"metal",23,W/2)}e.dot(f,4.123,p,.158,6987194,"metal");let g=s.mesh(t,s.cylinder(17),16738840,"neon",f,2.196,p,.263,1.514,.263),m=sn(s,t,f,2.278,p,5.12,16737308,.147,.04);i.push({hot:g,aura:m,j:h,d});let x=5.351*d;e.put(s.cylinder(22),Cr,"iron",x,2,p,.163,4.61,.163);for(let v=0;v<13;v++)e.put(s.cylinder(17,.657),10396046,"glaze",x,.832+.26*v,p,.481,.143,.481);e.dot(x,4.23,p,.341,F.brass),h&&Xe(s,t,[x,4.21,p],[x,4.21,p+4.09],.614,.051,F.brass),h<6&&r.push(vg(s,t,[f,4.141,p],[f,4.141,p-4.09],h*9+55+d,d<0?"high":"mid",h%2))}h%2&&r.push(vg(s,t,[-2.731,4.141,10-h*4.09],[2.731,4.141,10-h*4.09],419+h,"low",De(h/2)%2))}for(let h=0;h<76;h++){let d=n(-23,22),f=n(-31,14);Ut(d)<6||(e.put(s.cylinder(10,.831),1583412,"iron",d,4,f,.672,18,.672),e.put(s.cylinder(12),676726,"lit",d,8.13,f,.723,.106,.723))}e.box(0,-.073,0,35,.144,61,1317412,"wet"),e.seal();let a=ut(t,0,.071,-5),l=ut(a,.471,.5,0);s.block(a,0,.211,0,2.33,.41,1.91,6370082,"wood",!0);let c=[];for(let h of[-1,1])s.block(l,-.91,0,.41*h,1.89,.119,.132,F.brass,"metal").name="switch-blade-"+h,s.block(a,-.629,.59,.414*h,.218,.432,.229,F.gold,"metal").name="switch-post-"+h,c.push(sn(s,a,-.508,.809,.414*h,.92,12646655,0,.12));let u=Math.atan2(.306,.991)+Math.asin(.0595/Math.hypot(.306,.991));return s.drum(l,-1.82,0,0,.142,1.36,9117718,"paint").rotation.x=W/2,be(s,t,"embers",{speed:.81,size:.022,tint:9091839,count:532}),h=>{let{t:d}=h,f=9-3.13*d,p=h.shot==="contact";le(h,"night",{density:.068,ev:.96,shadow:[0,1.12,p?-5:f,7.1],sun:[.34,.71,-.83],sunlight:1.71,rays:0,bloom:.416,veil:.476});let{low:g,mid:m,high:x}=h.rhythm,v=h.still?.29:1,y=h.start+5.2,_=g.index>=0&&g.time>=y,M=g.nextTime>=y?Fe(pt(0,1-g.due/.46),2.1):0,w=_&&g.time<y+1.36?v*g.hit:0;l.rotation.z=-Zt(1.22,u,_?1:M),c.forEach(T=>{T.material.uniforms.intensity.value=.49*w}),i.forEach(({hot:T,aura:E,j:b,d:S})=>{let C=S<0?x:m,I=C.index%2===b%2?C.hit:0,N=.74+v*(I*.49+g.hit*.19);T.scale.y=1.37*N,E.material.uniforms.intensity.value=N*.094}),r.forEach(T=>T(h));for(let T=0;T<3;T++)jt(h,T,[T%2?2.69:-2.69,1.78,p?-1.36-T*4:f+3-3.16*T],16737815,5.19+v*6.3*(T%2?m:x).hit,.51);p?jt(h,3,[-.45,1.02,-4.58],7985407,.47+w*3.7,.41):jt(h,3,[0,3.84,f-3.1],6281471,9.6+v*17*g.hit,.751),p?It(h,38,[[.52,1.14,-2.38,-.291,1.15,-5,-.161],[-1.8,1.04,-3.43,-.42,.847,-5.03,.045],[-1.37,3.14,-6.88,-.38,.88,-4.96,1.21]],.008):It(h,55,[[-1.945,2.29,f,1.567,2.21,f-6.44,.28],[.519,3.36,f,-.481,3.83,f-5.55,-.12],[1.62,4.96,f,-1.79,3.717,f-4.31,-.41]],.0031)}}var g4={low:{hold:.032,rise:.158,fall:.129,rest:.32,peak:.906,depth:.044},mid:{hold:.024,rise:.102,fall:.089,rest:.294,peak:.751,depth:.034},high:{hold:.019,rise:.064,fall:.051,rest:.101,peak:.289,depth:.013},extra:{hold:.013,rise:.048,fall:.036,rest:.074,peak:.185,depth:.011}},x4={time:-1/0,index:-1,age:1/0,due:1/0,strength:0,nextStrength:0};function Gp(s,t,e){let{age:n,due:i,time:r,index:o}=s,a=g4[t],l=Number.isFinite(n)&&n>=0,c=Number.isFinite(i)&&i>=0,u=l?ln(s.strength):0,h=c?ln(s.nextStrength):0,d=n+i,f=oe(a.hold,pt(.001,d*.31)),p=l&&n<=f,g=p?a.depth*(.38+.62*u)*R(W*n/f)**2:0,m=pt(0,n-f),x=pt(.001,m+i),v=oe(a.rise,x*.53),y=oe(a.fall,x*.47),_=l?1-mt(v,a.rise*2.36,m):0,M=c?1-mt(y,a.fall*2.39,i):0,w=Zt(a.rest,a.peak*(.46+.54*u)*.87,_),T=Zt(w,a.peak*(.53+.47*h),M),E=Zt(.32,1,ln(x/(a.rise+a.fall))),b=p?0:R(.5*W*ln(m/v))*R(.5*W*ln(i/y)),S=p?0:T*b*E;return{time:r,index:o,strength:u,contact:p,age:n,gap:S*e,compression:g*e,energy:l?u*Be(-n/(a.rise*.74)):0}}function v4(s,t,e){let r=zt(84,43,(f,p)=>[p*B(gt*f),0,p*R(gt*f)]),o=Gt(-1),a=Gt(0),l=Gt(1),c=Gt(0),u=ye(s.u,"leather",ee(e==="low"?14064470:13940631),{fragmentShader:`uniform float impactRadius, force, gap, centre;
+  `)});return u.uniforms.feed=Gt(0),s.mesh(t,c,16777215,u).name="loom-cloth",be(s,t,"dust",{count:1742,range:18,tint:16756586}),h=>{let{accent:d,mid:f,high:p}=h.rhythm,g=h.still?.35:1,m=h.shot==="shuttle";le(h,"hall",{ev:.88,density:.046,shadow:[0,0,-3,9],sun:[-.31,.96,.32],bloom:.412,rays:.08,ambient:.306});let x=d.age+d.due,v=Number.isFinite(x)?d.age/x:d.index<0?pt(0,1-d.due/.4):oe(.21,d.age),y=d.index%2?-1:1,_=mt(0,.21,v);n.forEach(({rack:T,d:E,feed:b,front:S})=>{T.position.y=E*y*(2*_-1)*(2.36+.31*g*f.hit);for(let C of[b,S]){let I=(T.position.y-C.position.y)/(T.position.z-C.position.z);C.rotation.x=-Math.atan(I),C.scale.z=Ne(1+I*I)}}),o.position.z=i-g*(1.16+.54*d.nextStrength)*_g(d,.113,.11,.013),u.uniforms.feed.value=.114*pt(0,d.index+mt(.008,.104,d.age));let M=pt(0,(v-.21)/.79),w=r*y*(1-2*M*M*(2-M));l.position.set(w,.067,-1.046),jt(h,0,[w,.227,-.646],16750642,4.28+g*d.hit*6,.141),jt(h,1,[-6,2.1,-5],16682019,22+g*f.hit*12,.51),jt(h,2,[6,-1.661,-3],6742015,41+g*p.hit*25,.843),jt(h,3,[0,2.34,5.774],16766323,43,.763),m?It(h,65+26*pt(0,1.68-h.camera.aspect),[[-1.28,8.51,-9.21,.19,.001,-1.036,.096],[.13,11.6,-4.39,0,.04,-.512,.031],[1.38,11.42,-6.31,-.14,-.06,-1.01,-.116]],.004):It(h,49,[[-5.17,2.931,9.214,0,-.24,3.78,-.166],[3.36,2.65,8.8,1.91,.03,3.54,.33],[9.33,4.2,7.3,2.81,.1,3.66,.12],[7.95,.91,4.88,1.63,.01,3.86,-.236]],.005)}}function vg(s,t,e,n,i,r,o){let a=Vt(i),l=Ct(27,f=>At()),c=s.mesh(t,zt(26,5,(f,p)=>[f,p,0]),8448767,"fire");c.name="arc-"+r+"-"+i;let u=a(0,9),h=At(n[2]-e[2],0,e[0]-n[0]).normalize(),d=r==="low"?.19:r==="mid"?.14:.094;return f=>{let p=f.rhythm[r];if(c.visible=p.age<d&&p.strength>0&&p.index%2===o,!c.visible)return;let g=1-mt(.024,d,p.age),m=p.strength*g*(f.still?.26:1),x=u+p.index*2.4+p.age*(f.still?.41:3.1);for(let v=0;v<l.length;v++){let y=v/(l.length-1),_=R(y*W)*(.19+.32*m),M=_*R(2.13*v+x*3.21);l[v].set(Zt(e[0],n[0],y)+h.x*M,Zt(e[1],n[1],y)+_*(B(1.29*v+x*2.36)+.91),Zt(e[2],n[2],y)+h.z*M)}An(c.geometry,26,5,(v,y,_)=>{let M=l[_],w=.004*g+.032*m,T=w*R(y*gt);return[M.x+h.x*T,M.y+w*B(y*gt),M.z+h.z*T]})}}function Sg(s,t){let e=s.batch(t),n=Vt(460),i=[],r=[],o=s.geo("valve",()=>gn([[.49,.063],[.589,.131],[.619,.517],[.619,2.462],[.561,2.617],[.407,2.779],[.197,2.871],[.071,2.94],[.041,3.06],[.013,3.079]],41));for(let h=0;h<7;h++){for(let d of[-1,1]){let f=d*2.731,p=10-h*4.09;e.box(f,-.281,p,3.291,.529,3.967,3351326,"wood"),e.put(s.cylinder(24),2763055,"metal",f,.281,p,.781,.581,.781),e.put(s.cylinder(26),F.brass,"metal",f,.517,p,.791,.096,.791),e.put(o,7634823,"glass",f,.391,p,1.18,1.18,1.18),e.put(s.cylinder(16),F.brass,"metal",f,1.191,p,.129,1.592,.129);for(let v=0;v<6;v++){let y=gt*v/6;e.rod([f+.372*B(y),.513,p+.372*R(y)],[f+.372*B(y),3.173,p+.372*R(y)],.029,8548193,"metal",6),e.ring(f,1.441+v*.311,p,.389,.061,F.gold,"metal",23,W/2)}e.dot(f,4.123,p,.158,6987194,"metal");let g=s.mesh(t,s.cylinder(17),16738840,"neon",f,2.196,p,.263,1.514,.263),m=sn(s,t,f,2.278,p,5.12,16737308,.147,.04);i.push({hot:g,aura:m,j:h,d});let x=5.351*d;e.put(s.cylinder(22),Cr,"iron",x,2,p,.163,4.61,.163);for(let v=0;v<13;v++)e.put(s.cylinder(17,.657),10396046,"glaze",x,.832+.26*v,p,.481,.143,.481);e.dot(x,4.23,p,.341,F.brass),h&&Xe(s,t,[x,4.21,p],[x,4.21,p+4.09],.614,.051,F.brass),h<6&&r.push(vg(s,t,[f,4.141,p],[f,4.141,p-4.09],h*9+55+d,d<0?"high":"mid",h%2))}h%2&&r.push(vg(s,t,[-2.731,4.141,10-h*4.09],[2.731,4.141,10-h*4.09],419+h,"low",De(h/2)%2))}for(let h=0;h<76;h++){let d=n(-23,22),f=n(-31,14);Ut(d)<6||(e.put(s.cylinder(10,.831),1583412,"iron",d,4,f,.672,18,.672),e.put(s.cylinder(12),676726,"lit",d,8.13,f,.723,.106,.723))}e.box(0,-.073,0,35,.144,61,1317412,"wet"),e.seal();let a=ut(t,0,.071,-5),l=ut(a,.471,.5,0);s.block(a,0,.211,0,2.33,.41,1.91,6370082,"wood",!0);let c=[];for(let h of[-1,1])s.block(l,-.91,0,.41*h,1.89,.119,.132,F.brass,"metal").name="switch-blade-"+h,s.block(a,-.629,.59,.414*h,.218,.432,.229,F.gold,"metal").name="switch-post-"+h,c.push(sn(s,a,-.508,.809,.414*h,.92,12646655,0,.12));let u=Math.atan2(.306,.991)+Math.asin(.0595/Math.hypot(.306,.991));return s.drum(l,-1.82,0,0,.142,1.36,9117718,"paint").rotation.x=W/2,be(s,t,"embers",{speed:.81,size:.022,tint:9091839,count:532}),h=>{let{t:d}=h,f=9-3.13*d,p=h.shot==="contact";le(h,"night",{density:.068,ev:.96,shadow:[0,1.12,p?-5:f,7.1],sun:[.34,.71,-.83],sunlight:1.71,rays:0,bloom:.416,veil:.476});let{low:g,mid:m,high:x}=h.rhythm,v=h.still?.29:1,y=h.start+5.2,_=g.index>=0&&g.time>=y,M=g.nextTime>=y?Fe(pt(0,1-g.due/.46),2.1):0,w=_&&g.time<y+1.36?v*g.hit:0;l.rotation.z=-Zt(1.22,u,_?1:M),c.forEach(T=>{T.material.uniforms.intensity.value=.49*w}),i.forEach(({hot:T,aura:E,j:b,d:S})=>{let C=S<0?x:m,I=C.index%2===b%2?C.hit:0,N=.74+v*(I*.49+g.hit*.19);T.scale.y=1.37*N,E.material.uniforms.intensity.value=N*.094}),r.forEach(T=>T(h));for(let T=0;T<3;T++)jt(h,T,[T%2?2.69:-2.69,1.78,p?-1.36-T*4:f+3-3.16*T],16737815,5.19+v*6.3*(T%2?m:x).hit,.51);p?jt(h,3,[-.45,1.02,-4.58],7985407,.47+w*3.7,.41):jt(h,3,[0,3.84,f-3.1],6281471,9.6+v*17*g.hit,.751),p?It(h,38,[[.52,1.14,-2.38,-.291,1.15,-5,-.161],[-1.8,1.04,-3.43,-.42,.847,-5.03,.045],[-1.37,3.14,-6.88,-.38,.88,-4.96,1.21]],.008):It(h,55,[[-1.945,2.29,f,1.567,2.21,f-6.44,.28],[.519,3.36,f,-.481,3.83,f-5.55,-.12],[1.62,4.96,f,-1.79,3.717,f-4.31,-.41]],.0031)}}var g4={low:{hold:.046,rise:.158,fall:.129,rest:.32,peak:.906,depth:.044},mid:{hold:.043,rise:.102,fall:.089,rest:.294,peak:.751,depth:.034},high:{hold:.044,rise:.064,fall:.051,rest:.101,peak:.289,depth:.013},extra:{hold:.042,rise:.048,fall:.036,rest:.074,peak:.185,depth:.011}},x4={time:-1/0,index:-1,age:1/0,due:1/0,strength:0,nextStrength:0};function Gp(s,t,e){let{age:n,due:i,time:r,index:o}=s,a=g4[t],l=Number.isFinite(n)&&n>=0,c=Number.isFinite(i)&&i>=0,u=l?ln(s.strength):0,h=c?ln(s.nextStrength):0,d=n+i,f=oe(a.hold,pt(.001,d*.31)),p=l&&n<=f,g=p?a.depth*(.38+.62*u)*R(W*n/f)**2:0,m=pt(0,n-f),x=pt(.001,m+i),v=oe(a.rise,x*.53),y=oe(a.fall,x*.47),_=l?1-mt(v,a.rise*2.36,m):0,M=c?1-mt(y,a.fall*2.39,i):0,w=Zt(a.rest,a.peak*(.46+.54*u)*.87,_),T=Zt(w,a.peak*(.53+.47*h),M),E=Zt(.32,1,ln(x/(a.rise+a.fall))),b=p?0:R(.5*W*ln(m/v))*R(.5*W*ln(i/y)),S=p?0:T*b*E;return{time:r,index:o,strength:u,contact:p,age:n,gap:S*e,compression:g*e,energy:l?u*Be(-n/(a.rise*.74)):0}}function v4(s,t,e){let r=zt(84,43,(f,p)=>[p*B(gt*f),0,p*R(gt*f)]),o=Gt(-1),a=Gt(0),l=Gt(1),c=Gt(0),u=ye(s.u,"leather",ee(e==="low"?14064470:13940631),{fragmentShader:`uniform float impactRadius, force, gap, centre;
 `+Se.replace("// HOOK_SURFACE",`
       float r=vUV.y;
       float a=vUV.x*6.2831853;
@@ -5458,7 +5495,18 @@ class Projection {
     this.output?.worker?.postMessage({kind:'score',bytes:Theatre.response(),hits:Theatre.performanceData()});
     this.reset();
   }
+  // On a chapter jump, present the new pose before starting the audio.
+  // A reset releases waiters so a newer seek can replace the old one.
+  whenPresented() {
+    if(!this.available || this.output.last===this.generation)return null;
+    return this.pendingFrame ||= new Promise(resolve=>{this.finishFrame=resolve;});
+  }
+  settled() {
+    this.finishFrame?.();
+    this.finishFrame=this.pendingFrame=null;
+  }
   reset() {
+    this.settled();
     this.generation++;
     this.costs.length=0;
     this.previous=undefined;
@@ -5522,6 +5570,7 @@ class Projection {
     stats.contacts = data.contacts ?? Object.keys(data.impact||{}).filter(k=>data.impact[k].contact).join(' ');
     stats.measured = String(data.measured);
     this.resolveFirst();
+    this.settled();
     this.changed(false);
   }
   dimensions(w,h) {
@@ -5533,7 +5582,7 @@ class Projection {
       this.mode==='uhd' ? uhd : Math.min(uhd,this.mode==='screen' ? display : cinema);
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
-  render(width,height,clock,still,local,cover,running,rate=1) {
+  render(width,height,clock,still,local,cover,running,rate=1,trim=0) {
     const out=this.output;
     if (!this.available || out.busy) return;
     if (out.last===this.generation && !running && (!cover || still || this.software)) return;
@@ -5556,7 +5605,8 @@ class Projection {
     } else this.costs.length=0;
     this.previous=live?{sample,now}:undefined;
     out.submittedAt=live?now:undefined;
-    const seconds=Math.min(Theatre.cuts.at(-1)[0],sample+lead);
+    const offset=running&&local&&rate>0&&!cover?trim/1000:0;
+    const seconds=Math.max(0,Math.min(Theatre.cuts.at(-1)[0],sample+lead+offset));
     const m={kind:'frame',id:this.generation,w,h,aa,seconds,still,local,cover,running};
     this.canvas.dataset.submittedRenderer=out.fallback?'raster':'webgl2';
     this.canvas.dataset.submittedShot=cover?3:Theatre.shotAt(seconds);
@@ -5618,7 +5668,7 @@ class Projection {
   let panel = '', idle, toast, cloudIntro, objectURL, launch = 0, activeControl;
   let x = 0, y = 0, gx = 0, gy = 0, firstFrame = wall(), frame = 0, lastPaint = -1;
   let width = 0, height = 0, dirty = true;
-  let chapter = -1;
+  let chapter = -1, trim = 0;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   calm.checked = motion.matches;
   body.classList.toggle('calm', calm.checked);
@@ -5639,7 +5689,7 @@ class Projection {
     button.append(number,document.createTextNode(''),stampEl);
     button.onclick = () => {
       showPanel('');
-      setTime(time);
+      jump(time);
       $('scene-open').focus({preventScroll:true});
     };
     $('scene-list').append(button);
@@ -5684,6 +5734,7 @@ class Projection {
   function cloudActive() { return mode === 'cloud' && !!$('widget').firstChild; }
   function updateSource() {
     $('provider').hidden = !cloudActive();
+    $('local-sync').hidden = mode !== 'local' || !hasFile;
     $('recording').hidden = !hasFile;
     $('sync-file').hidden = hasFile;
     $('volume').hidden = mode !== 'local';
@@ -5726,6 +5777,7 @@ class Projection {
     $('languages').setAttribute('aria-label', L.language);
     label($('home'), L.home); label($('settings'), L.settings); label($('audio-mode'), L.source);
     label($('scene-open'),L.chapters);
+    label($('later'),L.later);label($('earlier'),L.earlier);label($('zero-offset'),L.zero);
     chapterButtons.forEach((button,i) => { button.childNodes[1].textContent = chapterName(i); });
     label(gain, L.volume); seek.setAttribute('aria-label', L.position);
     if ($('widget').firstChild) $('widget').firstChild.title = L.cloud;
@@ -5791,6 +5843,24 @@ class Projection {
     if (state === 'title' || state === 'ended') change('paused');
     progress(position); redraw();
   }
+  function jump(t,resume=state==='playing') {
+    const prime=resume && mode==='local' && !scrubbing;
+    if(prime)pause();
+    setTime(t);
+    if(prime)play();
+  }
+  function fromDrums(){
+    if(mode!=='local'||!hasFile){showPanel('source',true);return;}
+    showPanel('');
+    jump(chapters[3][0],true);
+  }
+  function adjustPicture(value) {
+    trim=clamp(value,-300,300);
+    $('offset').value=(trim>0?'+':'')+trim+' ms';
+    $('earlier').disabled=trim===300;
+    $('later').disabled=trim===-300;
+    cinema.reset();redraw();
+  }
   function pause() {
     launch++; audio.pause(); position = clock();
     preparing(false);
@@ -5833,6 +5903,14 @@ class Projection {
       await pending;
       if (attempt !== launch) return;
     }
+    if(mode==='local' && state==='paused'){
+      // Don't lose the first stroke to a cold shader compile on a seek.
+      for(let ready; (ready=cinema.whenPresented());){
+        redraw();
+        await ready;
+        if(attempt!==launch)return;
+      }
+    }
     preparing(false);
     if (mode === 'local') {
       if (Math.abs(audio.currentTime - position) > .04) audio.currentTime = position;
@@ -5852,6 +5930,7 @@ class Projection {
     change('playing');
   }
   function toggle() {
+    if(body.classList.contains('preparing')){pause();return;}
     if (state !== 'playing') { play(); return; }
     pause();
     if (cloudActive()) showPanel('source');
@@ -5950,7 +6029,7 @@ class Projection {
         poster = {t: animate ? Math.max(0,now/1000-firstFrame) : 0, dx:gx, dy:gy};
       }
       const rate=audio.paused||audio.seeking||audio.readyState<3||document.hidden?0:audio.playbackRate;
-      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing,rate);
+      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing,rate,trim);
     }
     if ((playing || animate) && !frame) frame = requestAnimationFrame(paint);
   }
@@ -5977,8 +6056,7 @@ class Projection {
   function commitSeek() {
     if (!scrubbing) return;
     scrubbing = false; $('seek-label').hidden = true;
-    setTime(+seek.value);
-    if (state === 'playing') play();
+    jump(+seek.value);
     reveal();
   }
   window.addEventListener('pointerup', commitSeek);
@@ -5997,6 +6075,10 @@ class Projection {
     showPanel('');
   };
   $('sync-file').onclick = $('browse').onclick = () => $('file').click();
+  $('drum-start').onclick = fromDrums;
+  $('earlier').onclick = () => adjustPicture(trim+10);
+  $('later').onclick = () => adjustPicture(trim-10);
+  $('zero-offset').onclick = () => adjustPicture(0);
   $('file').onchange = e => { choose(e.target.files[0]); e.target.value = ''; };
   $('silent').onclick = () => switchTo('silent');
   $('online').onclick = () => cloudActive() ? showPanel('source') : switchTo('cloud');
@@ -6069,14 +6151,15 @@ class Projection {
     }
     switch (e.key.toLowerCase()) {
       case ' ': toggle(); break;
-      case 'arrowleft': setTime(clock() - 5); break;
-      case 'arrowright': setTime(clock() + 5); break;
+      case 'arrowleft': jump(clock() - 5); break;
+      case 'arrowright': jump(clock() + 5); break;
       case 'home': rewind(); break;
       case 'c': $('scene-open').click(); break;
+      case 'd': if(!e.repeat)fromDrums(); break;
       case '[': case ']': {
         const cuts = Theatre.cuts;
         const i = Theatre.shotAt(clock()) + (e.key === '[' ? -1 : 1);
-        setTime(cuts[clamp(i,0,cuts.length-2)][0]);
+        jump(cuts[clamp(i,0,cuts.length-2)][0]);
         break;
       }
       case 'f': full(); break;

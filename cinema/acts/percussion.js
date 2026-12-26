@@ -6,11 +6,13 @@ import {finishMaterial,surface} from '../surface.js';
 import {mood,lamp} from '../atmosphere.js';
 import {mist,weather,halo} from '../weather.js';
 
+// Contact starts on the onset. Let the material compress and relax over
+// at least one 24 fps exposure, shortening it only for very fast doubles.
 const strokeTypes={
-  low: {hold:.032,rise:.158,fall:.129,rest:.32,peak:.906,depth:.044},
-  mid: {hold:.024,rise:.102,fall:.089,rest:.294,peak:.751,depth:.034},
-  high:{hold:.019,rise:.064,fall:.051,rest:.101,peak:.289,depth:.013},
-  extra:{hold:.013,rise:.048,fall:.036,rest:.074,peak:.185,depth:.011}
+  low: {hold:.046,rise:.158,fall:.129,rest:.32,peak:.906,depth:.044},
+  mid: {hold:.043,rise:.102,fall:.089,rest:.294,peak:.751,depth:.034},
+  high:{hold:.044,rise:.064,fall:.051,rest:.101,peak:.289,depth:.013},
+  extra:{hold:.042,rise:.048,fall:.036,rest:.074,peak:.185,depth:.011}
 };
 const silence={time:-Infinity,index:-1,age:Infinity,due:Infinity,strength:0,nextStrength:0};
 

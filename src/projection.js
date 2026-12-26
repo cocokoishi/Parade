@@ -62,7 +62,18 @@ class Projection {
     this.output?.worker?.postMessage({kind:'score',bytes:Theatre.response(),hits:Theatre.performanceData()});
     this.reset();
   }
+  // On a chapter jump, present the new pose before starting the audio.
+  // A reset releases waiters so a newer seek can replace the old one.
+  whenPresented() {
+    if(!this.available || this.output.last===this.generation)return null;
+    return this.pendingFrame ||= new Promise(resolve=>{this.finishFrame=resolve;});
+  }
+  settled() {
+    this.finishFrame?.();
+    this.finishFrame=this.pendingFrame=null;
+  }
   reset() {
+    this.settled();
     this.generation++;
     this.costs.length=0;
     this.previous=undefined;
@@ -126,6 +137,7 @@ class Projection {
     stats.contacts = data.contacts ?? Object.keys(data.impact||{}).filter(k=>data.impact[k].contact).join(' ');
     stats.measured = String(data.measured);
     this.resolveFirst();
+    this.settled();
     this.changed(false);
   }
   dimensions(w,h) {
@@ -137,7 +149,7 @@ class Projection {
       this.mode==='uhd' ? uhd : Math.min(uhd,this.mode==='screen' ? display : cinema);
     return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
   }
-  render(width,height,clock,still,local,cover,running,rate=1) {
+  render(width,height,clock,still,local,cover,running,rate=1,trim=0) {
     const out=this.output;
     if (!this.available || out.busy) return;
     if (out.last===this.generation && !running && (!cover || still || this.software)) return;
@@ -160,7 +172,8 @@ class Projection {
     } else this.costs.length=0;
     this.previous=live?{sample,now}:undefined;
     out.submittedAt=live?now:undefined;
-    const seconds=Math.min(Theatre.cuts.at(-1)[0],sample+lead);
+    const offset=running&&local&&rate>0&&!cover?trim/1000:0;
+    const seconds=Math.max(0,Math.min(Theatre.cuts.at(-1)[0],sample+lead+offset));
     const m={kind:'frame',id:this.generation,w,h,aa,seconds,still,local,cover,running};
     this.canvas.dataset.submittedRenderer=out.fallback?'raster':'webgl2';
     this.canvas.dataset.submittedShot=cover?3:Theatre.shotAt(seconds);

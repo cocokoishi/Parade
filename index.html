@@ -103,6 +103,20 @@
         <button type="button" id="silent" data-string="silent">映像のみ</button>
       </div>
       <p id="source-tip"></p>
+      <div id="local-sync" hidden>
+        <button type="button" id="drum-start" aria-keyshortcuts="D">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+          <span data-string="drums">打楽器から再生</span>
+          <time datetime="PT2M18S">02:18</time><kbd>D</kbd>
+        </button>
+        <div id="timing-tools" role="group" aria-labelledby="timing-title">
+          <span id="timing-title" data-string="picture">映像の位置</span>
+          <button type="button" id="later">−10</button>
+          <button type="button" id="zero-offset"><output id="offset">0 ms</output></button>
+          <button type="button" id="earlier">+10</button>
+        </div>
+        <p data-string="adjust">映像が遅いときは ＋、早いときは −。中央で自動に戻ります。</p>
+      </div>
       <a href="https://music.163.com/#/song?id=28872585" rel="noopener noreferrer" target="_blank" data-string="neteaseLink">网易云音乐で開く</a>
     </section>
     <section id="scene-panel" class="panel chrome" aria-labelledby="scene-name" hidden>

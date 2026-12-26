@@ -32,7 +32,7 @@
   let panel = '', idle, toast, cloudIntro, objectURL, launch = 0, activeControl;
   let x = 0, y = 0, gx = 0, gy = 0, firstFrame = wall(), frame = 0, lastPaint = -1;
   let width = 0, height = 0, dirty = true;
-  let chapter = -1;
+  let chapter = -1, trim = 0;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   calm.checked = motion.matches;
   body.classList.toggle('calm', calm.checked);
@@ -53,7 +53,7 @@
     button.append(number,document.createTextNode(''),stampEl);
     button.onclick = () => {
       showPanel('');
-      setTime(time);
+      jump(time);
       $('scene-open').focus({preventScroll:true});
     };
     $('scene-list').append(button);
@@ -98,6 +98,7 @@
   function cloudActive() { return mode === 'cloud' && !!$('widget').firstChild; }
   function updateSource() {
     $('provider').hidden = !cloudActive();
+    $('local-sync').hidden = mode !== 'local' || !hasFile;
     $('recording').hidden = !hasFile;
     $('sync-file').hidden = hasFile;
     $('volume').hidden = mode !== 'local';
@@ -140,6 +141,7 @@
     $('languages').setAttribute('aria-label', L.language);
     label($('home'), L.home); label($('settings'), L.settings); label($('audio-mode'), L.source);
     label($('scene-open'),L.chapters);
+    label($('later'),L.later);label($('earlier'),L.earlier);label($('zero-offset'),L.zero);
     chapterButtons.forEach((button,i) => { button.childNodes[1].textContent = chapterName(i); });
     label(gain, L.volume); seek.setAttribute('aria-label', L.position);
     if ($('widget').firstChild) $('widget').firstChild.title = L.cloud;
@@ -205,6 +207,24 @@
     if (state === 'title' || state === 'ended') change('paused');
     progress(position); redraw();
   }
+  function jump(t,resume=state==='playing') {
+    const prime=resume && mode==='local' && !scrubbing;
+    if(prime)pause();
+    setTime(t);
+    if(prime)play();
+  }
+  function fromDrums(){
+    if(mode!=='local'||!hasFile){showPanel('source',true);return;}
+    showPanel('');
+    jump(chapters[3][0],true);
+  }
+  function adjustPicture(value) {
+    trim=clamp(value,-300,300);
+    $('offset').value=(trim>0?'+':'')+trim+' ms';
+    $('earlier').disabled=trim===300;
+    $('later').disabled=trim===-300;
+    cinema.reset();redraw();
+  }
   function pause() {
     launch++; audio.pause(); position = clock();
     preparing(false);
@@ -247,6 +267,14 @@
       await pending;
       if (attempt !== launch) return;
     }
+    if(mode==='local' && state==='paused'){
+      // Don't lose the first stroke to a cold shader compile on a seek.
+      for(let ready; (ready=cinema.whenPresented());){
+        redraw();
+        await ready;
+        if(attempt!==launch)return;
+      }
+    }
     preparing(false);
     if (mode === 'local') {
       if (Math.abs(audio.currentTime - position) > .04) audio.currentTime = position;
@@ -266,6 +294,7 @@
     change('playing');
   }
   function toggle() {
+    if(body.classList.contains('preparing')){pause();return;}
     if (state !== 'playing') { play(); return; }
     pause();
     if (cloudActive()) showPanel('source');
@@ -364,7 +393,7 @@
         poster = {t: animate ? Math.max(0,now/1000-firstFrame) : 0, dx:gx, dy:gy};
       }
       const rate=audio.paused||audio.seeking||audio.readyState<3||document.hidden?0:audio.playbackRate;
-      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing,rate);
+      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing,rate,trim);
     }
     if ((playing || animate) && !frame) frame = requestAnimationFrame(paint);
   }
@@ -391,8 +420,7 @@
   function commitSeek() {
     if (!scrubbing) return;
     scrubbing = false; $('seek-label').hidden = true;
-    setTime(+seek.value);
-    if (state === 'playing') play();
+    jump(+seek.value);
     reveal();
   }
   window.addEventListener('pointerup', commitSeek);
@@ -411,6 +439,10 @@
     showPanel('');
   };
   $('sync-file').onclick = $('browse').onclick = () => $('file').click();
+  $('drum-start').onclick = fromDrums;
+  $('earlier').onclick = () => adjustPicture(trim+10);
+  $('later').onclick = () => adjustPicture(trim-10);
+  $('zero-offset').onclick = () => adjustPicture(0);
   $('file').onchange = e => { choose(e.target.files[0]); e.target.value = ''; };
   $('silent').onclick = () => switchTo('silent');
   $('online').onclick = () => cloudActive() ? showPanel('source') : switchTo('cloud');
@@ -483,14 +515,15 @@
     }
     switch (e.key.toLowerCase()) {
       case ' ': toggle(); break;
-      case 'arrowleft': setTime(clock() - 5); break;
-      case 'arrowright': setTime(clock() + 5); break;
+      case 'arrowleft': jump(clock() - 5); break;
+      case 'arrowright': jump(clock() + 5); break;
       case 'home': rewind(); break;
       case 'c': $('scene-open').click(); break;
+      case 'd': if(!e.repeat)fromDrums(); break;
       case '[': case ']': {
         const cuts = Theatre.cuts;
         const i = Theatre.shotAt(clock()) + (e.key === '[' ? -1 : 1);
-        setTime(cuts[clamp(i,0,cuts.length-2)][0]);
+        jump(cuts[clamp(i,0,cuts.length-2)][0]);
         break;
       }
       case 'f': full(); break;

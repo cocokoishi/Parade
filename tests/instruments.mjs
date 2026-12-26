@@ -67,7 +67,7 @@ function actualGap(kind){
 for(const kind of bands){
   const track=notes[kind];
   for(const [i,[at,strength]] of track.entries()){
-    for(const dt of [-.021,-.001,0,.008,.043]){
+    for(const dt of [-.021,-.001,0,.008,.054]){
       const state=frame(at+dt)[kind];
       const touching=dt===0||dt===.008;
       const gap=actualGap(kind);
@@ -97,8 +97,11 @@ for(const kind of bands){
   const first=notes[kind][0][0];
   const rest=frame(-1)[kind].gap;
   const lead=kind==='extra'?.039:.085;
+  // The synthetic cymbal double is only 116 ms apart. Its rebound meets
+  // the next approach earlier than the two heavy drum arms.
+  const rebound={low:.104,mid:.104,high:.078,extra:.084}[kind];
   assert.ok(frame(first-lead)[kind].gap>rest,kind+' prepares');
-  assert.ok(frame(first+lead+.005)[kind].gap>rest,kind+' rebounds');
+  assert.ok(frame(first+rebound)[kind].gap>rest,kind+' rebounds');
   near(frame(30.387)[kind].gap,rest,kind+' falls still in silence');
   near(frame(31.012)[kind].gap,rest,kind+' stays still in silence');
 }
@@ -149,7 +152,9 @@ if(existsSync(local)){
     for(const {time} of events[kind]){
       const i=shotAt(time),[start,name,shot]=cuts[i];
       if(name!=='drum')continue;
-      for(const dt of [0,.007]){
+      // Worst phase at 24 fps. If an onset follows a displayed frame by
+      // a fraction of a millisecond, the next frame still sees contact.
+      for(const dt of [0,.007,1/24]){
         const t=time+dt,u=(t-start)/(cuts[i+1][0]-start);
         const s={f,camera,fx:{},seconds:t,shot,u,still:false,rhythm:readStrikes(t,events),height:1080,width:1920};
         play(s);scene.updateMatrixWorld(true);

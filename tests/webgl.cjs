@@ -84,7 +84,7 @@ async function run() {
       if(i===8) reference=frame;
       if(!((i+1)%8)) console.log('Read back',i+1,'WebGL frames');
     }
-    for(const i of [0,3,5,8,12,19,27,31,32,33,35,39,43,46,50,58,64,68,71,75]) await render(i,true);
+    for(const i of [0,3,5,8,12,19,27,30,31,32,33,35,39,43,46,50,58,64,68,71,75]) await render(i,true);
     const repeat=await render(8,false);
     assert.deepEqual(repeat.projection,reference.projection,'Seek changed the camera');
     assert.equal(repeat.triangles,reference.triangles,'Seek changed visible geometry');

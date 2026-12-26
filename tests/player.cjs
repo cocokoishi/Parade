@@ -132,6 +132,7 @@ async function test() {
         return ['low','mid','high','extra'].map(p=>events[p].filter(hit=>hit.time>138.28&&hit.time<145.62).length);
       });
       assert.deepEqual(strikes,[6,6,13,24],'Imported recording did not reach the four instrument voices');
+      console.log('PASS recording import and four live attack channels');
       await click('toggle');
       assert(await page.evaluate(() => document.getElementById('soundtrack').paused));
       await seek(147.93);
@@ -153,8 +154,36 @@ async function test() {
       await click('toggle');
       await click('home');
       await ready('local/Parade.local.html');
+      console.log('Checking local timing controls and the percussion jump');
       assert.equal(await has('screen','data-sync'), 'recording');
       assert(await page.evaluate(() => document.getElementById('soundtrack').src.startsWith('data:audio/mpeg;')));
+      await click('audio-mode');
+      assert(await $('local-sync').isVisible());
+      await click('earlier');
+      assert.equal(await $('offset').textContent(),'+10 ms');
+      await click('zero-offset');
+      await click('later');
+      assert.equal(await $('offset').textContent(),'-10 ms');
+      await click('zero-offset');
+      assert.equal(await $('offset').textContent(),'0 ms');
+      await page.keyboard.press('Escape');
+      // Cold jump from the cover. The first drum pose must precede playback.
+      await page.evaluate(()=>{
+        const a=document.getElementById('soundtrack');
+        a.addEventListener('play',()=>{
+          const canvas=document.getElementById('projection');
+          window.drumCue={pose:+canvas.dataset.pts,shot:Theatre.cuts[+canvas.dataset.shot][2],media:a.currentTime};
+        },{once:true});
+      });
+      await page.keyboard.press('d');
+      await page.waitForFunction(()=>window.drumCue);
+      const cue=await page.evaluate(()=>window.drumCue);
+      assert.equal(cue.shot,'mallet');
+      assert(Math.abs(cue.pose-138.03)<.001);
+      assert(Math.abs(cue.media-138.03)<.1);
+      console.log('PASS presented the new pose before starting audio from the chapter');
+      await click('toggle');
+      await click('home');
       await click('enter');
       await page.waitForFunction(() => document.getElementById('soundtrack').currentTime > .05);
       await seek(343.55);
