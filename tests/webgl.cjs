@@ -13,7 +13,10 @@ async function run() {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror',e=>errors.push(e.message));
-    page.on('console',m=>{ if (m.type()==='error') errors.push(m.text().slice(0,2000)); });
+    page.on('console',m=>{
+      if (m.type()==='error'||m.text().includes('Textures of render targets cannot be cloned'))
+        errors.push(m.text().slice(0,2000));
+    });
     await page.route(/^https?:/,route=>route.abort());
     await page.setContent('<canvas id="film"></canvas>');
     await page.addScriptTag({path:path.join(root,'src/theatre.js')});

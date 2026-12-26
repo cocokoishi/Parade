@@ -247,11 +247,18 @@ function float(f,parent,detailed=true,variant=0) {
   face.scale.setScalar(2.666);mask(f,face,true);
   if(variant){
     const original=face.children[0].material;
-    const finish=original.clone();
-    finish.uniforms={...original.uniforms};
-    finish.fragmentShader=original.fragmentShader.replace('metal=.31*sat(gold);',variant%2?
-      'base=mix(base*vec3(.032,.047,.059),vec3(.91,.39,.029),sat(gold+red));metal=.61;':
-      'base=mix(base*vec3(.79,.09,.036),vec3(.026,.009,.004),sat(red));metal=.27;');
+    // The colourways share the same lighting, depth textures and camera.
+    // Cloning a shader would also attempt to clone its live render targets.
+    const key='lacquer-colourway-'+(variant%2);
+    let finish=f.tools.get(key);
+    if(!finish){
+      const fragmentShader=original.fragmentShader.replace('metal=.31*sat(gold);',variant%2?
+        'base=mix(base*vec3(.032,.047,.059),vec3(.91,.39,.029),sat(gold+red));metal=.61;':
+        'base=mix(base*vec3(.79,.09,.036),vec3(.026,.009,.004),sat(red));metal=.27;');
+      finish=finishMaterial(f.u,'bone',original.uniforms.pigment.value,{fragmentShader});
+      finish.userData.print='mask';
+      f.tools.set(key,finish);
+    }
     face.children[0].material=finish;
     for(const d of [-1,1]){
       f.cord(face,[[d*.59,.49,.02],[d*.95,.79,-.23],[d*1.32,1.21,-.13],[d*1.19,1.74,.16]],.057,mat.brass,'metal');
