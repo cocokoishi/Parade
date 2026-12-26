@@ -1,6 +1,8 @@
 'use strict';
 const LABELS = {
   ja: {
+    print: '上映版', printed: '事前描画',
+    printTip: '計算済みの映像と音を一緒に再生します。標準と 4K では、その場で立体シーンを描き直します。',
     waiting: '光と影を計算中…',
     quality: '画質',
     screen: '標準',
@@ -33,6 +35,8 @@ const LABELS = {
     wrongLength: '曲の長さが異なるため、映像とずれることがあります。'
   },
   en: {
+    print: 'Film', printed: 'Pre-rendered',
+    printTip: 'Plays the finished frames and sound together. Choose Display or 4K to render the 3D sets live.',
     waiting: 'Rendering light and shadows…',
     quality: 'Quality',
     screen: 'Display',
@@ -65,6 +69,8 @@ const LABELS = {
     wrongLength: 'This recording has a different duration. The visuals may drift.'
   },
   zh: {
+    print: '成片', printed: '预渲染',
+    printTip: '成片将已渲染的画面和音乐一起播放。选择标准或 4K 可实时重绘三维场景。',
     waiting: '正在计算光影…',
     quality: '画质',
     screen: '标准',

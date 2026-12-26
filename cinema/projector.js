@@ -163,7 +163,9 @@ class Projector {
     const p=this.load(name);
     const span=end-start,position=sat((seconds-start)/span);
     const elapsed=max(0,seconds-setStart);
-    const t=poster?4+poster.t*.18:(still?elapsed*.16:elapsed);
+    // Keep authored events such as ignition, collapse and release on the
+    // same clock. Reduced motion eases the lens, weather and light pulses.
+    const t=poster?4+poster.t*.18:elapsed;
     const beat=(seconds-1.5324)/.6;
     const audio=readPulse(seconds,local);
     const kick=(.74*audio.kick+.39*(1-fract(beat))**6*audio.low)*(still?.16:1);

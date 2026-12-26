@@ -90,6 +90,28 @@ The checked-in HTML is ready to open. To change the film, install Node.js, npm a
 
 On the local filesystem or localhost, `index.html` looks for the optional files in `local/`. The public single-file viewer lets you select a recording. Keep recordings, conversions, analysis data and private HTML out of Git. The `local/` and `dist/` directories are ignored.
 
+### オフライン上映 / 无 GPU 成片 / Offline screening
+
+**公開用 HTML と上映用 HTML は別ファイルです。成片包含私人音轨，保存在 `local/`。Keep the screening copy private.**
+
+GPU のない端末では、先に映像を書き出しておくと再生時の描画待ちがなくなります。上映版の画質メニューから標準または 4K に切り替えると、同じシーンを Three.js で描き直せます。
+
+无 GPU 的电脑可提前逐帧渲染。成片把真实三维画面和本地音源放入同一条媒体时间线，播放时直接解码。播放设置里选「标准」或「4K」仍可实时重绘。预渲染耗时取决于机器、分辨率和帧数。
+
+Run these after `npm run build` and local audio preparation. All generated media stays under `local/`.
+
+| Command | Result |
+| --- | --- |
+| `node tools/render.mjs --size 1920x1080 --divisions 4` | Render the complete film at four frames per beat. Resume with the same command. |
+| `node tools/render.mjs --size 900x1950 --poster` | Optionally add a separately framed portrait cover. |
+| `python3 tools/assemble.py` | Mux the finished frames and matching local audio into `local/Parade.screening.mp4`. Check every presentation timestamp. |
+| `python3 tools/pack.py --screening` | Build `local/Parade.screening.html` with native playback and a switch back to live projection. |
+
+The renderer starts with one frame per beat, including every cut. Each pass bisects the previous intervals. Use `--divisions 1` for a rough pass, then 2, 4, 8 or 16 for more motion. At 100 BPM, 8 subdivisions give roughly 13.33 frames per second. Existing frames are reused. Start with a fresh local frame directory after changing the visuals or recording. For a short test, render the opening and run `python3 tools/assemble.py --preview 10` followed by `python3 tools/pack.py --preview`.
+
+The assembler looks for a single M4A in the project root and otherwise uses the prepared local MP3. Pass `--audio /path/to/recording.m4a` to choose the original recording explicitly. Matching AAC can be copied without re-encoding. Only the code for this process belongs in Git.
+
+
 ### Tests
 
 After `npm run build`, run `npm test` with Chromium installed. Set `CHROMIUM` if the executable is outside `/usr/bin/chromium`. The Linux tests use headless Mesa. Set `PARADE_GL=swiftshader` to use SwiftShader instead. Tests check WebGL readback, software 3D, the controls, the edit list and audio analysis. An offline page stands in for the music widget. Private checks run when the corresponding local files exist. Use `FULL=1 node tests/timing.cjs` to compare frame submissions with the browser audio clock for a complete local playback.

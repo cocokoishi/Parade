@@ -7,7 +7,8 @@ const { pathToFileURL } = require('node:url');
 const launch = require('../tools/chromium.cjs');
 const root = path.resolve(__dirname, '..');
 const url = name => pathToFileURL(path.join(root, name)).href;
-const recording = path.join(root, 'local/parade.mp3');
+const originals = fs.readdirSync(root).filter(name=>/\.m4a$/i.test(name));
+const recording = path.join(root, originals.length===1 ? originals[0] : 'local/parade.mp3');
 
 async function test() {
   const browser = await launch(false);

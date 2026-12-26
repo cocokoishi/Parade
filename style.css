@@ -33,6 +33,16 @@ button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: tran
 #film { z-index: 1; display: block; cursor: pointer; touch-action: manipulation; }
 .webgl #film { opacity: 0; }
 body:not(.webgl) #projection { visibility: hidden; }
+/* Optional local screening print. Its video and audio share one native
+   media timeline. The canvases remain available for real-time 3D. */
+video#soundtrack, #print-art {
+  display: none; position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; pointer-events: none; z-index: 0; background: #020609;
+}
+.screening #film { opacity: 0; }
+.screening #projection { visibility: hidden; }
+.screening:not(.title-mode) video#soundtrack, .screening.title-mode #print-art { display: block; }
+.screening #print-art { object-fit: cover; object-position: 65% 47%; }
 #shade {
   z-index: 2; pointer-events: none;
   background: linear-gradient(#020810bb, transparent 18%, transparent 77%, #020911ba);
@@ -235,6 +245,7 @@ h2 { font: 600 1.2rem/1.4 var(--book); letter-spacing: .1em; }
 }
 @media (max-width: 500px) {
   #languages { gap: 2px; }
+  .quality:has([data-quality=print]:not([hidden])) button { font-size: .82rem; padding-inline: .36rem; }
   #home { gap: .39rem; }
   .artist > span { font-size: .648rem; }
   .artist strong { font-size: .98rem; }

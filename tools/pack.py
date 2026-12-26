@@ -23,7 +23,9 @@ def inline(script):
     return f'<script>\n{source}\n</script>'
 
 
-def build(private=False, standalone=False):
+def build(private=False, standalone=False, screening=False, preview=False):
+    private = private or screening or preview
+    film = None
     if private and standalone:
         raise ValueError("A tracked build must never contain a recording")
     page = read("index.html")
@@ -35,6 +37,12 @@ def build(private=False, standalone=False):
     target = ROOT / ("local/Parade.local.html" if private else "dist/Parade.html")
     if standalone:
         target = ROOT / "Parade.html"
+    if screening or preview:
+        stem = "Parade.preview" if preview else "Parade.screening"
+        target = ROOT / "local" / (stem + ".html")
+        film = target.with_suffix(".mp4")
+        if not film.is_file():
+            raise SystemExit("Render and assemble a private screening copy first.")
     target.parent.mkdir(exist_ok=True)
     if target.parent.resolve() != target.parent:
         raise ValueError("Refusing to write into a symlinked directory")
@@ -55,15 +63,39 @@ def build(private=False, standalone=False):
         if not re.fullmatch(r'window\.PARADE_RESPONSE="[a-zA-Z0-9+/=]+";\s*', measurements):
             raise ValueError("Unexpected analysis data")
         page = page.replace(reference, f'<script>{measurements}</script>\n    ' + reference)
-        data = b64encode(track.read_bytes()).decode("ascii")
-        page = page.replace(reference, reference + f' src="data:audio/mpeg;base64,{data}"')
+        if film:
+            art = film.with_suffix(".jpg")
+            poster = b64encode(art.read_bytes()).decode("ascii")
+            portrait = ROOT / "local/frames-900x1950/poster.jpg"
+            source = ""
+            if portrait.is_file():
+                image = b64encode(portrait.read_bytes()).decode("ascii")
+                source = f'<source media="(max-aspect-ratio: 4/5)" srcset="data:image/jpeg;base64,{image}">'
+            player = (f'<picture>{source}<img id="print-art" alt="" src="data:image/jpeg;base64,{poster}"></picture>\n'
+                      '<video id="soundtrack" preload="metadata" playsinline data-print></video>\n'
+                      '<!-- screening-data -->\n'
+                      f'<script>\n{read("src/screening.js")}\n</script>')
+            page = page.replace(reference + "></audio>", player)
+        else:
+            data = b64encode(track.read_bytes()).decode("ascii")
+            page = page.replace(reference, reference + f' src="data:audio/mpeg;base64,{data}"')
     else:
         page = page.replace(reference, reference + ' data-online')
         if re.search(r'data:audio/|;base64,', page, re.I):
             raise ValueError("Audio or embedded binary data in the public build")
     with NamedTemporaryFile(mode="w", dir=target.parent, delete=False,
                             encoding="utf-8", prefix="build-") as tmp:
-        tmp.write(page)
+        if film:
+            start, end = page.split("<!-- screening-data -->")
+            tmp.write(start)
+            with film.open("rb") as reader:
+                while data := reader.read(3 * 512 * 1024):
+                    tmp.write('<script type="application/octet-stream" data-part>')
+                    tmp.write(b64encode(data).decode("ascii"))
+                    tmp.write('</script>\n')
+            tmp.write(end)
+        else:
+            tmp.write(page)
     os.replace(tmp.name, target)
     if not private:
         target.chmod(0o644)
@@ -78,5 +110,9 @@ if __name__ == "__main__":
                          help="make only a private copy with your local MP3")
     outputs.add_argument("--standalone", action="store_true",
                          help="refresh the tracked, audio-free Parade.html")
+    outputs.add_argument("--screening", action="store_true",
+                         help="bundle the local pre-rendered movie and the live projector")
+    outputs.add_argument("--preview", action="store_true",
+                         help="package a short local test clip")
     args = parser.parse_args()
-    build(args.with_audio, args.standalone)
+    build(args.with_audio, args.standalone, args.screening, args.preview)

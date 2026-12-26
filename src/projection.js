@@ -1,5 +1,5 @@
 'use strict';
-// The recorder never leaves the main page. Each renderer has at most one
+// The recording stays on the main page. Each renderer has at most one
 // outstanding request. A completed frame is accepted only for the latest seek.
 class Projection {
   constructor(canvas, paper, progress) {
@@ -16,6 +16,8 @@ class Projection {
     this.cpu = {element:paper,draft:true};
   }
   start() {
+    if (this.started) return;
+    this.started = true;
     const offscreen = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' &&
       typeof OffscreenCanvas.prototype.transferToImageBitmap === 'function';
     if (!offscreen) {
