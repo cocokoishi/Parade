@@ -194,7 +194,7 @@ export function furnace(f,root){
       const note=answer?s.rhythm.mid:s.rhythm.low;
       const lead=answer?.18:.28;
       const lift=(answer?1.68:2.64)+1.14*note.nextStrength*smooth(lead+.21,lead,note.due);
-      g.position.y=top+gain*lift*stroke(note,lead,answer?.29:.44,.022);
+      g.position.y=top+gain*lift*stroke(note,lead,answer?.29:.44,.044);
       heat.uniforms.finish.value.z=3.3+gain*8.6*note.strength*exp(-note.age*8);
       spray(note,gain);
     });
@@ -294,7 +294,7 @@ export function loom(f,root) {
         anchor.scale.z=sqrt(1+slope*slope);
       }
     });
-    loomFrame.position.z=lip-gain*(1.16+.54*accent.nextStrength)*stroke(accent,.113,.11,.013);
+    loomFrame.position.z=lip-gain*(1.16+.54*accent.nextStrength)*stroke(accent,.113,.11,.042);
     woven.uniforms.feed.value=.114*max(0,accent.index+smooth(.008,.104,accent.age));
     const p=max(0,(phase-.21)/.79);
     const x=travel*side*(1-2*p*p*(2-p));

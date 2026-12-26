@@ -95,10 +95,15 @@ The checked-in HTML is ready to open. To change the film, install Node.js, npm a
 | `npm run build` | Compile `cinema/projector.js` and refresh `src/theatre.js`, `Parade.html` and `dist/Parade.html` |
 | `./tools/prepare-audio.sh "/path/to/your.m4a"` | Create `local/parade.mp3` at 320 kbps stereo and measure the recording in `local/response.js` |
 | `npm run private` | Build `local/Parade.local.html` for private offline playback with audio and analysis |
+| `node tests/distribution.mjs` | Check that the public edition has no media. If both editions exist, compare their code and verify the private audio against the local MP3 |
 | `python3 tools/check-repo.py --history` | Scan the Git index and reachable commits for recordings, binary files and embedded media |
 
 On the local filesystem or localhost, `index.html` looks for the optional files in `local/`. The public single-file viewer lets you select a recording. Keep recordings, conversions, analysis data and private HTML out of Git. The `local/` and `dist/` directories are ignored.
 
 ### Tests
 
-`npm run test:motion` checks the timing and physical contacts without a browser. With local measurements it also projects every percussion hit and checks the contact surfaces and sight lines. After `npm run build`, run `npm test` with Chromium installed. Set `CHROMIUM` if the executable is outside `/usr/bin/chromium`. The Linux tests use headless Mesa. Set `PARADE_GL=swiftshader` to use SwiftShader instead. Tests check WebGL readback, software 3D, the controls, the edit list and audio analysis. An offline page stands in for the music widget. Private checks run when the corresponding local files exist. Use `FULL=1 node tests/timing.cjs` to compare frame submissions with the browser audio clock for a complete local playback.
+`npm run test:motion` checks timing and physical contacts without a browser. With local measurements it also projects each strike in the percussion scenes, checks the sight line and measures the distance between the moving surfaces on impact and one 24 fps frame later.
+
+After `npm run build`, run `npm test` with Chromium installed. When you keep a private copy, refresh it with `npm run private` before testing. Set `CHROMIUM` if the executable is outside `/usr/bin/chromium`. The Linux tests use headless Mesa. Set `PARADE_GL=swiftshader` to use SwiftShader instead. Tests cover WebGL readback, software 3D, controls, cuts and audio analysis. An offline page stands in for the music widget. Private checks run when the corresponding local files exist.
+
+Use `FULL=1 node tests/timing.cjs` to compare each submitted frame with the browser audio clock for a complete local playback. The test reports how many frames and shots were submitted. Measuring physical speaker and display latency requires the playback device.

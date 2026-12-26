@@ -183,14 +183,18 @@ export function belfry(f,root){
     // The two ropes form a parallelogram, so the log stays level. Sample the
     // return and next downswing analytically so seeking never misses a strike.
     const approach=1-pow(max(0,1-low.due/.35),2);
-    const recoil=1-pow(max(0,1-max(0,low.age-.017)/.43),3);
+    const dwell=.043;
+    const recoil=1-pow(max(0,1-max(0,low.age-dwell)/.43),3);
     const gap=gain*(1.12+.61*low.nextStrength*smooth(.61,.35,low.due))*approach*recoil;
     const rise=length-sqrt(length*length-gap*gap);
     hammer.position.set(0,point.y+rise,point.z+gap);
     for(const {z,anchor,rope} of straps)axis(rope,anchor,V(0,hammer.position.y+.341,hammer.position.z+z),.042);
     bells.forEach(({pivot},i)=>{
       const note=i===0?low:i%2?mid:high;
-      const ring=note.age<1.18?note.strength*exp(-3.8*note.age)*sin(note.age*(9+i*.93)):0;
+      // Contact and the bubble sheet start together. The main bell only
+      // swings clear when the pendulum is released from the boss.
+      const swing=i?note.age:max(0,note.age-dwell);
+      const ring=swing<1.18?note.strength*exp(-3.8*swing)*sin(swing*(9+i*.93)):0;
       pivot.rotation.x=gain*ring*(i===0?.104*approach:.081);
       pivot.rotation.z=i?gain*ring*.051*(i%2?1:-1):0;
     });

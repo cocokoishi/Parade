@@ -96,7 +96,7 @@ export function silk(f,root){
 
 // A painted porcelain face. Coordinates on the curved shell drive the swept
 // brows, vermilion eye paint, lips, and the crown of broken gold leaf.
-export function mask(f,parent,large=false){
+export function mask(f,parent,large=false,detail=large){
   const key='lacquer-mask';
   let porcelain=f.tools.get(key);
   if(!porcelain){
@@ -125,7 +125,7 @@ export function mask(f,parent,large=false){
     `.replace('smoothstep(.017,.01,brow)','(1.-smoothstep(.01,.017,brow))').replace('smoothstep(.027,.0,abs(y+.509))','(1.-smoothstep(.0,.027,abs(y+.509)))'))});
     porcelain.userData.print='mask';f.tools.set(key,porcelain);
   }
-  const face=f.geo('ceramic'+large,()=>skin(large?58:15,large?54:16,(u,v)=>{
+  const face=f.geo('ceramic'+detail,()=>skin(detail?58:15,detail?54:16,(u,v)=>{
     const y=(v-.5)*2,x=(u-.5)*2,w=sqrt(max(.0,1.-y*y));
     const nose=.172*Math.exp(-x*x*56.-((y+.093)**2)*9.);
     const cheek=.053*Math.exp(-((abs(x)-.48)**2)*14.-((y+.242)**2)*24);

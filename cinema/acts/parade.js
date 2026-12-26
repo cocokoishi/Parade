@@ -35,32 +35,62 @@ function bind(parent,actors){
 }
 const trail=z=>8.53*sin(z*.158);
 const bearing=z=>Math.atan(8.53*.158*cos(.158*z));
+// A pleated shoulder cape with a pair of gilt hems. The collar falls
+// behind the chin, leaving the painted mouth clear through the full nod.
+function mantle(f,body,dye,detail){
+  const panel=(u,v,edge=0)=>{
+    const a=u*TAU,c=cos(a),s=sin(a),fall=v*v*(2-v);
+    const pleat=v*(.019*cos(14*a+.43*v)+.009*sin(7*a+v));
+    const x=s*(.175+.251*fall+pleat+edge);
+    const y=1.482-.263*v+v*(.028*abs(s)-.032*c+.011*sin(7*a));
+    const z=c*(.179+.173*fall+pleat+edge);
+    return [x,y,z];
+  };
+  f.mesh(body,f.geo('mantle'+detail,()=>skin(detail?88:36,detail?17:6,(u,v)=>panel(u,v),true)),dye,'cloth');
+  f.drum(body,0,1.488,-.007,.089,.143,0x381e1a,'cloth',24,.68);
+  for(const [j,band] of [.829,.933].entries()){
+    if(!detail&&!j)continue;
+    f.mesh(body,f.geo('hem'+j+detail,()=>skin(detail?96:36,2,(u,v)=>
+      panel(u,band+v*(j?.023:.049),.004),true)),j?mat.brass:mat.gold,'cloth');
+  }
+  if(!detail)return;
+  const gold=group(body,0,1.35,.26);
+  f.rim(gold,0,.009,0,.041,.116,mat.gold,'metal',24);
+  f.mesh(gold,f.bead,0x9e1c11,'paint',0,.009,-.003,.036,.036,.019);
+  for(const d of [-1,1]){
+    f.cord(body,seq(27,j=>{
+      const q=j/26;
+      return panel(d*.31*q,.412-.316*q,.008);
+    }),.0049,mat.brass,'metal',6,32);
+    for(let j=0;j<5;j++)f.mesh(gold,f.dot,mat.gold,'metal',d*.017,-.036-.019*j,.033+.014*j,.009);
+  }
+}
 function pilgrim(f,i){
-  const rig=group(null),body=group(rig),head=group(body,0,1.626,.06);
+  const detail=abs(i-8)<=2;
+  const rig=group(null),body=group(rig),head=group(body,0,1.683,.06);
   const colours=[0x28464a,0x854132,0xa88143,0x445a74,0x57382c,0x887055,0x8c1310];
   const dye=colours[(i*5)%colours.length];
   f.mesh(body,f.geo('overcoat',()=>skin(19,8,(u,v)=>{
     const a=TAU*u;
-    const r=(.176+.217*(1-v)**2+.137*exp1(v))*(1.+.096*cos(a*9.));
+    const r=(.176+.217*(1-v)**2+.084*exp1(v)-.108*smooth(.862,1,v))*(1.+.096*cos(a*9.));
     return [r*sin(a),.106+1.367*v,.714*r*cos(a)-.121*max(0.,-cos(a))*(1.-v)];
   })),dye,'cloth');
   function exp1(v){return Math.exp(-((v-.87)**2)*68);}
   f.drum(body,0,.96,0,.237,.118,0x48251a,'leather',13);
   f.block(body,0,.968,.242,.074,.071,.018,mat.brass,'metal');
-  f.mesh(body,f.cylinder(18,.59),dye,'cloth',0,1.421,0,.365,.22,.349);
-  mask(f,head);
-  const veil=group(head);
-  f.mesh(veil,f.cylinder(17,.67),dye,'cloth',0,-.52,-.548,.928,2.524,.594);
-  f.rim(head,0,.654,0,.96,.049,mat.brass,'metal',19,PI/2);
+  mantle(f,body,dye,detail);
+  mask(f,head,false,detail);
+  f.mesh(head,f.geo('temple-veil'+detail,()=>skin(detail?48:16,detail?16:7,(u,v)=>{
+    const a=.58+u*(TAU-1.16);
+    const r=.412+.421*smooth(0,.69,v)+.036*v*cos(11*a);
+    return [r*sin(a),.811-2.425*v,.78*r*cos(a)-.205-.332*v];
+  },true)),dye,'cloth');
+  f.rim(head,0,.784,0,.69,.049,mat.brass,'metal',32,PI/2);
   for(let d of [-1,1]){
     f.mesh(head,f.dot,mat.gold,'metal',.754*d,-.15,.067,.091);
     f.rod(head,[.754*d,-.17,.091],[.756*d,-.907,.081],.03,mat.brass);
     f.mesh(head,f.dot,0xb5150b,'cloth',.754*d,-1.069,.074,.079,.266,.085);
   }
-  f.rod(body,[.19,1.48,.23],[-.19,1.227,.23],.036,0x591615,'cloth');
-  f.rod(body,[.19,1.463,.269],[-.189,1.219,.269],.007,mat.gold);
-  f.rod(body,[-.139,1.418,.244],[.186,1.171,.25],.011,mat.brass);
-  f.orb(body,0,1.32,.244,.029,mat.gold,'metal');
   head.scale.setScalar(.176);
   if(i%3!==2) {
     f.drum(head,0,1.161,0,i%3?.961:2.32,i%3?1.561:1.091,i%3===1?0x141823:0xa1774a,i%3?'cloth':'wood',16,i%3?.746:.063);
@@ -131,8 +161,8 @@ export function pilgrims(f,root){
       const q=at(i+6);
       lamp(s,i,[pos(q)-.367,2.11,q+.452],0xff7827,1.21+.86*mid.hit*(s.still?.12:1),.276);
     }
-    if(near)lens(s,36,[[X-1.94,1.277,z+.721,X+.174,1.61,z-.11,-.068],
-      [X-1.17,1.64,z+.595,X,1.661,z,.011],[X-.681,1.817,z+.841,X-.066,1.63,z+.094,.071]],.018);
+    if(near)lens(s,36,[[X-1.94,1.32,z+.721,X+.174,1.667,z-.11,-.068],
+      [X-1.17,1.687,z+.595,X,1.715,z,.011],[X-.681,1.865,z+.916,X-.066,1.686,z+.094,.071]],.018);
     else lens(s,47,[[X-3.57,2.32,z+6.66,X-1.62,1.82,z-3.31,-.07],
       [-4.31,10.47,z+13,.1,.39,-4.76,.286],[-1.98,31,2.33,-.631,.89,-1.246,1.03]],.002);
   };

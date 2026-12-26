@@ -39,6 +39,7 @@ function scene(build,shot){
       at(t-1/60,still);assert(gap()>.01);assert(!wake.visible);
       at(t,still);assert(wake.visible);
       near(face.localToWorld(V(0,-.5,0)).distanceTo(boss.localToWorld(V(0,0,1))),0);
+      at(t+1/24,still);near(gap(),0);
       at(t+.096,still);assert(gap()>.1);assert(boss.parent.parent.rotation.x>0);
     }
   }
@@ -55,6 +56,7 @@ function scene(build,shot){
         else assert(distance(i)>.3);
       }
       at(t+.018,still);near(distance(bank),0);
+      at(t+1/24,still);near(distance(bank),0);
       at(t+.084,still);assert(distance(bank)>.1);
     }
   }
@@ -73,6 +75,7 @@ function scene(build,shot){
       near(side>0?bounds(stop).min.x:bounds(stop).max.x,side>0?bounds(shuttle).max.x:bounds(shuttle).min.x);
       const screen=stop.getWorldPosition(V()).project(camera);
       assert(Math.max(Math.abs(screen.x),Math.abs(screen.y))<1);
+      at(t+1/24,still);near(gap(),0);
       at(t+.079,still);assert(gap()>.08);
     }
   }
