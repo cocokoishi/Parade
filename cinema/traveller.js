@@ -3,19 +3,30 @@ import {lantern} from './relic.js';
 import {streamer} from './weather.js';
 import {finishMaterial,surface} from './surface.js';
 
-export function glove(f,parent,sign=1) {
+export function glove(f,parent,sign=1,open=false) {
   const g=group(parent),hide=0x311e1b;
   f.orb(g,0,0,0,.049,hide,'leather',1.18,.81);
   for(let j=0;j<4;j++){
     const h=group(g,0,-.006,.013-(j-1)*.022);
     h.rotation.y=.057*j;
     const l=.029+.008*sin(j);
-    const a=V(-sign*.019,-l,.0),b=V(sign*.021,-l-.025,0);
-    f.rod(h,V(-sign*.037,.007,0),a,.0116,hide,'leather');
+    const a=V(-sign*.019,-l,.0),b=open?V(-sign*.013,-l*2.32,.008*(1-j)):V(sign*.021,-l-.025,0);
+    if(open){
+      h.position.set((j-1.5)*.022,-.028,.0);
+      h.rotation.z=(j-1.5)*.159;
+      a.set(0,-.047,.012);
+      b.set(.003,-.057-l*.944,-.006);
+    }
+    f.rod(h,V(open?0:-sign*.037,.007,0),a,.0116,hide,'leather');
     f.rod(h,a,b,.0119,hide,'leather');f.orb(h,...a.toArray(),.012,hide,'leather');
     f.orb(h,...b.toArray(),.011,hide,'leather');
   }
   f.orb(g,sign*.036,-.011,.029,.018,hide,'leather',1.94,.95).rotation.x=.38;
+  if(open) {
+    g.scale.setScalar(1.19);
+    f.rod(g,[.034,.023,.006],[.079,-.038,.018],.012,hide,'leather');
+    f.orb(g,.074,-.041,.018,.015,hide,'leather');
+  }
   f.drum(g,0,.047,0,.049,.035,0x502d1e,'leather');
   f.drum(g,0,.058,0,.051,.009,mat.brass);
   return g;
@@ -109,6 +120,19 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
   const root=group(parent),body=group(root),head=face(f,body,tint,ceramic);
   const cape=cloak(f,body,tint),skinTint=0x372624;
   const fast=f.batch(body);
+  const leather=0x482319;
+  for(const d of [-1,1]){
+    f.cord(body,[[.121*d,.529,-.09],[.163*d,.418,-.164],[.119*d,.293,-.2],[.167*d,.114,-.168]],.019,leather,'leather');
+  }
+  const pouch=group(body,-.074,.213,-.194);
+  f.block(pouch,0,0,0,.244,.187,.103,0x5e321c,'leather',true);
+  f.block(pouch,0,.036,-.051,.252,.119,.031,0x643620,'leather',true);
+  f.block(pouch,0,-.009,-.071,.04,.113,.018,0x411f17,'leather');
+  f.block(pouch,0,-.026,-.081,.062,.035,.008,mat.brass,'metal');
+  for(const d of [-1,1]){
+    f.block(pouch,d*.089,-.011,-.079,.013,.157,.012,0x452411,'leather');
+    f.orb(pouch,d*.089,-.046,-.09,.008,mat.brass);
+  }
   for(let i=0;i<5;i++)fast.dot(.006,.436-i*.081,.174-i*.002,.012,mat.brass);
   fast.ring(0,.097,.0,.221,.114,0x362019,'leather',36,PI/2);
   fast.box(0,.101,.199,.086,.053,.019,mat.brass,'metal');
@@ -128,7 +152,7 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
     f.block(boot,0,-.043,.058,.135,.099,.289,skinTint,'leather',true);
     f.block(boot,0,-.087,.059,.143,.034,.29,0x12151b,'paint',true);
     f.drum(boot,0,.008,-.007,.071,.113,skinTint,'leather');
-    const gloveGroup=glove(f,root,d);
+    const gloveGroup=glove(f,root,d,!carry&&d===1);
     const limb=(colour,kind,n=16,taper=.88)=>f.mesh(root,f.cylinder(n,taper),colour,kind);
     return {d,boot,hand:gloveGroup,thigh:limb(0x20242c,'cloth'),shin:limb(skinTint,'leather',16,1.222),
       knee:f.orb(root,0,0,0,.076,skinTint,'leather'),shoulder:f.orb(root,0,0,0,.09,tint,'cloth'),
@@ -162,9 +186,9 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
       leg.shoulder.position.copy(shoulder);
       leg.elbow.position.copy(elbow);
       axis(leg.sleeve,elbow,shoulder,.086);
-      const sleeveEnd=wrist.clone().lerp(elbow,.186);
+      const sleeveEnd=wrist.clone().lerp(elbow,.212);
       axis(leg.cuff,sleeveEnd,elbow,.067);
-      axis(leg.strap,sleeveEnd,wrist.clone().lerp(elbow,.35),.069);
+      axis(leg.strap,wrist,wrist.clone().lerp(elbow,.255),.064);
       if(signal){
         const roll=.136*step*stride+.035*sin(t*1.8);
         light.root.rotation.set(roll,.166*sin(t),.021*cos(t));

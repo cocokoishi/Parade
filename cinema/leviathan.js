@@ -88,14 +88,19 @@ const whaleDye=surface.replace('// HOOK_SURFACE',`
   float spot=texture(field,p*1.48).g;
   float marks=smoothstep(.68,.77,spot+.159*patchValue);
   vec3 blue=vec3(.015,.046,.061)*(.54+.63*w.r+.73*patchValue);
-  blue+=vec3(.057,.084,.104)*marks;
+  blue+=vec3(.046,.065,.074)*marks;
   float age=texture(field,p*.52).g;
   blue+=.067*smoothstep(.67,.8,age+.11*pits);
   base=mix(blue,vec3(.52,.51,.423)*(.84+pits*.47+f*.48),cream);
+  float seam=cos(a)+.189+.051*sin(u*17.24)+.047*smoothstep(.14,.29,u);
+  float corner=1.-smoothstep(.216,.273,u);
+  float lip=exp(-abs(seam)*36.)*corner;
+  base=mix(base,vec3(.0018,.0032,.0052),lip);
+  base+=vec3(.061,.081,.079)*exp(-abs(seam+.071)*31.)*corner;
   float pleat=sin(a*71.+.33*sin(u*26.));
   float ribs=cream*(1.-smoothstep(.34,.68,u));
   base*=1.-ribs*(.16+.29*smoothstep(.23,.85,pleat));
-  height=(w.g+.28*grit3.r)+.971*pleat*ribs;
+  height=(w.g+.28*grit3.r)+.971*pleat*ribs-14.*lip;
   rough=.26+.19*f+.07*cream;
   relief=.026;
 `.replaceAll('patchValue','texture(field,p*.059).y'));
@@ -113,6 +118,38 @@ export function whale(f,parent,{city=true,detail=true,bridle=false,baby=false}={
   });
   const round=seq(m+1,i=>({a:TAU*i/m,c:cos(TAU*i/m),s:sin(TAU*i/m)}));
   const head=group(tube);
+  const irisKey='leviathan-iris-v3';
+  if(!f.tools.has(irisKey)){
+    const pigment=surface.replace('// HOOK_SURFACE',`
+      vec2 offset=vec2(-cos(vUV.x*2.*PI)*sin(PI*vUV.y),-cos(PI*vUV.y))-.021;
+      float r=length(offset);
+      float a=atan(offset.y,offset.x);
+      vec2 polar=vec2(.5+a*.15915,r);
+      float fibres=texture2D(grit,polar*vec2(5.16,.18)).b;
+      float filaments=texture2D(grit,polar*vec2(9.71,.39)+fibres*.009).r;
+      float furrow=sin(174.*a+7.*r+fibres);
+      float root=smoothstep(.71,.94,r);
+      float iris=smoothstep(.0,.61,r);
+      float ring=exp(-abs(.58+.026*sin(a*21.)-r)*39.);
+      float tint=fibres*.62+.68*filaments+.15*furrow;
+      base=mix(vec3(.96,.469,.07),vec3(.146,.051,.009),iris);
+      base*=max(.036,tint+.8*ring);
+      base=mix(base,vec3(.007,.012,.016),root);
+      vec2 pupil=offset-vec2(-.036,.028);
+      float centre=length(pupil*vec2(.92,1.39));
+      base=mix(vec3(.001,.002,.003),base,smoothstep(.435,.472,centre));
+      glow=.56+.27*ring;
+      height=.0;
+      metal=.016;
+      rough=.139;
+    `).replace('// HOOK_SHADE',`
+      float catchLight=length((offset-vec2(-.295,.367))*vec2(.79,1.21));
+      col+=vec3(1.06,1.46,1.76)*exp(-22.*catchLight)*5.;
+      col+=vec3(.63,.81,.91)*.28*exp(-49.*abs(offset.y-.38+.24*offset.x*offset.x))*exp(-1.7*length(offset));
+      col+=vec3(.31,.117,.024)*max(.0,1.-length(offset-vec2(.37,-.216))*2.86);
+    `);
+    f.tools.set(irisKey,finishMaterial(f.u,'glaze',C(0x5f3719),{fragmentShader:pigment}));
+  }
   const eyes=[],fins=[],tail=group(tube,-10,0,0);
   const zub=f.batch(head);
   const rand=rng(231);
@@ -138,18 +175,16 @@ export function whale(f,parent,{city=true,detail=true,bridle=false,baby=false}={
     eye.rotation.y+=d*.113;
     f.orb(eye,0,0,0,.418,0x0b2023,'skin',.68,.385);
     const eyeball=f.orb(eye,.007,.002,.071,.154,0x171a18,'glaze',.89,.88);
-    f.orb(eye,0,.016,.183,.079,0x9b6323,'metal',.93,.43);
-    f.orb(eye,0,.019,.207,.049,0x070f17,'glaze',.74,.392);
-    f.orb(eye,.019,.039,.224,.011,mat.cream,'lit');
+    f.mesh(eye,f.ball,0xffffff,f.tools.get(irisKey),.002,.011,.173,.111,.094,.057);
+    f.cord(eye,[[-.234,-.056,.11],[-.084,-.122,.156],[.056,-.132,.158],[.173,-.096,.149],[.269,-.027,.098]],.029,0x243438,'skin');
+    if(detail){
+      for(let j=0;j<4;j++){
+        const x=-.44+j*.021,y=-.067-j*.061;
+        f.cord(eye,[[x,y,.004],[x+.219,y-.052,.116],[x+.36,y-.137,.137],[x+.617,y-.062,.09]],.011,0x163137,'skin');
+      }
+    }
     const eyelid=f.cord(eye,[[-.302,-.02,.103],[-.184,.122,.137],[-.03,.159,.164],[.119,.129,.173],[.25,.014,.136]],.048,0x203338,'skin');
     eyes.push({eye,eyelid});
-    const points=seq(23,i=>{
-      const u=.015+.219*i/22,[a,h,w]=curve(stations,u);
-      const c=-.2+.037*sin(21*u);
-      return [10.87-21.78*u,a+c*h,d*(.038+w*sqrt(1-c*c))];
-    });
-    f.cord(head,points,.041,0x0d1416,'leather',8,46);
-    f.cord(head,points.map(([x,y,z])=>[x,y-.075,z]),.052,0x6b756b,'skin',10,40);
     if(detail)for(let i=0;i<123;i++){
       const u=rand(.045,.31),ang=rand(.76,2.12);
       const [a,h,w]=curve(stations,u);
