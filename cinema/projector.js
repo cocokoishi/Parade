@@ -207,33 +207,38 @@ export function fallback(canvas){
   return new Projector(canvas,true);
 }
 
-// A single frame in flight. Only acknowledge it when its WebGL fence has
-// signalled. The next request takes its timestamp from the audio element then.
+// Keep the canvas private until its fence has signalled. The browser only
+// receives a completed frame, so a seek can discard it before presentation.
 export function serve(){
-  let projector=null;
+  let p, canvas, draft;
   function fail(e){postMessage({kind:'unavailable',reason:String(e?.message||e)});}
   globalThis.onmessage=({data:m})=>{
     try{
       if(m.kind==='init'){
-        projector=mount(m.canvas);
-        if(!projector){fail('WebGL 2');return;}
-        m.canvas.addEventListener('webglcontextlost',()=>fail('context lost'));
-        postMessage({kind:'mounted',software:projector.software,hdr:projector.lab.hdr});
+        draft=m.draft;
+        canvas=new OffscreenCanvas(1,1);
+        p=draft?fallback(canvas):mount(canvas);
+        if(!p){fail('WebGL 2');return;}
+        if(!draft)canvas.addEventListener('webglcontextlost',()=>fail('context lost'));
+        postMessage({kind:'mounted',software:p.software,hdr:p.lab?.hdr});
         return;
       }
       if(m.kind==='score'){copyResponse(m.bytes);return;}
-      if(m.kind!=='frame'||!projector)return;
-      projector.resize(m.w,m.h,m.aa);
-      const detail=projector.draw(m.seconds,m.still,m.local,m.cover);
+      if(m.kind!=='frame'||!p)return;
+      p.resize(m.w,m.h,m.aa);
+      const detail=p.draw(m.seconds,m.still,m.local,m.cover);
       if(!detail){fail('no context');return;}
+      const bitmap=canvas.transferToImageBitmap();
       const finish=()=>{
-        if(projector.lost)return;
-        if(!projector.ready()){setTimeout(finish,7);return;}
-        postMessage({kind:'paint',id:m.id,shot:detail.shot,triangles:detail.triangles,
-          seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover});
-        if(m.running)projector.prepareNext();
+        try{
+          if(p.lost){bitmap.close();return;}
+          if(!draft&&!p.ready()){setTimeout(finish,6);return;}
+          postMessage({kind:'paint',id:m.id,shot:detail.shot,triangles:detail.triangles,
+            seconds:detail.seconds,measured:detail.measured,w:m.w,h:m.h,cover:!!m.cover,bitmap},[bitmap]);
+          if(m.running&&!draft)p.prepareNext();
+        }catch(e){fail(e);}
       };
-      setTimeout(finish,0);
+      if(draft)finish();else setTimeout(finish,0);
     }catch(e){fail(e);}
   };
 }

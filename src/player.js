@@ -2,59 +2,85 @@
 (() => {
   const $ = id => document.getElementById(id);
   const all = q => Array.from(document.querySelectorAll(q));
-  const body = document.body, film = $('film'), g = film.getContext('2d', { alpha: true, willReadFrequently:true });
+  const body = document.body, film = $('film');
   const audio = $('soundtrack'), seek = $('seek'), screen = $('screen');
   const calm = $('calm'), repeat = $('repeat'), gain = $('gain');
   const duration = 344.067, cloud = 'https://music.163.com/outchain/player?type=2&id=28872585&auto=1&height=66';
-  const clamp = Ink.clamp, wall = () => performance.now() / 1000;
+  const clamp = (n,a=0,b=1) => Math.max(a,Math.min(b,n)), wall = () => performance.now() / 1000;
   const stamp = s => [Math.floor(s / 60), Math.floor(s % 60)].map(v => String(v).padStart(2, '0')).join(':');
   const isLocal = !audio.hasAttribute('data-online') &&
     (location.protocol === 'file:' || ['localhost', '127.0.0.1','[::1]'].includes(location.hostname));
   const bundled = audio.hasAttribute('src');
   let lang = 'ja', L = LABELS.ja;
   const screen3D = $('projection');
-  let cinema = null, use3D = false, scoreReady = false, pending = null, mounted = false;
+  let scoreReady = false, pending = null;
+  const cinema = new Projection(screen3D, film, retry => {
+    updateEngineLabel();
+    if (retry) redraw();
+  });
   function scoreInstalled() {
     if (!window.PARADE_RESPONSE || objectURL) return;
     Theatre.useResponse(window.PARADE_RESPONSE);
     window.PARADE_RESPONSE = undefined;
     scoreReady = true;
+    cinema.score();
     updateSource(); redraw();
   }
-  function startProjection() {
-    if (mounted) return;
-    mounted = true;
-    try {
-      cinema = Theatre.mount(screen3D);
-      use3D = !!cinema;
-    } catch (error) {
-      console.warn('WebGL 2 unavailable', error);
-      use3D = false;
-    }
-    body.classList.toggle('webgl',use3D);
-    updateSource(); resize();
-  }
-  screen3D.addEventListener('webglcontextlost', () => {
-    use3D = false; body.classList.remove('webgl'); updateSource();resize();
-  });
-  screen3D.addEventListener('webglcontextrestored', () => {
-    use3D = true; body.classList.add('webgl'); updateSource();resize();
-  });
   let mode = bundled || isLocal ? 'local' : 'cloud', hasFile = mode === 'local';
   let state = 'title', position = 0, origin = 0, scrubbing = false;
   let panel = '', idle, toast, cloudIntro, objectURL, launch = 0, activeControl;
   let x = 0, y = 0, gx = 0, gy = 0, firstFrame = wall(), frame = 0, lastPaint = -1;
-  let width = 0, height = 0, dpi = 1, dirty = true;
-  let quality = Ink.compact ? 1 : 0, slowFrames = 0, stableFrames = 0;
-  let lastSample = 0, resizing = false;
+  let width = 0, height = 0, dirty = true;
+  let chapter = -1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   calm.checked = motion.matches;
   body.classList.toggle('calm', calm.checked);
   audio.volume = +gain.value / 100;
-  const chapterTimes = [20.73,39.93,78.33,102.33,138.33,147.93,167.13,198.33,227.13,265.53,275.13,313.53];
-  for (const s of chapterTimes) {
-    const tick = document.createElement('i'); tick.style.left = s / duration * 100 + '%'; $('chapters').append(tick);
+  const chapters = Theatre.chapters;
+  const chapterButtons = chapters.map(([time],i) => {
+    if (i > 0) {
+      const tick = document.createElement('i');
+      tick.style.left = time / duration * 100 + '%';
+      $('chapters').append(tick);
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.chapter = i;
+    const number = document.createElement('span'), stampEl = document.createElement('time');
+    number.textContent = String(i+1).padStart(2,'0');
+    stampEl.textContent = stamp(time);
+    button.append(number,document.createTextNode(''),stampEl);
+    button.onclick = () => {
+      showPanel('');
+      setTime(time);
+      $('scene-open').focus({preventScroll:true});
+    };
+    $('scene-list').append(button);
+    return button;
+  });
+  const chapterName = i => chapters[i][{ja:1,en:2,zh:3}[lang]];
+  const chapterAt = t => chapters.findLastIndex(([start]) => start <= t);
+  const qualities = all('[data-quality]');
+  function updateEngineLabel() {
+    const draft = cinema.mode === 'draft' || cinema.fallback;
+    const backend = draft ? L.flat : cinema.previewing ? L.waiting : 'WebGL 2';
+    const renderSize = cinema.lastWidth ? ' · ' + cinema.lastWidth + ' × ' + cinema.lastHeight : '';
+    const desc = 'Three.js r' + Theatre.revision + ' · ' + backend + renderSize +
+      (mode === 'local' && scoreReady ? ' · ' + L.linked : '');
+    if ($('engine-info').textContent !== desc) $('engine-info').textContent = desc;
+    const tip = draft ? L.draftTip : cinema.mode === 'uhd' ? L.uhdTip : L.standardTip;
+    if ($('quality-tip').textContent !== tip) $('quality-tip').textContent = tip;
+    for (const button of qualities) {
+      const key = button.dataset.quality;
+      const press = String(draft ? key === 'draft' : key === cinema.mode);
+      if (button.getAttribute('aria-pressed') !== press) button.setAttribute('aria-pressed',press);
+      button.disabled = !!cinema.fallback && key !== 'draft';
+    }
   }
+  qualities.forEach(button => button.onclick = () => {
+    cinema.select(button.dataset.quality);
+    updateEngineLabel(); redraw();
+  });
   function message(s, time = 3200) {
     clearTimeout(toast); $('notice').textContent = s;
     toast = setTimeout(() => { $('notice').textContent = ''; }, time);
@@ -73,8 +99,7 @@
     $('volume').hidden = mode !== 'local';
     const synced = mode === 'local' && scoreReady;
     $('source-tip').textContent = synced ? L.precision : L[mode + 'Tip'];
-    $('engine-info').textContent = (use3D ? 'Three.js r' + Theatre.revision + ' · WebGL 2' : L.flat)
-      + (synced ? '  /  ' + L.linked : '');
+    updateEngineLabel();
     screen.dataset.sync = mode === 'local' ? (scoreReady ? 'recording' : 'media') : mode;
     $('source').setAttribute('data-mode', mode);
     for (const [id, key] of [['online','cloud'],['recording','local'],['silent','silent']]) {
@@ -110,6 +135,8 @@
     $('film-name').setAttribute('aria-label', L.name);
     $('languages').setAttribute('aria-label', L.language);
     label($('home'), L.home); label($('settings'), L.settings); label($('audio-mode'), L.source);
+    label($('scene-open'),L.chapters);
+    chapterButtons.forEach((button,i) => { button.childNodes[1].textContent = chapterName(i); });
     label(gain, L.volume); seek.setAttribute('aria-label', L.position);
     if ($('widget').firstChild) $('widget').firstChild.title = L.cloud;
     message('', 0);
@@ -130,12 +157,16 @@
     $('source').classList.remove('intro');
     if (panel && panel !== name && focus) activeControl?.focus({ preventScroll: true });
     panel = name;
-    for (const [id, button] of [['source','audio-mode'], ['options','settings']]) {
+    for (const [id, button] of [['source','audio-mode'], ['options','settings'], ['scene-panel','scene-open']]) {
       $(id).hidden = id !== name;
       $(button).setAttribute('aria-expanded', String(name === id));
       if (name === id) activeControl = $(button);
     }
-    if (name && focus) $(name).querySelector('button').focus({ preventScroll: true });
+    if (name && focus) {
+      const control = name === 'scene-panel' ? chapterButtons[chapter] : $(name).querySelector('button');
+      control?.focus({ preventScroll: true });
+      if (name === 'scene-panel') control?.scrollIntoView({block:'nearest'});
+    }
     reveal();
   }
   function clock() {
@@ -143,6 +174,12 @@
     return clamp(mode === 'local' ? audio.currentTime : wall() - origin, 0, duration);
   }
   function progress(t) {
+    const i = chapterAt(t);
+    if (i !== chapter) {
+      chapterButtons[chapter]?.removeAttribute('aria-current');
+      chapterButtons[i].setAttribute('aria-current','true');
+      chapter = i;
+    }
     if (!scrubbing) seek.value = t;
     $('track').style.setProperty('--progress', t / duration * 100 + '%');
     const time = stamp(t);
@@ -152,14 +189,13 @@
     }
   }
   function change(next) {
-    const wasTitle = state === 'title';
     state = next;
-    resize();
-    if (wasTitle && state !== 'title') Cover.release();
+    cinema.reset();
     if (next === 'title') firstFrame = wall();
     controls(); reveal(); redraw();
   }
   function setTime(t) {
+    cinema.reset();
     position = clamp(t, 0, duration); origin = wall() - position;
     if (mode === 'local' && audio.readyState >= 1) audio.currentTime = Math.min(position, audio.duration || duration);
     if (state === 'title' || state === 'ended') change('paused');
@@ -199,22 +235,9 @@
     const attempt = ++launch;
     showPanel('');
     preparing(true);
-    if (!mounted) startProjection();
     if (mode === 'local' && pending) {
       await pending;
       if (attempt !== launch) return;
-    }
-    // The cover uses the opening shot's meshes and shader programs. Finish
-    // this first render before starting the track, including on a quick tap.
-    if (state === 'title' && use3D) {
-      if (cinema.current?.root.name !== 'observatory') {
-        raster();
-        cinema.draw(3.3,true,false,{t:0,dx:0,dy:0});
-      }
-      while (use3D && !cinema.ready()) {
-        await new Promise(requestAnimationFrame);
-        if (attempt !== launch) return;
-      }
     }
     preparing(false);
     if (mode === 'local') {
@@ -283,11 +306,12 @@
     message(L.analyzing,30000);
     pending = Theatre.analyzeFile(file).then(ok => {
       if (id !== objectURL) return;
-      scoreReady = ok; message('',0);
+      scoreReady = ok; cinema.score(); message('',0);
       updateSource(); redraw();
     }).catch(() => {
       if (id === objectURL) message(L.clockOnly);
     }).finally(() => { if (id === objectURL) pending = null; });
+    cinema.score();
     showPanel(''); controls(); play();
   }
   function mute() {
@@ -307,102 +331,33 @@
     body.classList.toggle('calm', calm.checked);
     gx = gy = x = y = 0;
     message(calm.checked ? L.calming : L.normal, 1500);
-    redraw();
-  }
-  // Lower raster cost when several frames miss their deadlines. Use
-  // hysteresis, so one expensive cut cannot start a resize loop. The score
-  // and poses are never resampled. Paused frames get the full resolution.
-  function raster() {
-    const playing = state === 'playing' && !scrubbing;
-    const base = Math.min(width * height * Math.min(devicePixelRatio || 1, 2)**2,
-      state === 'title' ? 2600000 : 1920000);
-    const pixels = playing ? Math.min(base, Math.max(370000, base * [1,.72,.49,.32,.22][quality])) : base;
-    dpi = Math.sqrt(pixels / (width * height));
-    const x = Math.max(1, Math.round(width * dpi)), y = Math.max(1, Math.round(height * dpi));
-    if (x !== film.width || y !== film.height) {
-      film.width = x; film.height = y;
-    }
-    g.setTransform(x / width, 0, 0, y / height, 0, 0);
-    if (use3D) {
-      if (state === 'title') {
-        const { x, y, r } = Cover.layout(width,height);
-        Object.assign(screen3D.style,{left:(x-r)+'px',top:(y-r)+'px',width:(2*r)+'px',height:(2*r)+'px'});
-        const resolution = Math.ceil(Math.min(2*r*dpi, cinema.software ? 570 : 1200));
-        cinema.resize(resolution,resolution);
-      } else {
-        screen3D.removeAttribute('style');
-        const sw = playing && cinema.software;
-        const k = sw ? Math.min(1,Math.sqrt(340000 / (x*y))) : 1;
-        cinema.resize(x*k,y*k);
-      }
-    }
+    cinema.reset(); redraw();
   }
   function resize() {
-    width = Math.max(1, screen.clientWidth); height = Math.max(1, screen.clientHeight);
-    lastSample = slowFrames = stableFrames = 0;
-    resizing = true;
-    redraw();
+    width = Math.max(1, screen.clientWidth);
+    height = Math.max(1, screen.clientHeight);
+    cinema.reset(); redraw();
   }
-  function sample(now) {
-    const dt = now - lastSample;
-    lastSample = now;
-    if (dt < 16 || dt > 360 || document.hidden) return;
-    if (dt > 49) {
-      stableFrames = 0;
-      if (++slowFrames >= 10 && quality < 4) {
-        quality++; slowFrames = 0; raster();
-      }
-    } else {
-      slowFrames = Math.max(0, slowFrames - 1);
-      if (++stableFrames >= 106 && quality > 0) {
-        quality--; stableFrames = 0; raster();
-      }
-    }
-  }
-  // The sound element is the timebase even when frames are skipped. No
-  // accumulated frame delta is used for camera position, poses or edits.
+  // Read the clock at submission time. Slow frames skip ahead to the sound
+  // without a backlog of stale choreography, even during the longest shot.
   function paint(now) {
     frame = 0;
-    const cover = state === 'title', playing = state === 'playing';
-    if (cover && body.classList.contains('preparing') && !dirty) return;
+    const cover = state === 'title', playing = state === 'playing' && !scrubbing;
     const t = clock();
     const naturalEnd = mode === 'local' && Math.abs(audio.duration - duration) < .7;
-    if (playing && !naturalEnd && t >= duration && !scrubbing) { finish(); return; }
-    const interval = cover ? (use3D && cinema.software ? 94 : 49) : 16;
-    if (dirty || (now - lastPaint >= interval - 1 && (!use3D || cinema.ready()))) {
-      if (resizing) { raster(); resizing = false; }
-      else if (playing && !dirty && !scrubbing) sample(now);
+    if (playing && !naturalEnd && t >= duration) { finish(); return; }
+    if (playing) progress(t);
+    const animate = cover && !calm.checked && cinema.available && !cinema.software && cinema.mode !== 'draft';
+    if (dirty || playing || (animate && now-lastPaint >= 40)) {
       lastPaint = now; dirty = false;
-      g.save();
+      let poster = null;
       if (cover) {
         gx += (x - gx) * .17; gy += (y - gy) * .17;
-        const age = calm.checked ? .1 : Math.max(0,now/1000-firstFrame);
-        if (use3D) {
-          cinema.draw(3.3,true,false,{t:age,dx:gx,dy:gy});
-          cinema.prepareNext();
-        }
-        Cover.draw(g,width,height,age,gx,gy,dpi,use3D);
-      } else {
-        // Read PTS again after resize. The frame, choreography and meters
-        // all share this one value, even when a software renderer drops frames.
-        const pts=clock();
-        if (use3D) {
-          const data = cinema.draw(pts,calm.checked,mode==='local');
-          if (data) {
-            screen3D.dataset.shot = data.shot;
-            screen3D.dataset.pts = pts;
-            screen3D.dataset.triangles = data.triangles;
-            if (playing && !scrubbing) cinema.prepareNext();
-          }
-        } else {
-          const pulse = mode === 'local' && scoreReady ? Theatre.readPulse(pts) : null;
-          Reel.draw(g,width,height,pts,calm.checked,pulse);
-        }
-        progress(pts);
+        poster = {t: animate ? Math.max(0,now/1000-firstFrame) : 0, dx:gx, dy:gy};
       }
-      g.restore();
+      cinema.render(width,height,clock,calm.checked,mode==='local',poster,playing);
     }
-    if ((playing && !scrubbing) || (cover && !calm.checked)) frame = requestAnimationFrame(paint);
+    if ((playing || animate) && !frame) frame = requestAnimationFrame(paint);
   }
   function redraw() {
     dirty = true;
@@ -412,8 +367,11 @@
     const r = seek.getBoundingClientRect();
     const fraction = clamp((e.clientX - r.left) / r.width);
     const out = $('seek-label');
-    out.hidden = false; out.textContent = stamp(fraction * duration);
-    out.style.left = fraction * 100 + '%';
+    out.hidden = false;
+    const t = fraction*duration;
+    out.textContent = chapterName(chapterAt(t)) + '  ·  ' + stamp(t);
+    const edge = out.offsetWidth/2;
+    out.style.left = clamp(fraction * r.width, edge + 5 - r.left, innerWidth - r.left - edge - 5) + 'px';
   }
   seek.addEventListener('pointermove', tip);
   seek.addEventListener('pointerleave', () => { $('seek-label').hidden = true; });
@@ -433,6 +391,7 @@
   $('enter').onclick = $('toggle').onclick = toggle;
   $('home').onclick = rewind;
   $('audio-mode').onclick = () => showPanel(panel === 'source' ? '' : 'source', true);
+  $('scene-open').onclick = () => showPanel(panel === 'scene-panel' ? '' : 'scene-panel', true);
   $('settings').onclick = () => showPanel(panel === 'options' ? '' : 'options', true);
   all('[data-lang]').forEach(el => el.onclick = () => translate(el.dataset.lang));
   all('[data-close]').forEach(el => el.onclick = () => showPanel('', true));
@@ -458,7 +417,9 @@
   audio.addEventListener('ended', () => { if (mode === 'local') finish(); });
   audio.addEventListener('seeked', () => {
     if (mode !== 'local' || state !== 'paused' || scrubbing) return;
-    position = clamp(audio.currentTime,0,duration);
+    const actual = clamp(audio.currentTime,0,duration);
+    if (Math.abs(position-actual)<.000001) return;
+    position = actual; cinema.reset();
     progress(position); redraw();
   });
   audio.addEventListener('pause', () => {
@@ -516,6 +477,13 @@
       case 'arrowleft': setTime(clock() - 5); break;
       case 'arrowright': setTime(clock() + 5); break;
       case 'home': rewind(); break;
+      case 'c': $('scene-open').click(); break;
+      case '[': case ']': {
+        const cuts = Theatre.cuts;
+        const i = Theatre.shotAt(clock()) + (e.key === '[' ? -1 : 1);
+        setTime(cuts[clamp(i,0,cuts.length-2)][0]);
+        break;
+      }
       case 'f': full(); break;
       case 'r': calm.checked = !calm.checked; changeMotion(); break;
       case 'm': mute(); break;
@@ -524,10 +492,8 @@
     e.preventDefault();
   });
   translate('ja');
+  progress(0);
   scoreInstalled();
+  cinema.start();
   resize();
-  requestAnimationFrame(() => {
-    $('grain').style.backgroundImage = 'url(' + Ink.substrate().toDataURL() + ')';
-    requestAnimationFrame(startProjection);
-  });
 })();

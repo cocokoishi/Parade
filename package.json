@@ -1,6 +1,6 @@
 {
   "name": "parade-kinetic-film",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "compile": "node tools/compile.mjs",
@@ -14,5 +14,6 @@
   "devDependencies": {
     "esbuild": "0.25.11",
     "playwright-core": "1.66.1"
-  }
+  },
+  "type": "module"
 }

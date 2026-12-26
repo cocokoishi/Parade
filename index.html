@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#151612">
-  <meta name="description" content="平沢進「パレード」のための非公式な3D映像作品。A real-time Three.js music film for Parade.">
+  <meta name="theme-color" content="#081115">
+  <meta name="description" content="平沢進「パレード」のための非公式な3D映像作品。海の底を行く灯守と、街を背負う鯨。An unofficial Three.js music film for Parade.">
   <title>パレード ｜ 平沢進</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e7351c'/%3E%3Cpath d='M1 16Q16 3 31 16Q16 29 1 16Z' fill='%23f1ecdc'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23151612'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect rx='6' width='40' height='40' fill='%23081115'/%3E%3Cpath fill='%23ffcb73' d='M19 20Q9 8 1 9L8 22L15 21Q9 24 11 32L19 26L20 31L21 26L29 32Q31 24 25 21L32 22L39 9Q31 8 21 20L20 10Z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="title-mode">
@@ -22,24 +22,22 @@
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
       <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 5v6h6M3.4 10a9 9 0 1 1 1 8"/></symbol>
-      <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 4v16"/><path d="M19 4 7 12l12 8z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-frames" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16"/></symbol>
     </defs>
   </svg>
   <main id="screen">
     <canvas id="projection" aria-hidden="true"></canvas>
-    <canvas id="film" role="img" aria-label="赤い太陽の中の眼と、鉄塔の街を行進する人々"></canvas>
-    <div id="grain" aria-hidden="true"></div>
+    <canvas id="film" role="img" aria-label="赤い外套の灯守と、水没した街の上を泳ぐ鯨"></canvas>
+    <div id="shade" aria-hidden="true"></div>
     <header class="mast chrome">
       <button type="button" id="home" aria-label="タイトルに戻る">
-        <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
-          <g fill="currentColor">
-            <path id="ray" d="M29 1h6l-2 16h-2zM29 63h6l-2-16h-2z"/>
-            <use href="#ray" transform="rotate(15 32 32)"/><use href="#ray" transform="rotate(-15 32 32)"/>
-            <use href="#ray" transform="rotate(30 32 32)"/><use href="#ray" transform="rotate(-30 32 32)"/>
-            <use href="#ray" transform="rotate(45 32 32)"/><use href="#ray" transform="rotate(-45 32 32)"/>
-            <path d="M0 32Q32 2 64 32Q32 62 0 32M7 32Q32 53 57 32Q32 11 7 32" fill-rule="evenodd"/>
+        <svg class="seal" viewBox="0 0 84 68" aria-hidden="true">
+          <g id="wing">
+            <path fill="currentColor" fill-rule="evenodd" d="M40 33C33 23 13 11 1 12Q7 21 9 29Q11 37 29 34Q17 38 22 47Q28 50 39 39ZM35 31Q18 20 6 15Q25 27 35 31M34 32Q18 31 10 25Q15 32 34 32M33 36Q22 39 25 45Q25 40 33 36"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.5" d="M42 28Q40 20 31 14M41 19Q39 12 34 8M22 46Q20 49 16 52"/>
           </g>
-          <circle cx="32" cy="32" r="9.7" fill="#e7351c"/><circle cx="32" cy="32" r="4.2" fill="currentColor"/>
+          <use href="#wing" transform="translate(84) scale(-1 1)"/>
+          <path d="m42 21 2 10-2 18-2-18zm0 34 2 3-2 3-2-3z" fill="currentColor"/>
         </svg>
         <span class="artist">
           <strong data-string="artist">平沢 進</strong>
@@ -54,17 +52,24 @@
     </header>
     <section class="title-card" aria-labelledby="film-name">
       <h1 id="film-name" aria-label="パレード">
-        <svg class="wordmark" viewBox="0 0 516 124" fill="currentColor" role="presentation">
-          <path d="M30 27 61 31C56 65 47 93 26 119L0 103C17 81 26 56 30 27Z"/>
-          <path d="M70 35 96 24C110 44 124 78 132 105L101 117C96 92 83 55 70 35Z"/>
-          <circle cx="113" cy="17" r="12.65" stroke="#e7351c" stroke-width="8.7" fill="none"/>
-          <path d="M151 12h32v72c22-9 45-28 61-50l15 30c-25 30-53 46-91 57l-17-13z"/>
-          <path d="M273 50h117v28H273z"/>
-          <path d="M418 6h32v35q35 10 66 26l-14 30q-28-16-52-24v48h-32z"/>
-          <path d="m464 17 13-5 12 22-14 6zm20-8 14-5 12 21-14 6z"/>
+        <svg viewBox="0 0 620 144" class="wordmark" aria-hidden="true">
+          <defs>
+            <linearGradient id="pearl" x2=".15" y2="1">
+              <stop stop-color="#fffdf6"/><stop offset=".62" stop-color="#fff5de"/><stop offset="1" stop-color="#eed7ad"/>
+            </linearGradient>
+          </defs>
+          <g fill="url(#pearl)">
+            <path d="M31 47 Q45 47 53 56 Q59 62 54 67 Q51 69 46 76 C35 92 19 105 1 114 L0 112 C14 100 27 84 36 65 Q41 55 30 49Z"/>
+            <path d="M82 45 C104 56 135 77 135 98 Q135 109 128 110 Q122 111 119 101 C112 80 100 62 80 47Z"/>
+            <path d="M131 23 A14 14 0 1 1 103 23 A14 14 0 1 1 131 23 M126.8 23 A9.8 9.8 0 1 0 107.2 23 A9.8 9.8 0 1 0 126.8 23" fill-rule="evenodd"/>
+            <path d="M174 24 Q184 19 198 27 Q204 30 202 35 Q199 40 198 52 L195 108 C231 95 267 69 292 43 L294 45 Q267 88 206 119 Q200 122 196 126 C190 132 177 113 179 109 Q183 103 184 85 L184 43 Q185 27 174 26Z"/>
+            <path d="M317 61 Q324 70 335 69 L417 65 C427 65 431 61 441 64 C457 68 457 77 445 77 C406 76 374 77 345 80 C333 81 331 86 324 80 Q317 73 315 62Z"/>
+            <path d="M497 9 Q509 7 521 15 C525 17 526 20 524 25 Q521 32 521 55 C541 58 563 65 575 73 Q587 82 581 91 Q577 97 566 88 Q546 68 521 59 L522 123 C522 141 510 143 507 130 Q504 122 506 114 Q510 72 508 27 Q508 14 497 11Z"/>
+            <path d="M552 25 C569 29 579 38 577 46 C576 50 571 51 568 46 Q562 35 551 27ZM569 12 Q596 16 596 29 C596 34 590 36 587 32 Q581 23 568 14Z"/>
+          </g>
         </svg>
       </h1>
-      <div class="roman" aria-hidden="true"><i></i><span data-string="title">PARADE</span></div>
+      <div class="roman" aria-hidden="true"><i></i><span data-string="title">PARADE</span><i></i></div>
       <div class="title-actions">
         <button type="button" id="enter">
           <span class="play-disc"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
@@ -100,11 +105,25 @@
       <p id="source-tip"></p>
       <a href="https://music.163.com/#/song?id=28872585" rel="noopener noreferrer" target="_blank" data-string="neteaseLink">网易云音乐で開く</a>
     </section>
+    <section id="scene-panel" class="panel chrome" aria-labelledby="scene-name" hidden>
+      <div class="panel-heading">
+        <h2 id="scene-name" data-string="chapters">チャプター</h2>
+        <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="scene-list"></div>
+    </section>
     <section id="options" class="panel chrome" aria-labelledby="options-name" hidden>
       <div class="panel-heading">
         <h2 data-string="settings" id="options-name">上映設定</h2>
         <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
       </div>
+      <div class="quality" role="group" aria-labelledby="quality-title">
+        <span id="quality-title" data-string="quality">画質</span>
+        <button type="button" data-quality="screen" aria-pressed="true" data-string="screen">標準</button>
+        <button type="button" data-quality="uhd" aria-pressed="false">4K</button>
+        <button type="button" data-quality="draft" aria-pressed="false" data-string="draft">下見</button>
+      </div>
+      <p id="quality-tip"></p>
       <label class="switch"><span data-string="calm">動きを抑える</span><input type="checkbox" id="calm"></label>
       <p data-string="motionTip"></p>
       <label class="switch narrow"><span data-string="mute">消音</span><input type="checkbox" id="quiet"></label>
@@ -123,6 +142,7 @@
       </div>
       <time id="length">05:44</time>
       <div class="divider"></div>
+      <button type="button" id="scene-open" class="icon-btn" aria-controls="scene-panel" aria-expanded="false"><svg class="icon"><use href="#i-frames"/></svg></button>
       <button type="button" id="audio-mode" aria-controls="source" aria-expanded="false">
         <svg class="icon"><use href="#i-music"/></svg><span data-string="source">音源</span>
       </button>
@@ -137,24 +157,9 @@
     <audio id="soundtrack" preload="metadata"></audio>
     <noscript>この映像には JavaScript が必要です。 Please enable JavaScript. 请启用 JavaScript。</noscript>
   </main>
-  <script src="src/ink.js"></script>
-  <script src="src/eye.js"></script>
-  <script src="src/city.js"></script>
-  <script src="src/march.js"></script>
-  <script src="src/cover.js"></script>
-  <script src="src/stage.js"></script>
-  <script src="src/signal.js"></script>
-  <script src="src/rail.js"></script>
-  <script src="src/avenue.js"></script>
-  <script src="src/tide.js"></script>
-  <script src="src/machinery.js"></script>
-  <script src="src/space.js"></script>
-  <script src="src/moth.js"></script>
-  <script src="src/carousel.js"></script>
-  <script src="src/finale.js"></script>
-  <script src="src/reel.js"></script>
   <script src="src/labels.js"></script>
   <script src="src/theatre.js"></script>
+  <script src="src/projection.js"></script>
   <script src="src/player.js"></script>
 </body>
 </html>

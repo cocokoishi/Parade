@@ -154,7 +154,11 @@ export function rooftop(f,root) {
     keeper.move(t,s.beat*.5,{stride:night?.925*sin(PI*s.u):0,wind:1.28,raise:.27+d*.113,look:-.164,nod:-.203});
     keeper.light.illuminate(s,0,1,.233);
     lamp(s,1,[.29,1.62,1.208],0xff9153,.263,.69);
-    animal.root.position.y=18.66+.72*sin(t*.507);
+    // Leave the left of the landscape proscenium for the lettering. In
+    // portrait, stack the two silhouettes above one another and lift the sky.
+    const tall=poster&&s.camera.aspect<1.03;
+    animal.root.position.x=poster?(tall?15.46:26.09):19.36;
+    animal.root.position.y=(tall?25.85:18.66)+.72*sin(t*.507);
     animal.root.rotation.z=.038+.018*sin(.8*t);
     animal.swim(t*.67,.64);
     const at=(x,y,z)=>animal.root.localToWorld(V(x,y,z)).toArray();
@@ -175,8 +179,7 @@ export function rooftop(f,root) {
       s.fx.warm=-.076;
     }
     if(poster){
-      const portrait=s.camera.aspect<1.03;
-      if(portrait) lens(s,39.5,[[1.39+dx*.25,.967+dy*.13,4.31,1.31,1.63,.1]],.0008);
+      if(tall) lens(s,39.5,[[1.39+dx*.25,.927+dy*.13,5.19,1.31,.995,.1]],.0008);
       else lens(s,39.5,[[-.22+dx*.38,1.01+dy*.16,7.71,-.025,2.073,0]],.0008);
     }else if(night)lens(s,48,[
       [1.45,5.18,3.66,1.45,.034,3.3,-.32],
