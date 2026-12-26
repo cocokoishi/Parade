@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright-core');
+const launch = require('../tools/chromium.cjs');
 const root = path.resolve(__dirname,'..');
 const file = path.join(root,'local/Parade.local.html');
 
@@ -13,13 +13,10 @@ async function run() {
     console.log('SKIP private playback. Build the local file to include this check.');
     return;
   }
-  const browser=await chromium.launch({
-    executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
-  });
+  const browser = await launch();
   try {
     const page=await browser.newPage({viewport:{width:640,height:360},reducedMotion:'no-preference'});
-    page.setDefaultTimeout(180000);
+    page.setDefaultTimeout(900000);
     const issues=[];
     page.on('pageerror',e=>issues.push(e.message));
     page.on('console',m=>{
@@ -28,7 +25,22 @@ async function run() {
     });
     await page.route(/^https?:/,async route=>{issues.push('Unexpected network request');await route.abort();});
     await page.goto(pathToFileURL(file).href);
-    await page.waitForSelector('body.webgl #screen[data-sync=recording] #projection[style]');
+    await page.waitForSelector('body.webgl #screen[data-sync=recording] #projection[data-renderer="webgl2"]');
+    const pixels=await page.evaluate(()=>{
+      const c=document.createElement('canvas');
+      c.width=128;c.height=72;
+      const g=c.getContext('2d');
+      g.drawImage(document.getElementById('projection'),0,0,128,72);
+      const data=g.getImageData(0,0,128,72).data;
+      let low=255,high=0;
+      for (let i=0;i<data.length;i+=4) {
+        const y=(data[i]+2*data[i+1]+data[i+2])/4;
+        low=Math.min(low,y);high=Math.max(high,y);
+      }
+      return high-low;
+    });
+    assert(pixels>48,'The projected title must reach the presentation canvas');
+    console.log('Worker presented a WebGL title with luma range',pixels);
     const count=await page.evaluate(()=>{
       const audio=document.getElementById('soundtrack');
       const canvas=document.getElementById('projection');
@@ -42,7 +54,7 @@ async function run() {
       }});
       new MutationObserver(()=>{
         if(!document.body.classList.contains('playing') || audio.seeking || audio.paused) return;
-        const pts=Number(canvas.dataset.pts),shot=Number(canvas.dataset.shot);
+        const pts=Number(canvas.dataset.sample),shot=Number(canvas.dataset.submittedShot);
         const cuts=Theatre.cuts;
         const end=cuts.at(-1)[0];
         stats.samples++;
@@ -53,12 +65,12 @@ async function run() {
           stats.shots.push(shot);
           if(shot%6===0) console.log('Screening shot '+shot+' at '+pts.toFixed(3)+' s');
         }
-      }).observe(canvas,{attributes:true,attributeFilter:['data-pts']});
+      }).observe(canvas,{attributes:true,attributeFilter:['data-sample']});
       if(!Theatre.readPulse(0).measured || Theatre.readPulse(0,false).measured)
         throw Error('Wrong motion source');
       return Theatre.cuts.length-1;
     });
-    assert.equal(count,38);
+    assert.equal(count,74);
     await page.locator('#enter').click();
     await page.waitForFunction(()=>window.stats.samples>=3);
     if (process.env.FULL) {
@@ -75,12 +87,15 @@ async function run() {
     for (const t of [20.72,20.75,39.93,63.7,147.95,231.18,313.54,1.55]) {
       await page.evaluate(t=>{
         const input=document.getElementById('seek');
-        input.value=t;input.dispatchEvent(new Event('input'));
+        for(const pos of [t+3.6, t+1.8, t]) {
+          input.value=pos;input.dispatchEvent(new Event('input'));
+        }
       },t);
       await page.waitForFunction(t=>{
         const audio=document.getElementById('soundtrack');
         const pts=Number(document.getElementById('projection').dataset.pts);
-        return !audio.seeking && Math.abs(pts-t)<.001;
+        return !audio.seeking && Math.abs(pts-t)<.001 &&
+          document.getElementById('projection').dataset.renderer==='webgl2';
       },t);
       const sample=await page.evaluate(()=>{
         const frame=document.getElementById('projection').dataset;
@@ -92,6 +107,7 @@ async function run() {
       assert(sample.paused && Math.abs(sample.audio-sample.pts)<.001);
       assert.equal(sample.shot,sample.expected);
       assert(sample.triangles>1000);
+      console.log('Seeked to shot',sample.shot,'at',sample.pts,'s');
     }
     assert.deepEqual(issues,[]);
     console.log('PASS private audio clock, exact edits, backtracking and eight paused seeks');

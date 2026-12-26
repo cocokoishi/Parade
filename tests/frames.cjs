@@ -1,78 +1,77 @@
-/* Run both motion modes, with portrait and landscape film gates. */
+/* Render every cut with the same geometry on a machine without WebGL. */
 'use strict';
-const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const root = path.resolve(__dirname, '..');
+const launch = require('../tools/chromium.cjs');
 
 async function exercise() {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-    args: ['--disable-dev-shm-usage', '--disable-gpu']
-  });
+  const browser = await launch(false);
   try {
     const page = await browser.newPage();
-    const scriptTags = fs.readFileSync(path.join(root,'index.html'),'utf8')
-      .matchAll(/<script src="(src\/[a-z]+\.js)"><\/script>/g);
-    for (const [,name] of scriptTags) {
-      if (!name.endsWith('player.js')) await page.addScriptTag({ path: path.join(root,name) });
+    const failures=[];
+    page.on('pageerror',e=>failures.push(e.message));
+    await page.route(/^https?:/,route=>route.abort());
+    await page.setContent('<canvas id="draft"></canvas>');
+    for (const name of ['labels','theatre']) {
+      await page.addScriptTag({path:path.resolve(__dirname,'../src/'+name+'.js')});
     }
     const labels = await page.evaluate(() => Object.values(LABELS).map(dict => Object.keys(dict).sort()));
+    assert.equal(labels.length,3);
     for (const keys of labels) assert.deepEqual(keys, labels[0], 'Missing translation');
-    const timelines = await page.evaluate(() => [Theatre.cuts,Reel.cues].map(cues=>cues.map(c=>c[0])));
-    assert.deepEqual(...timelines, '3D and print editions need identical cuts');
-    const sampled=await page.evaluate(()=>{
+    const {cuts,chapters,measured}=await page.evaluate(()=>{
       const step=new Uint8Array(16);
       step.fill(255,8);
       Theatre.useResponse(btoa(String.fromCharCode(...step)));
-      const result = [0,.00125,.0025,.005,.1].map(t=>Theatre.readPulse(t).kick);
+      const measured=[0,.00125,.0025,.005,.1].map(t=>Theatre.readPulse(t).kick);
       if (Theatre.readPulse(.005,false).measured) throw Error('Local data in cloud mode');
       Theatre.useResponse(null);
-      return result;
+      const el=document.getElementById('draft');
+      const p=window.cinema=Theatre.fallback(el);
+      if (!p.camera.isPerspectiveCamera || !p.world.isScene || !p.cpu) throw Error('No software 3D scene');
+      return {cuts:Theatre.cuts,chapters:Theatre.chapters,measured};
     });
-    assert.deepEqual(sampled,[0,.25,.5,1,1],'Interpolate each pair of 5 ms measurements');
-    const result = await page.evaluate(() => {
-      const frame = document.createElement('canvas');
-      const g = frame.getContext('2d', { willReadFrequently: true });
-      let depth = 0, checked = 0;
-      const save = g.save.bind(g), restore = g.restore.bind(g);
-      // The logical sizes of cached prints are independent of their bitmap
-      // sizes. In particular a compact skyline must still centre on the iris.
-      const drawImage = g.drawImage.bind(g);
-      g.drawImage = (img,...args) => {
-        if (args.length === 2) throw Error('Drawing a plate without a destination size');
-        if (args[0] === -728 && (args[2] !== 1456 || args[3] !== 1456)) throw Error('Off-centre skyline');
-        drawImage(img,...args);
-      };
-      g.save = () => { depth++; save(); };
-      g.restore = () => { if (depth <= 0) throw Error('Restore without save'); depth--; restore(); };
-      for (const [w,h,still] of [[480,270,false],[240,462,true]]) {
-        frame.width=w; frame.height=h;
-        const seen=[];
-        for (let i=0; i < Reel.cues.length-1; i++) {
-          const [t, draw] = Reel.cues[i], next = Reel.cues[i+1][0];
-          const stamp = t + .46 * (next-t);
-          if (typeof draw !== 'function' || !(next > t)) throw Error('Bad cut at '+t);
-          g.clearRect(0,0,w,h);
-          Reel.draw(g,w,h,stamp,still);
-          if (depth !== 0 || !g.getTransform().isIdentity || g.globalAlpha !== 1) throw Error('Leaking state at '+t);
-          const data = g.getImageData(0,0,w,h).data;
-          let low = 255, high = 0;
-          for (let px=0;px<data.length;px+=52) {
-            if (data[px+3] !== 255) throw Error('Unpainted background at '+t);
-            low=Math.min(low,data[px]); high=Math.max(high,data[px]);
+    assert.deepEqual(measured,[0,.25,.5,1,1],'Interpolate each pair of 5 ms measurements');
+    assert.equal(cuts.length,75);
+    assert.equal(cuts.at(-1)[0],344.067);
+    assert.equal(new Set(cuts.slice(0,-1).map(c=>c[2])).size,74);
+    assert.equal(chapters.length,8);
+    for (const [t,...names] of chapters) {
+      assert(cuts.some(c=>c[0]===t) && names.length===3 && names.every(Boolean));
+    }
+    let checked=0;
+    for (const portrait of [false,true]) {
+      for (let i=0;i<cuts.length-1;i++) {
+        const [start,name,code]=cuts[i], next=cuts[i+1][0];
+        const pts=start+.464*(next-start);
+        assert(next>start);
+        const frame=await page.evaluate(({i,portrait,pts})=>{
+          const p=window.cinema;
+          const t=Theatre.cuts[i][0];
+          if (Theatre.shotAt(t)!==i || (i && Theatre.shotAt(t-.00001)!==i-1)) {
+            throw Error('Incorrect boundary at '+t);
           }
-          if (high-low < 32) throw Error('Empty frame at '+stamp);
-          seen.push(draw.name); checked++;
-        }
+          const [w,h]=portrait?[128,240]:[272,153];
+          p.resize(w,h);
+          const data=p.draw(pts,portrait);
+          const px=p.cpu.g.getImageData(0,0,w,h).data;
+          let low=255,high=0;
+          for (let k=0;k<px.length;k+=16) {
+            if (px[k+3]!==255) throw Error('Unpainted pixel at '+pts);
+            const l=(px[k]+2*px[k+1]+px[k+2])/4;
+            low=Math.min(low,l);high=Math.max(high,l);
+          }
+          return {i:data.shot,set:data.name,code:data.code,contrast:high-low,
+            triangles:data.triangles,finite:p.camera.matrixWorld.elements.every(Number.isFinite)};
+        },{i,portrait,pts});
+        assert.equal(frame.i,i);assert.equal(frame.set,name);assert.equal(frame.code,code);
+        assert(frame.triangles>0 && frame.finite,code+' lost geometry');
+        assert(frame.contrast>15,code+' lost contrast, '+JSON.stringify(frame));
+        checked++;
+        if (!(checked%16)) console.log('Read back',checked,'software frames');
       }
-      return [checked, Reel.cues.at(-1)[0]];
-    });
-    assert.equal(result[1],344.067);
-    console.log('PASS', result[0], 'frames across both motion modes. End', result[1]);
-  } finally {
-    await browser.close();
-  }
+    }
+    assert.deepEqual(failures,[]);
+    console.log('PASS',checked,'software 3D frames, motion modes, languages, cuts and response interpolation');
+  } finally { await browser.close(); }
 }
-exercise().catch(e=>{console.error(e); process.exitCode=1;});
+exercise().catch(e=>{console.error(e);process.exitCode=1;});

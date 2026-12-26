@@ -1,17 +1,14 @@
 /* Render real geometry, including the depth buffer and the post-process chain.
    Tests run without a display, a physical GPU, network access or a recording. */
 'use strict';
-const { chromium } = require('playwright-core');
+const launch = require('../tools/chromium.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname,'..');
 
 async function run() {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
-  });
+  const browser = await launch();
   try {
     const page = await browser.newPage();
     const errors = [];
@@ -33,7 +30,7 @@ async function run() {
       return Theatre.cuts;
     });
     const count=list.length-1;
-    assert.equal(count,38);
+    assert.equal(count,74);
     assert.equal(list[count][0],344.067);
     const seen=new Set(), cameras=new Set();
     let minTriangles=Infinity,maxTriangles=0;
@@ -68,7 +65,7 @@ async function run() {
       assert.equal(result.measured,measured,label);
       assert.equal(result.error,0,label);
       assert(result.projection.every(Number.isFinite),label);
-      assert(result.cache<=4,label);
+      assert(result.cache<=3,label);
       assert(result.programs>3 && result.calls>3 && result.triangles>1000,label);
       assert(result.contrast>24,label+' lost contrast '+result.contrast);
       assert.deepEqual(errors,[]);
@@ -84,12 +81,12 @@ async function run() {
       if(i===8) reference=frame;
       if(!((i+1)%8)) console.log('Read back',i+1,'WebGL frames');
     }
-    for(const i of [0,6,8,11,18,21,26,34,37]) await render(i,true);
+    for(const i of [0,3,8,11,18,26,34,37,41,44,48,56,62,66,69,73]) await render(i,true);
     const repeat=await render(8,false);
     assert.deepEqual(repeat.projection,reference.projection,'Seek changed the camera');
     assert.equal(repeat.triangles,reference.triangles,'Seek changed visible geometry');
-    assert.equal(seen.size,17);
-    assert(cameras.size>30);
+    assert.equal(seen.size,40);
+    assert(cameras.size>=74);
     console.log('PASS',count,'cuts,',seen.size,'3D sets,',minTriangles,'to',maxTriangles,
       'triangles. Portrait, reduced motion and seek replay verified.');
   } finally { await browser.close(); }

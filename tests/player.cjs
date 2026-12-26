@@ -4,21 +4,18 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright-core');
+const launch = require('../tools/chromium.cjs');
 const root = path.resolve(__dirname, '..');
 const url = name => pathToFileURL(path.join(root, name)).href;
 const recording = path.join(root, 'local/parade.mp3');
 
 async function test() {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-    args: ['--disable-dev-shm-usage', '--disable-webgl']
-  });
+  const browser = await launch(false);
   try {
     const page = await browser.newPage({
       viewport: { width: 1056, height: 646 }, reducedMotion: 'reduce'
     });
-    page.setDefaultTimeout(120000);
+    page.setDefaultTimeout(360000);
     const errors = [], opened = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/^https?:/, async route => {
@@ -39,7 +36,7 @@ async function test() {
     }, seconds);
     const ready = async file => {
       await page.goto(url(file));
-      await page.waitForSelector('#grain[style]', { state: 'attached' });
+      await page.waitForSelector('#projection[data-renderer=raster]', { state: 'attached' });
       assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
       assert(await $('calm').isChecked());
       assert.equal(await has('enter','tabindex'), '0');
@@ -54,9 +51,30 @@ async function test() {
       assert.equal(await page.locator('[data-lang=' + code + ']').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#enter > [data-string]').innerText(), {ja:'再生',en:'Play',zh:'播放'}[code]);
     }
+    await click('scene-open');
+    assert(await $('scene-panel').isVisible());
+    const chapterButtons=page.locator('[data-chapter]');
+    assert.equal(await chapterButtons.count(),8);
+    assert.match(await chapterButtons.nth(3).textContent(),/百鬼の列/);
+    await chapterButtons.nth(3).click();
+    assert.equal(+await $('seek').inputValue(),138.33);
+    await page.keyboard.press(']');
+    assert.equal(+await $('seek').inputValue(),141.93);
+    await page.keyboard.press('[');
+    assert.equal(+await $('seek').inputValue(),138.33);
+    await page.keyboard.press('c');
+    assert.equal(await chapterButtons.nth(3).getAttribute('aria-current'),'true');
+    await page.keyboard.press('Escape');
+    await click('home');
+    await click('settings');
+    assert(await page.locator('[data-quality=uhd]').isDisabled());
+    assert.equal(await page.locator('[data-quality=draft]').getAttribute('aria-pressed'),'true');
+    assert.match(await $('engine-info').textContent(),/Three.js r180/);
+    await page.keyboard.press('Escape');
     await click('enter');
     await page.waitForFunction(() => document.getElementById('widget').childElementCount === 1);
     await page.waitForFunction(() => document.getElementById('seek').valueAsNumber > .04);
+    await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow);
     assert.equal(opened.length, 1);
     const endpoint = opened[0];
     assert.equal(endpoint.origin,'https://music.163.com');
@@ -94,7 +112,7 @@ async function test() {
     for (const [width, height] of [[390,844],[320,568],[844,390],[1024,768],[1536,864]]) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(() => document.getElementById('film').width > 0);
-      for (const id of ['enter','sync-file','home','full','languages','audio-mode','seek']) {
+      for (const id of ['enter','sync-file','home','full','languages','audio-mode','scene-open','seek']) {
         const b = await $(id).boundingBox();
         assert(b && b.x >= -1 && b.y >= -1 && b.x+b.width <= width+1 && b.y+b.height <= height+1,
           id+' outside viewport '+[width,height].join('x'));
