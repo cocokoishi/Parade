@@ -67,7 +67,7 @@ export function arcade(f,root){
     }
   }
   frame.seal();
-  const skiff=boat(f,root,{hero:true});
+  const skiff=boat(f,root,{hero:true,reach:.525});
   const single=group(root,1.028,1.64,-20.36);
   f.mesh(single,lanternShape(f,true),0xff6724,'lit',0,0,0,.341);
   for(const d of [-1,1])f.drum(single,0,d*.421,0,.187,.075,0x2c2124,'glaze');
@@ -88,7 +88,7 @@ export function arcade(f,root){
     const {t,u,shot}=s,z=-3.37*t+3;
     mood(s,'night',{density:.045,ev:.78,sun:[-.8,1,-.24],veil:.87,shadow:[0,1,z,5.51],bloom:.32,rays:.09});
     tide(s);
-    skiff.root.position.set(0,.024,z);skiff.root.rotation.y=PI;skiff.move(t,s.beat);
+    skiff.move(s,(g,u)=>{g.position.set(0,.024,3-3.37*u);g.rotation.y=PI;});
     skiff.hero.light.illuminate(s,0,1,.186);
     single.rotation.z=.137*sin(t*2.71);
     lamp(s,1,[1.07,1.66,-19.9],0xff7218,1.86,.36);
@@ -102,7 +102,132 @@ export function arcade(f,root){
   };
 }
 
-export function boat(f,parent,{hero=false,sail=false,cloth=0xbe3527}={}){
+// Match tides.js at the *vertices*, then interpolate across the same triangle
+// as the rasterizer. The water grid becomes coarser towards the horizon.
+function waterline(surface,seconds,still){
+  if(!surface)return ()=>5; // underside of the submerged roof in soundings
+  const pos=surface.geometry.attributes.position,n=Math.sqrt(pos.count);
+  const wave=surface.material.uniforms.sea.value,a=seconds*(still?.12:1)*wave.w;
+  const heights=new Map();
+  function height(i){
+    if(heights.has(i))return heights.get(i);
+    const x=pos.getX(i)+surface.position.x,z=pos.getZ(i)+surface.position.z;
+    const y=surface.position.y+wave.x*(sin(x*.77+z*.43+a*1.21)*.56+cos(z*.33-x*.48+a*.93)*.53
+      +sin(x*1.319+z*1.563-a*1.36)*.2+sin(z*3.75-x*.48+a*2.1)*.11);
+    heights.set(i,y);return y;
+  }
+  function cell(x){
+    let lo=0,hi=n-1;
+    while(hi-lo>1){
+      const mid=(lo+hi)>>1;
+      if(x<pos.getX(mid))hi=mid;else lo=mid;
+    }
+    return lo;
+  }
+  return (x,z)=>{
+    x-=surface.position.x;z-=surface.position.z;
+    const i=cell(x),j=cell(-z),a=j*n+i;
+    const u=(x-pos.getX(i))/(pos.getX(i+1)-pos.getX(i));
+    const v=(z-pos.getZ(a))/(pos.getZ(a+n)-pos.getZ(a));
+    if(u+v<=1)return (1-u-v)*height(a)+u*height(a+1)+v*height(a+n);
+    return (u+v-1)*height(a+n+1)+(1-u)*height(a+n)+(1-v)*height(a+1);
+  };
+}
+
+// Power stroke between bass and answer. The blade feathers on its return.
+function rowing({low,mid},still){
+  const pull=low.time>mid.time,beat=pull?low:mid,next=pull?mid:low;
+  const span=beat.age+next.due;
+  if(!Number.isFinite(span)||span>1.12){
+    const dip=smooth(.39,0,low.due);
+    return {sweep:dip*.35,lift:.17*(1-dip),feather:0,beat:null};
+  }
+  const p=beat.age/span,k=(pull?.62:0)*p+(pull?.38:1)*smooth(0,1,p);
+  const reach=still?.237:.385,arc=sin(PI*p);
+  return {sweep:reach*(pull?1:-1)*(1-2*k),
+    lift:(pull?-.295:.214)*(.63+.52*beat.strength)*arc*(still?.71:1),
+    feather:pull?0:arc*arc*1.13,beat,pull};
+}
+
+function oarSplash(f,parent,d){
+  const r=rng(35843+d),o=group(parent);
+  o.name='oar-splash-'+d;
+  const wake=f.mesh(o,skin(52,2,(u,v)=>[u,v,0]),0xffffff,new T.MeshBasicMaterial({
+    color:0xc7f4eb,transparent:true,depthWrite:false,side:T.DoubleSide
+  }));
+  const drops=seq(61,()=>[r(-1.56,1.56),r(.68,2.7),r(-1.88,.71),r(.003,.018)]);
+  const spray=new T.InstancedMesh(f.dot,f.material('glaze',0x96d2d2),drops.length);
+  spray.layers.set(1);spray.frustumCulled=false;o.add(spray);
+  const obj=new T.Object3D();
+  return (event,point,water,still)=>{
+    o.visible=!!point;
+    if(!point)return;
+    o.position.copy(point);
+    const {age:t,strength,index}=event.beat;
+    const force=(.46+.54*strength)*(event.pull?1:.74)*(still?.46:1);
+    const fade=1-smooth(.13,.54,t);
+    wake.material.opacity=.82*force*fade;
+    reshape(wake.geometry,52,2,(u,v)=>{
+      const a=u*TAU,rad=.046+t*(1+force*.57)+.028*v+.014*sin(9*a+index);
+      const x=cos(a)*rad,z=sin(a)*rad*.82;
+      return [x,water(point.x+x,point.z+z)-point.y+.008,z];
+    },false);
+    drops.forEach(([vx,vy,vz,size],i)=>{
+      obj.position.set(t*force*(vx+.37*d),t*(vy*force-4.905*t),t*force*(vz+.27*sin(index+i)));
+      const a=size*fade*force;
+      obj.scale.set(a,a*(1+abs(vy*force-9.81*t)*.87),a);
+      obj.updateMatrix();spray.setMatrixAt(i,obj.matrix);
+    });
+    spray.instanceMatrix.needsUpdate=true;
+  };
+}
+
+function rowlock(f,g,parent,d,hero,reach){
+  const o=group(g,.688*d,.49,.02);
+  o.scale.x=reach;
+  f.drum(g,.688*d,.393,.02,.054,.201,mat.brass);
+  f.orb(g,.688*d,.49,.02,.084,0x765139,'metal');
+  f.rod(o,[-.491*d,0,0],[1.36*d,0,0],.036,0x956b44,'wood');
+  f.rod(o,[-.51*d,0,0],[-.34*d,0,0],.043,mat.brass,'metal');
+  const blade=f.block(o,1.499*d,0,0,.673,.196,.043,0x722f18,'wood');
+  blade.name='oar-blade-'+d;
+  f.block(o,1.716*d,0,0,.055,.182,.047,mat.brass,'metal');
+  // The keeper holds the lantern. A pair of brass rams rows the boat.
+  const anchor=V(.294*d,.459,.682),link=V();
+  f.orb(g,...anchor.toArray(),.061,mat.brass);
+  f.orb(o,-.422*d,0,0,.055,mat.brass);
+  const piston=f.mesh(g,f.cylinder(14),mat.silver,'polish');
+  const sleeve=f.mesh(g,f.cylinder(17),0x79512e,'metal');
+  const spray=hero?oarSplash(f,parent,d):null;
+  const m=new T.Matrix4(),point=V(),lip=V();
+  function set(sweep,feather,lift,water){
+    // Solve for the first corner to touch. Hull roll and pitch are already
+    // in world space, including on the return stroke and at the far oar.
+    let lo=-.58,hi=1.19,pitch=.218;
+    for(let j=0;j<20;j++){
+      o.rotation.set(feather*d,-sweep*d,-pitch*d,'YZX');
+      o.updateMatrix();m.multiplyMatrices(g.matrixWorld,o.matrix);
+      let gap=Infinity,arm=0;
+      for(let k=0;k<8;k++){
+        const radius=1.499+(k&1?.3365:-.3365);
+        point.set(radius*d,k&2?.098:-.098,k&4?.0215:-.0215).applyMatrix4(m);
+        const distance=point.y-water(point.x,point.z);
+        if(distance<gap){gap=distance;lip.copy(point);arm=radius;}
+      }
+      if(abs(gap-lift)<.000001)break;
+      if(gap>lift)lo=pitch;else hi=pitch;
+      const step=pitch+(gap-lift)/(g.scale.x*reach*arm*cos(pitch));
+      pitch=step>lo&&step<hi?step:(lo+hi)*.5;
+    }
+    link.set(-.422*d,0,0).applyMatrix4(o.matrix);
+    axis(piston,anchor,link,.022);
+    axis(sleeve,anchor,link.sub(anchor).setLength(.361).add(anchor),.041);
+    return lip;
+  }
+  return {set,spray};
+}
+
+export function boat(f,parent,{hero=false,sail=false,cloth=0xbe3527,reach=1}={}){
   const g=group(parent);
   const hull=f.geo('ark',()=>skin(36,24,(u,v)=>{
     const k=sqrt(max(0,sin(u*PI))),a=(v-.5)*PI;
@@ -120,13 +245,9 @@ export function boat(f,parent,{hero=false,sail=false,cloth=0xbe3527}={}){
     f.cord(g,pts,.048,0x724732,'wood',6,27);
     b.box(d*.653,.234,0,.048,.19,2,0x1e1512,'wood');
   }
-  const oars=[];
-  for(const d of [-1,1]){
-    const o=group(g,.489*d,.442,.02);
-    f.rod(o,[-.451*d,0,0],[1.326*d,0,.018],.036,0x956b44,'wood');
-    f.block(o,1.499*d,0,.019,.673,.172,.043,0x522514,'wood',true);
-    oars.push({o,d});
-  }
+  const oars=[-1,1].map(d=>rowlock(f,g,parent,d,hero,reach));
+  b.box(0,.367,.79,.846,.212,.279,0x3f3631,'iron');
+  for(let i=-3;i<=3;i++)b.box(i*.087,.487,.8,.028,.027,.211,mat.brass,'metal');
   b.rod([0,.304,2.046],[0,1.691,2.046],.026,mat.brass);
   b.rod([0,1.689,2.046],[0,1.702,2.366],.033,0x66432a);
   paperLight(f,g,b,0,1.453,2.357,.141,'lit',0xff7c2a);
@@ -152,14 +273,33 @@ export function boat(f,parent,{hero=false,sail=false,cloth=0xbe3527}={}){
     f.mesh(g,clothShape,cloth,'cloth');
     cable(f,g,[0,4.3,-.64],[0,.54,2.48],.18,.014);
   }
-  function move(t,beat){
-    g.rotation.z=.064*sin(t*1.533+.63);
-    g.rotation.x=.04*sin(t*1.69);
-    if(actor)actor.move(t,0,{raise:.367,wind:.624});
-    for(const {o,d} of oars){
-      o.rotation.y=d*.568*sin(beat*PI);
-      o.rotation.z=d*(-.199-.191*cos(beat*PI));
+  function place(route,t,water){
+    if(route){
+      route(g,t);
+      const {x,z}=g.position,a=g.rotation.y,c=cos(a),h=sin(a);
+      g.position.y+=water(x,z);
+      const pitch=(water(x-2*h,z-2*c)-water(x+2*h,z+2*c))*.25;
+      const roll=(water(x+c,z-h)-water(x-c,z+h))*.34;
+      g.rotation.set(pitch,a,roll,'YXZ');
     }
+    g.updateWorldMatrix(true,false);
+  }
+  function move(s,route=null,water=waterline(s.water,s.seconds,s.still)){
+    const action=rowing(s.rhythm,s.still);
+    if(actor){
+      // Reconstruct the original impact pose on every seek. Spray must stay
+      // in the water after the moving hull has passed the strike point.
+      const event=route&&action.beat?.age<.54?action.beat:null;
+      const then=event&&waterline(s.water,event.time,s.still);
+      if(event)place(route,s.t-event.age,then);
+      for(const oar of oars){
+        const spot=event&&oar.set((action.pull?1:-1)*(s.still?.237:.385),0,0,then);
+        oar.spray(action,spot,water,s.still);
+      }
+      actor.move(s.t,0,{raise:.367,wind:.624,lean:.12*action.sweep});
+    }
+    place(route,s.t,water);
+    for(const oar of oars)oar.set(action.sweep,action.feather,action.lift,water);
   }
   return {root:g,move,hero:actor};
 }
@@ -169,7 +309,12 @@ export function flotilla(f,root){
   const fleet=seq(31,i=>{
     const d=i%2?1:-1,lead=i===0;
     const ship=boat(f,root,{hero:lead,sail:!lead&&i%4!==0,cloth:r.pick([0x841516,0xe29f3f,0x134a4f,0xe1c9ab])});
-    return {...ship,x:lead?0:d*(3.91+floor(i/8)*5.63),z:lead?0:18-i%8*7+r(-2.4,2.4),phase:r(0,6)};
+    const x=lead?0:d*(6+floor(i/8)*6.14),z=lead?0:18-i%8*7+r(-2.4,2.4);
+    if(lead)ship.root.name='lead-boat';
+    return {...ship,route(g,t){
+      const shift=.061*x*sin(t*.274);
+      g.position.set(x+shift,0,z-3.16+t*1.672);g.rotation.y=-.027*shift;
+    }};
   });
   const harbour=f.batch(root);
   for(let i=0;i<48;i++){
@@ -183,17 +328,12 @@ export function flotilla(f,root){
   return s=>{
     const z=-3.16+s.t*1.672;
     mood(s,'jade',{density:.019,ev:.94,shadow:[0,1,z,9.56],sun:[-.52,.22,-1],bloom:.21});
-    water(s);
-    for(const [i,p] of fleet.entries()){
-      const shift=i?.181*p.x*sin(s.t*.274):0;
-      p.root.position.set(p.x+shift,.074*sin(s.t*1.32+p.phase),p.z+z);
-      p.root.rotation.y=-.027*shift;
-      p.move(s.t+p.phase*.092,s.beat+.13*p.phase);
-    }
+    const level=waterline(water(s),s.seconds,s.still);
+    for(const p of fleet)p.move(s,p.route,level);
     fleet[0].hero.light.illuminate(s,0,1,.22);
     lamp(s,1,[0,1.37,z+2.38],0xff7733,.91,.14);
-    if(s.shot==='oars')lens(s,39,[[2.824,.211,z+1.981,1.102,.221,z+.042,.06],
-      [2.443,.526,z-.645,.34,.48,z+.31,-.04],[3.282,1.26,z-2.14,.091,1.13,z+.25,0]],.008);
+    if(s.shot==='oars')lens(s,48,[[3.92,.52,z+2.8,1.73,.21,z+.27,.06],
+      [3.8,.91,z-.17,1.66,.26,z+.12,-.04],[3.82,1.36,z-2.14,1.27,.36,z+.25,0]],.005);
     else lens(s,49,[[6,6,z+8.7,-3,1.78,z-1.25,.074],[5,16,z+6.1,.1,0,z-.9,-.54],
       [1.217,34,z-6.71,0,0,z-3,-1.41]],.0004);
   };
@@ -246,6 +386,18 @@ export function spire(f,root){
       point(-.396,8.83,6.28,-.49,-.78,.91),point(-1.42,12.46,4.21,-1,-4,1.81)],.0031);
   };
 }
+// Follow the alternating strokes from the beginning of the shot. Polling the
+// actual next onset also gives a deterministic state after a direct seek.
+function signals(s,count){
+  let cursor=s.start-.045;
+  return seq(count,()=>{
+    if(!Number.isFinite(cursor))return {time:Infinity,strength:0};
+    const {low,mid}=s.eventsAt(cursor);
+    const cue=low.nextTime<mid.nextTime?low:mid;
+    cursor=cue.nextTime;
+    return {time:cursor,strength:cue.nextStrength};
+  });
+}
 export function beacons(f,root){
   const b=f.batch(root),r=rng(6796);
   const lamps=[];
@@ -255,13 +407,16 @@ export function beacons(f,root){
     b.put(f.cylinder(12),mat.iron,'paint',x,h-5.86,z,.077,11.73,.077);
     b.box(x,h-.45,z,.34,.72,.19,0x4c4342,'paint');
     const lever=group(stand,0,0,.11);
-    f.block(lever,.794,0,0,2.1,.36,.082,0xc92e0b,'paint');
+    f.block(lever,.794,0,0,2.1,.36,.082,0xc92e0b,'paint').name='semaphore-'+i;
+    f.block(stand,.386,.239,.11,.141,.118,.16,mat.brass,'metal').name='signal-stop-'+i;
+    f.rod(stand,[0,-.07,-.05],[.386,.239,.036],.052,mat.iron);
     f.block(lever,1.43,.016,.048,.31,.319,.013,0xf4e9bb,'paint');
     f.drum(lever,0,0,.086,.17,.19,mat.iron,'metal',18).rotation.x=PI/2;
     f.drum(stand,0,-.58,.165,.269,.17,0x1b2226,'metal').rotation.x=PI/2;
     const light=spotlight(f,stand,0,-.58,.251,.188,0xff7129);
     const bulb=stand.children.at(-2);
-    lamps.push({stand,lever,light,bulb});
+    bulb.name='signal-'+i;
+    lamps.push({lever,light,bulb,bank:[1,2,3,5,7,10,14,21].findIndex(n=>i<n)});
     if(i<20)cable(f,root,[x,h-.82,z],[x+3.42,sin((i+1)*.57)*2-.82,-3-.87*(i+1)-4.3*sin((i+1)*.46)],.417,.019);
   }
   b.seal();
@@ -271,22 +426,26 @@ export function beacons(f,root){
   weather(f,root,'dust',{range:17});
   return s=>{
     mood(s,'dusk',{ev:.767,density:.024,sun:[-.624,.033,-1],veil:.61,rays:.077,bloom:.46});
-    lamps.forEach(({lever,light,bulb},i)=>{
-      const k=smooth(-.19,.032,s.t-i*.197);
-      lever.rotation.z=-1.23+k*(1.23+.13*s.kick);
-      light.visible=bulb.visible=k>.5;
-      light.material.uniforms.intensity.value=.23+.12*s.hit;
+    const beats=signals(s,8);
+    lamps.forEach(({lever,light,bulb,bank})=>{
+      const {time,strength}=beats[bank],age=s.seconds-time;
+      const close=pow(max(0,1+min(0,age)/.227),2.3);
+      lever.rotation.z=-1.23*(1-close);
+      light.visible=bulb.visible=age>=0;
+      const glow=strength*(s.still?.28:1)*Math.exp(-max(age,0)*8.7);
+      light.material.uniforms.intensity.value=.18+.22*glow;
     });
-    lens(s,31,[[-5.42,-.126,1.39,-4.46,-.15,-3.13,0],[2.32,1.081,-.08,4.61,1.37,-8,.018],
-      [8.7,2.891,-.697,18,.36,-11.34,.153],[16.3,5,-6.51,33,-.41,-13,.286]],.011);
+    lens(s,31,[[-5.42,-.126,1.39,-4.46,-.15,-3.13,0,31],[2.32,1.081,-.08,4.61,1.37,-8,.018,31],
+      [8.7,2.891,-.697,20.1,.36,-10.63,.084,36],[16.3,5,-6.51,33,-.41,-13,.286,34]],.011);
   };
 }
 export function gates(f,root){
   const water=sea(f,root,{color:0x1f3c4b,wave:.286,speed:1.32});
-  const lock=f.batch(root),doors=[],r=rng(541);
+  const lock=f.batch(root),doors=[],bolts=[],r=rng(541);
   for(const d of [-1,1]){
     const tower=group(root,12*d,-1,0);
     const wall=group(tower);
+    wall.name='gate-leaf-'+d;
     const b=f.batch(wall);
     b.box(-5.94*d,12,-.03,11.86,34,1.16,0x855238,'rust');
     for(let i=0;i<10;i++){
@@ -297,6 +456,22 @@ export function gates(f,root){
     }
     for(let j=0;j<4;j++)b.box((-11.69+j*3.739)*d,12,.688,.318,34,.363,0x323637,'paint');
     b.box(-11.86*d,12,.894,.098,28,.12,0xffa13b,'lit');
+    for(let i=0;i<4;i++){
+      const y=13.26-i*3.11;
+      // Two brackets guide each horizontal bar across the central seam.
+      for(const j of [-1,1]){
+        b.box(-10.94*d,y+j*.403,1.225,1.016,.19,1.12,mat.iron,'metal');
+        b.dot(-10.94*d,y+j*.403,1.83,.117,mat.brass,'metal');
+      }
+      b.box(-10.94*d,y,1.831,1.016,.654,.127,mat.rust,'paint');
+      if((i%2?1:-1)!==d)continue;
+      const bar=group(wall,-12*d,y,1.421);
+      f.block(bar,.584*d,0,0,3.77,.544,.564,mat.brass,'metal').name='sluice-bolt-'+i;
+      f.block(bar,2.17*d,0,0,.33,.541,.59,0x561411,'paint');
+      b.box(-7.884*d,y,1.285,.264,1.19,1.11,mat.iron,'iron');
+      const diode=halo(f,wall,-7.968*d,y,1.914,3.24,0xffb534,0,.083);
+      bolts.push({bar,d,diode,i});
+    }
     b.seal();doors.push({wall,d});
     lock.box(d*20.5,9,0,17.04,45,8.71,0x515054,'stone');
     lock.box(d*18.74,30,0,14,7.21,6.53,0x393535,'metal');
@@ -312,14 +487,25 @@ export function gates(f,root){
   weather(f,root,'rain',{wind:-7.76,range:21,opacity:.19});
   return s=>{
     const z=19.2-2.57*s.t;
-    const open=smooth(.02,5.6,s.t);
+    const beats=signals(s,10);
+    bolts.forEach(({bar,d,diode,i})=>{
+      const cue=beats[i+1],age=s.seconds-cue.time;
+      const release=pow(max(0,1+min(0,age)/.301),2.2);
+      bar.position.x=(-12+1.515*release)*d;
+      diode.material.uniforms.intensity.value=age<0?0:.44*cue.strength*Math.exp(-age*9.7)*(s.still?.28:1);
+    });
+    // The last bolt must be fully home before either leaf can swing.
+    let open=0;
+    if(Number.isFinite(beats[9].time)){
+      open=.68*smooth(beats[4].time,beats[9].time,s.seconds);
+      for(let i=5;i<=9;i++)open+=.064*smooth(beats[i-1].time,beats[i].time,s.seconds);
+    }
     mood(s,'storm',{sun:[.09,.41,-1],density:.02,ev:.88,shadow:[.1,2,z,14],rays:.31,cloud:.86,bloom:.211});
     doors.forEach(({d,wall})=>{wall.rotation.y=-1.256*open*d;});
     foam.material.uniforms.opacity.value=.08+.43*open;
-    ship.root.position.set(0,.12,z);ship.root.rotation.y=PI;
-    ship.move(s.t,s.beat);
-    ship.hero.light.illuminate(s,0,1,.283);
     water(s);
+    ship.move(s,(g,t)=>{g.position.set(0,.036,19.2-2.57*t);g.rotation.y=PI;});
+    ship.hero.light.illuminate(s,0,1,.283);
     if(s.shot==='part')lens(s,59,[[.71,.621,z+5,0,4.86,-1,.036],[-2.061,2.51,z+5.3,0,6.42,-1,0],
       [-3.31,2.074,z+2.36,0,3.74,-2,-.096]],.0016);
     else lens(s,61,[[.16,1.97,z-.74,0,1.28,-3,0],[-.71,1.424,-1.014,0,.079,-4.11,.29],

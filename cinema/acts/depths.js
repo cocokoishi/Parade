@@ -1,10 +1,10 @@
-import {T,C,U,V,PI,TAU,sin,cos,sqrt,abs,pow,floor,max,min,mix,seq,group,pose,axis,rng,skin,reshape,curve,profile,lens,smooth,mat} from '../craft.js';
+import {T,C,U,V,PI,TAU,sin,cos,sqrt,abs,pow,exp,floor,max,min,mix,seq,group,pose,axis,rng,skin,reshape,curve,profile,lens,smooth,mat} from '../craft.js';
 import {surface,finishMaterial,functions,vertex} from '../surface.js';
 import {halo,weather,mist} from '../weather.js';
 import {mood,lamp} from '../atmosphere.js';
 import {chain,birds} from '../props.js';
 import {traveller} from '../traveller.js';
-import {pagoda,cable,sign} from '../architecture.js';
+import {pagoda,sign} from '../architecture.js';
 import {boat} from './market.js';
 
 function submerged(f,root,top=14,seed=9283) {
@@ -104,7 +104,7 @@ export function soundings(f,root){
     mood(s,'abyss',{density:.048,ev:.86,shadow:false,sun:[-.36,.77,.12],rays:.46,veil:.64});
     ocean(s.t);
     boat1.root.position.set(0,4.693,-3.46+s.t*1.62);
-    boat1.move(s.t,s.beat);
+    boat1.move(s);
     froth.position.z=s.t*1.77-3;
     school(s.t,0,.1,-2,7,2.56,4.31,.56,-1.14);
     lens(s,69,[[.11,2.283,1.793,0,4.4,-2.1,.57],
@@ -113,7 +113,8 @@ export function soundings(f,root){
   };
 }
 function bell(f,parent,x,y,z,scale) {
-  const g=group(parent,x,y,z,0,scale);
+  const mount=group(parent,x,y,z,0,scale);
+  const pivot=group(mount,0,2.46,0),g=group(pivot,0,-2.46,0);
   const mantle=f.geo('bronze-shell',()=>profile([[.98,-.21],[1.062,-.18],[1.087,-.05],[.981,.015],[.968,1.182],
     [.921,1.783],[.846,1.978],[.71,2.121],[.384,2.216],[.127,2.269],[.001,2.281]],68));
   const bowl=f.mesh(g,mantle,0x497062,'metal');
@@ -127,10 +128,34 @@ function bell(f,parent,x,y,z,scale) {
   for(let y of [0,.076,.277,1.218,1.83,1.902])b.ring(0,y,0,.984-.079*smooth(1.2,1.81,y),.027,mat.brass,'metal',48,PI/2);
   b.seal();
   f.rim(g,0,2.43,0,.26,.227,mat.brass,'metal',29);
-  const wire=chain(f,g,27,.307,mat.brass);
+  const wire=chain(f,mount,27,.307,mat.brass);
   wire.stretch([0,2.46,0],[0,12,0]);
-  f.orb(g,0,.74,.97,.199,mat.brass,'metal',1,.39);
-  return g;
+  const boss=f.orb(g,0,.74,.97,.199,mat.brass,'metal',1,.39);
+  return {pivot,boss};
+}
+// A short pressure wave throws a collar of air off the striking face. Water
+// arrests the radial motion quickly, leaving the bubbles to rise.
+function bellWake(f,root,point){
+  const r=rng(5887),dummy=new T.Object3D();
+  const air=seq(184,()=>[r(0,TAU),r(.3,1.6),r(.32,1.18),r(.006,.033),r(.04,.54)]);
+  const bubbles=new T.InstancedMesh(f.bead,f.material('glass',0x9adfdd),air.length);
+  bubbles.name='bell-wake';bubbles.position.copy(point);
+  bubbles.layers.set(1);bubbles.frustumCulled=false;root.add(bubbles);
+  return ({age,index,strength},gain)=>{
+    bubbles.visible=age<1.03&&strength>0;
+    if(!bubbles.visible)return;
+    const kick=(.45+.55*strength)*gain;
+    const wave=1-exp(-4.8*age);
+    air.forEach(([a,speed,rise,size,z],i)=>{
+      const direction=a+index*2.4;
+      const radius=.326+wave*speed*kick;
+      const scale=size*kick*(1-smooth(.36+size*7,1.03,age));
+      dummy.position.set(cos(direction)*radius,sin(direction)*radius+rise*age*age,z*wave+.048);
+      dummy.scale.set(scale,scale*(.76+.33*wave),scale);
+      dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);
+    });
+    bubbles.instanceMatrix.needsUpdate=true;
+  };
 }
 export function belfry(f,root){
   const water=submerged(f,root,17),r=rng(219852);
@@ -139,26 +164,43 @@ export function belfry(f,root){
   temple.rotation.z=-.198;
   const bells=[bell(f,root,0,-1.67,0,2.43)];
   for(let i=0;i<13;i++)bells.push(bell(f,root,r.sign()*r(4,16),r(-11,8),r(-35,-7),r(.54,1.76)));
-  const hammer=group(root);
-  f.drum(hammer,0,0,2.13,.356,4.35,0x532f20,'wood').rotation.x=PI/2;
-  for(let z of [0,.16,1.,2.96,3.92,4.21]){
-    f.rim(hammer,0,0,z,.357,.1,mat.brass,'metal');
-    if(z===1||z===2.96)cable(f,hammer,[0,.27,z],[0,15,z],.37,.042);
-  }
+  const boss=bells[0].boss;
+  boss.name='bell-boss';
+  const point=boss.localToWorld(V(0,0,1)),wake=bellWake(f,root,point);
+  const hammer=group(root),length=12;
+  const face=f.drum(hammer,0,0,.043,.357,.086,0xa1633d,'wood',64);
+  face.name='bell-striker';face.rotation.x=PI/2;
+  f.drum(hammer,0,0,2.206,.356,4.24,0x532f20,'wood').rotation.x=PI/2;
+  for(let z of [.096,.24,1,2.96,3.92,4.21])f.rim(hammer,0,0,z,.357,.1,mat.brass,'metal');
+  const straps=[1,2.96].map(z=>({
+    z,anchor:V(0,point.y+.341+length,point.z+z),
+    rope:f.mesh(root,f.cylinder(12),mat.hemp,'rope')
+  }));
   const fish=shoal(f,root,213);
   return s=>{
     mood(s,'abyss',{density:.044,ev:1.09,shadow:[0,0,0,8.84],sun:[-.419,.88,-.264],rays:.27});
-    const drop=smooth(4.52,5.02,s.t);
-    bells.forEach((b,i)=>{b.rotation.x=.13*sin(s.t*.61+i)+(i===0?drop*.059*cos(8*s.t):0);b.rotation.z=.082*sin(s.t*.38+i);});
-    hammer.position.set(0,.193,2.547+.81*(1-cos((s.t-4.87)*TAU/1.2)));
-    hammer.rotation.x=.13*sin(s.t*TAU/1.2);
-    const glow=.56+1.66*s.kick;
-    lamp(s,0,[0,.48,3.21],0xffb756,glow*1.68,.31);
-    lamp(s,1,[-4,3,-.413],0x35ffe8,36,.71);
+    const {low,mid,high}=s.rhythm,gain=s.still?.43:1;
+    // The two ropes form a parallelogram, so the log stays level. Sample the
+    // return and next downswing analytically so seeking never misses a strike.
+    const approach=1-pow(max(0,1-low.due/.35),2);
+    const recoil=1-pow(max(0,1-max(0,low.age-.017)/.43),3);
+    const gap=gain*(1.12+.61*low.nextStrength*smooth(.61,.35,low.due))*approach*recoil;
+    const rise=length-sqrt(length*length-gap*gap);
+    hammer.position.set(0,point.y+rise,point.z+gap);
+    for(const {z,anchor,rope} of straps)axis(rope,anchor,V(0,hammer.position.y+.341,hammer.position.z+z),.042);
+    bells.forEach(({pivot},i)=>{
+      const note=i===0?low:i%2?mid:high;
+      const ring=note.age<1.18?note.strength*exp(-3.8*note.age)*sin(note.age*(9+i*.93)):0;
+      pivot.rotation.x=gain*ring*(i===0?.104*approach:.081);
+      pivot.rotation.z=i?gain*ring*.051*(i%2?1:-1):0;
+    });
+    wake(low,gain);
+    lamp(s,0,[0,point.y+.48,point.z+.48],0xffb756,.96+gain*low.hit*4.8,.31);
+    lamp(s,1,[-4,3,-.413],0x35ffe8,36+gain*high.hit*6,.71);
     water(s.t);fish(s.t,.51,-3,2,4.68,1.13,5,.401,.42);
-    if(s.shot==='abyss')lens(s,48,[[-4,5.93,13.81,1.39,.14,-.39,-.22],[6,1.12,10,0,.44,-.67,.105],
-      [8,-4.31,4.32,-3,-.04,-2,.29]],.002);
-    else lens(s,39,[[2.31,.49,3.33,-.214,.28,2.66,-.12],[1.37,-.062,4.02,.28,.046,2.6,.081]],.012);
+    if(s.shot==='abyss')lens(s,48,[[9.01,5.93,12.13,1.39,.14,-.39,-.22],[10.5,1.12,7.13,0,.44,.52,.105],
+      [8,-4.31,3.4,-1.3,-.04,.36,.29]],.002);
+    else lens(s,42,[[2.93,.68,3.33,-.12,.21,2.89,-.12],[2.26,-.19,3.92,.08,.14,2.91,.081]],.008);
   };
 }
 function ray(f,parent,x,y,z,size) {
