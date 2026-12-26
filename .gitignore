@@ -1,0 +1,22 @@
+# Source recordings and derivatives stay on the viewer's device.
+/local/
+/private/
+/dist/
+*.[mM]4[aAbB]
+*.[mM][pP]3
+*.[mM][pP]4
+*.[aA][aA][cC]
+*.[oO][gG][gGaA]
+*.[oO][pP][uU][sS]
+*.[fF][lL][aA][cC]
+*.[wW][aA][vV]*
+*.[aA][iI][fF]*
+*.[wW][eE][bB][mM]
+*.mov
+*.zip
+*.local.html
+*.embedded.html
+.env*
+node_modules/
+__pycache__/
+.DS_Store
