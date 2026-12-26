@@ -6,7 +6,8 @@
     "compile": "node tools/compile.mjs",
     "build": "npm run compile && python3 tools/pack.py && python3 tools/pack.py --standalone",
     "private": "npm run compile && python3 tools/pack.py --with-audio",
-    "test": "node tests/analysis.mjs && node tests/performance.mjs && node tests/instruments.mjs && node tests/mechanisms.mjs && node tests/oars.mjs && node tests/projection.cjs && node tests/costume.mjs && node tests/webgl.cjs && node tests/frames.cjs && node tests/player.cjs && node tests/timing.cjs"
+    "test": "npm run test:motion && node tests/webgl.cjs && node tests/frames.cjs && node tests/player.cjs && node tests/timing.cjs",
+    "test:motion": "node tests/analysis.mjs && node tests/performance.mjs && node tests/instruments.mjs && node tests/mechanisms.mjs && node tests/oars.mjs && node tests/procession.mjs && node tests/projection.cjs && node tests/costume.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

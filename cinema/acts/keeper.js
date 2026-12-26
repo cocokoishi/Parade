@@ -39,8 +39,11 @@ export function wick(f,root){
   return s=>{
     mood(s,'rain',{sun:[-.77,.47,-.61],density:.079,veil:.16,shadow:[0,.22,0,.67],ambient:.25,ev:1.19,rays:0,bloom:.236});
     s.camera.near=.006;
-    const t=s.t,ignite=smooth(1.43,1.68,t);
-    const lit=.04+ignite*(.52+.26*s.audio.voice);
+    const onset=s.eventsAt(0).accent.nextTime;
+    const spark=onset<3?onset:1.5324;
+    const t=s.t,ignite=smooth(spark-.013,spark+.078,t);
+    const pluck=s.rhythm.accent.hit*(s.still?.18:1);
+    const lit=.04+ignite*(.46+.29*s.audio.voice+.31*pluck);
     const lift=smooth(5.69,8.23,t);
     prop.root.position.set(.06*lift,.003+lift*.706,-.04*lift);
     prop.root.rotation.z=lift*.093*sin(t*3.32);
@@ -56,7 +59,7 @@ export function wick(f,root){
     axis(sleeve,wrist.clone().lerp(end,.096),wrist.clone().lerp(end,.187),.089);
     coat.rotation.z=-.19*(1-lift);
     guard.visible=arm.visible=sleeve.visible=t>=5.13;
-    prop.burn(t,lit);prop.illuminate(s,0,1,.026*lit);
+    prop.burn(t,lit);prop.illuminate(s,0,1,(.026+.016*pluck)*lit);
     lamp(s,1,[.48,.49,-.34],0x9addff,.14,.012);
     lamp(s,2,[-.85,.21,.23],0xff7e26,.053,.052);
     s.fx.fade=.006+.994*smooth(.14,1.68,t);
@@ -152,7 +155,8 @@ export function rooftop(f,root) {
     keeper.root.position.set(1.236+.29*(1-d),.009,.14+3.26*(1-d));
     keeper.root.rotation.y=PI-.24-.27*smooth(3,6,t);
     keeper.move(t,s.beat*.5,{stride:night?.925*sin(PI*s.u):0,wind:1.28,raise:.27+d*.113,look:-.164,nod:-.203});
-    keeper.light.illuminate(s,0,1,.233);
+    const glint=poster?0:s.rhythm.accent.hit*(s.still?.12:1);
+    keeper.light.illuminate(s,0,1,.233+.19*glint);
     lamp(s,1,[.29,1.62,1.208],0xff9153,.263,.69);
     // Leave the left of the landscape proscenium for the lettering. In
     // portrait, stack the two silhouettes above one another and lift the sky.
@@ -208,9 +212,10 @@ export function hawser(f,root){
   return s=>{
     mood(s,'rain',{sun:[.72,.05,-.375],ev:.98,shadow:[0,0,0,5]});
     const pull=smooth(.29,.91,s.u);
-    iron.stretch([-5,1.74,-.4],[7,3.45,-1.34],2.61-1.894*pull,s.t*3,.18);
+    const snap=s.rhythm.accent.hit*(s.still?.13:1);
+    iron.stretch([-5,1.74,-.4],[7,3.45,-1.34],2.61-1.894*pull-.18*snap,s.t*3,.18);
     lamp(s,0,[-1,.3,1.04],0xff661d,4.78,.18);
-    lamp(s,1,[1.7,3.9,-2.1],0x8adaff,17,.35);
+    lamp(s,1,[1.7,3.9,-2.1],0x8adaff,17+11*snap,.35);
     lens(s,34,[[.19,.093,2.88,-.635,.291,-.62,.21],
       [1.41,.56,1.76,-.591,1.82,-.78,-.25]],.008);
   };

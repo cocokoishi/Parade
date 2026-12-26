@@ -5,6 +5,7 @@ import {Darkroom,screenMaterial} from './lens.js';
 import {cuts,shotAt} from './score.js';
 import {readPulse,readRhythm,copyResponse} from './clock.js';
 import {sets} from './acts/index.js';
+import {conduct} from './conduct.js';
 export {readPulse,readRhythm,analyzeFile,cancelAnalysis,useResponse,response,performanceData} from './clock.js';
 export {cuts,chapters,shotAt} from './score.js';
 export const revision=T.REVISION;
@@ -194,6 +195,7 @@ class Projector {
       eventsAt:time=>readRhythm(time,local),
       stage:sat((seconds-start)/span),width:this.width,height:this.height};
     p.frame(s);
+    conduct(s,name);
     if(this.cpu){
       this.details={shot:i,name,code:shot,measured:audio.measured,seconds,channels:audio,fx,rhythm,impact:s.impact,
         revision:T.REVISION,...this.cpu.render(this.world,s)};

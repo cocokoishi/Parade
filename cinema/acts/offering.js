@@ -163,7 +163,9 @@ export function cocoon(f,root){
   return s=>{
     const {t,shot}=s;
     s.camera.near=.003;
-    const click=smooth(1.466,2.63,t),rise=smooth(2.41,4.276,t);
+    const lock=s.eventsAt(s.start+2.19).low;
+    const unlock=lock.due<.45?lock.nextTime-s.start:2.4;
+    const click=smooth(unlock-1.18,unlock,t),rise=smooth(unlock,unlock+1.86,t);
     mood(s,'night',{shadow:[0,1.,0,.59],ev:.882,veil:.231,density:.236,sky:.47,sunlight:.72,rays:0,bloom:.27});
     prop.burn(t,.64*(1-rise));
     upper.rotation.z=1.623*click;
@@ -178,7 +180,9 @@ export function cocoon(f,root){
       .023+.021*cos(t*2)+.119*rise);
     m.root.scale.setScalar(.043+.038*rise);
     m.root.rotation.set(-1.38+.14*cos(t),.221*sin(a),.42*sin(t*2.1));
-    m.fly(t*.62,.194+.79*rise);
+    // One complete wing stroke between the answer and the next bass.
+    const phase=(s.beat-424)*TAU-PI/2;
+    m.fly(phase/14,.194+.79*rise);
     prop.light.position.copy(m.root.position);
     prop.light.material.uniforms.intensity.value=.053+.037*s.hit;
     lamp(s,0,prop.light,0xff912c,.011+.02*rise,.043);

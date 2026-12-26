@@ -44,14 +44,14 @@ function wildflower(f,parent,x,y,z,scale=1,tint=0xc51407){
     b.dot(w*sin(a),h,w*cos(a),.005,0x181018,'leather',1.47);
   }
   b.seal();
-  return {g,head,move(t,amount=1){
+  return {g,head,move(t,amount=1,bend=0){
     const rise=smooth(0,.719,amount);
     stem.scale.y=max(.001,rise);
     head.position.y=1.149*rise;
     head.scale.setScalar(.024+.976*smooth(.33,.816,amount));
     g.rotation.z=.086*sin(t*2.144+x)+.06*cos(t*1.467);
     g.rotation.x=-.019+.041*cos(t*2.131+x);
-    head.rotation.x=.867+.186*cos(2.717*t);
+    head.rotation.x=.867+.186*cos(2.717*t)+.268*bend;
     petals.forEach((p,i)=>{p.rotation.x=-.877+i*.019+smooth(.592,1,amount)*(.821-i*.039)+.036*sin(2*t+i);});
     leaves.forEach((leaf,i)=>{leaf.scale.setScalar(max(.001,smooth(.076+i*.11,.611+i*.06,amount)));
       leaf.position.y=(.25+i*.214)*rise;leaf.rotation.z=.884*(1-rise)+.184*sin(t*2.19+i*5);
@@ -139,7 +139,12 @@ export function prairie(f,root){
     hero.root.position.set(x,meadow.level(x,z),z);
     hero.root.rotation.y=PI+.219*cos(z*.37);
     hero.move(t,s.beat*.5,{stride:.79,wind:.74,nod:.053});
-    petals.forEach((o,i)=>o.move(t+i));wind.blow(t);
+    petals.forEach((o,i)=>{
+      const e=s.eventsAt(s.seconds-.021*i).low;
+      const wave=e.age<1.15?e.strength*sin(e.age*10.6)*exp(-e.age*4.5):0;
+      o.move(t+i,1,wave*(s.still?.21:1));
+    });
+    wind.blow(t);
     flock(t,1,10,-36,15,3.16,12,.77,.317);
     mood(s,'sun',{sun:[.765,.441,-.941],shadow:[x,.51,z,5],density:.021,ev:.86,ambient:.51,lapse:.009,rays:.084,veil:.553,sunlight:4.87,bloom:.11});
     if(shot==='poppies')lens(s,39,[[1.213,.941,1.481,.893,.973,.478,.057],[.914,.826,1.842,.887,.929,.452,-.061],[1.56,1.064,2.741,.61,1.051,-1.617,-.011]],.018,.995+s.u*.694+smooth(.29,.81,s.u)*3.2);
@@ -174,7 +179,9 @@ export function seed(f,root){
     const {t,u,shot}=s;
     mood(s,'grass',{sun:[.43,.318,-1],density:.054,shadow:[0,.163,0,.52],ev:.777,veil:.517,bloom:.191,ambient:.56,sunlight:5.83});
     s.camera.near=.007;
-    sprout.move(t,smooth(1.214,10.316,t));
+    const q=s.rhythm.mid;
+    const bend=q.age<1.15?q.strength*sin(q.age*11)*exp(-q.age*3.16):0;
+    sprout.move(t,smooth(1.214,10.316,t),bend*(s.still?.21:1));
     if(shot==='relic')lens(s,32,[[.326,.253,.719,-.116,.267,-.08,-.094],
       [.189,.189,.614,-.146,.166,-.033,.062],[.054,.071,.528,-.032,.139,.0,.033]],.013);
     else lens(s,28,[[.211,.184,.533,.051,.156,.068,-.021],[.146,.282,.511,.047,.313,.089,.02],

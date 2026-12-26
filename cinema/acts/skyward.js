@@ -89,7 +89,10 @@ export function breach(f,root){
     f.u.lowerSky.value.setHex(0xffb381);
     f.u.cloudBase.value.setHex(0x163344);
     pose(whale1.root,t*1.11-2.51,y,-1.7,2.813,2.813,2.813,-.095,.213,bank);
-    whale1.swim(t*1.34,1.12,.257);
+    // The flukes reach the bottom of their stroke at the downbeat, then
+    // trace an eight-beat arc. Water strikes the surface much more often.
+    const cycle=((s.beat-472)*TAU/8+.962*6.21-PI/2)/1.136;
+    whale1.swim(cycle,1.12,.18+.21*s.audio.voice);
     falls.forEach((p,i)=>{
       const u=i/15;
       const x=mix(-9.77,8.773,u);
@@ -100,8 +103,10 @@ export function breach(f,root){
       p.scale.x=(.49+1.58*abs(sin(18*u)))*(.918+.213*cos(t*2.63+i));
       p.scale.z=p.scale.x*(i%2?1:-1);
     });
-    spray(t,surfaceX,7.1,4.39+1.23*s.hit);
-    froth.position.x=surfaceX;froth.scale.y=.82+.23*s.kick;
+    const thrust=s.rhythm.low;
+    const lift=thrust.age<.57?thrust.strength*sin(9.1*thrust.age)*exp(-thrust.age*5.7)*(s.still?.14:1):0;
+    spray(t,surfaceX,7.1,4.39+1.23*s.hit+2.91*lift);
+    froth.position.x=surfaceX;froth.scale.y=.82+.23*s.kick+.49*lift;
     birds1(t,3,11+t*1.94,3,39,7,14,.95,.156);
     water(s);
     if(!tail)lens(s,53,[[14,.94,24,17,3,-.17,-.123],[19.151,1.41,32,8.71,9.607,.018,.068],
@@ -211,7 +216,9 @@ export function uplift(f,root) {
     mood(s,'sun',{sun:[.32,.479,-1],density:.0068,shadow:[-9,12,-11,27],ev:.87,rays:.117,veil:.571,cloud:.64,bloom:.191});
     const y=2.36*t-8.91;
     islands.forEach(({set,x,y:base,z},i)=>{
-      set.position.set(x+.679*sin(t*.49+i),base+y+.88*cos(t*.72+i),z);
+      const impulse=s.eventsAt(s.seconds-.029*i).low;
+      const heave=impulse.age<.58?sin(impulse.age*9.3)*exp(-impulse.age*5)*impulse.strength:0;
+      set.position.set(x+.679*sin(t*.49+i),base+y+.88*cos(t*.72+i)+.74*heave,z);
       set.rotation.set(.027*cos(t*.812+i),i*.428+.103*sin(t*.23+i),.041*cos(t*.46+i));
     });
     cables.forEach(o=>o.position.y=y);
@@ -232,11 +239,12 @@ export function firmament(f,root) {
     mood(s,'dawn',{sun:[-.29,.182,-1],density:.0057,ev:.749,veil:.204,lapse:.004,shadow:[0,18,0,28],disc:.671,rays:.17,cloud:.71,bloom:.246});
     const x=t*4.618-6.49,y=15+3.27*sin(.678*t);
     pose(lead.root,x,y,-4.93,1.928,1.928,1.928,-.056,-.188,.031+.127*cos(.678*t));
-    lead.swim(t*.97,1,0);
+    const cycle=((s.beat-504)*TAU/8+.962*6.21-PI/2)/1.136;
+    lead.swim(cycle,1,.18*s.audio.voice);
     pod.forEach(({root:g,swim},i)=>{
       const k=1.24+.42*sin(i*16);
       pose(g,x-21-14.5*i,14.87+6.1*sin(t*.56+i*2.731),-24.33-13.16*(i%3),k,k,k,.16,.12,.224*sin(t*.43+i));
-      swim(t*.84+i,1.23);
+      swim(cycle-.69*(i+1),1.23);
     });
     birds1(t,x+12,19,4,37,6.64,27,.763,.341);
     if(s.shot==='crest')lens(s,48,[[x-11.356,y+10.71,-5.233,x+9.47,y+4.83,-5.16,.07],

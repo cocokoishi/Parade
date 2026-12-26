@@ -1,8 +1,11 @@
 // Exercise the actual concert geometry without a renderer, sound file or DOM.
 import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
 import {Studio,T,V} from '../cinema/craft.js';
 import {shared} from '../cinema/atmosphere.js';
 import {drum} from '../cinema/acts/percussion.js';
+import {readStrikes} from '../cinema/rhythm.js';
+import {cuts,shotAt} from '../cinema/score.js';
 
 const f=new Studio(shared(false));
 const scene=new T.Scene();
@@ -131,3 +134,42 @@ for(const [shot,u,kind,lead=0] of [['tutti',.2,'low'],['mallet',.05,'low',.125],
   assert.ok(front&&(front.object===obj||obj.getObjectById(front.object.id)),shot+' clear sightline');
 }
 console.log('Percussion geometry, contact, windup, rebound, seek and camera checks passed.');
+
+// The standalone build carries no recording. When the private measurements
+// are available, test every actual strike against the visible mesh as well.
+const local=new URL('../local/response.js',import.meta.url);
+if(existsSync(local)){
+  const line=readFileSync(local,'utf8').split('\n').find(l=>l.startsWith('window.PARADE_HITS='));
+  assert(line,'Regenerate the private measurements with node tools/prepare-sync.mjs');
+  const events=JSON.parse(line.slice(line.indexOf('=')+1,-1));
+  const totals={};
+  let maximum=0;
+  for(const kind of bands){
+    totals[kind]=0;
+    for(const {time} of events[kind]){
+      const i=shotAt(time),[start,name,shot]=cuts[i];
+      if(name!=='drum')continue;
+      for(const dt of [0,.007]){
+        const t=time+dt,u=(t-start)/(cuts[i+1][0]-start);
+        const s={f,camera,fx:{},seconds:t,shot,u,still:false,rhythm:readStrikes(t,events),height:1080,width:1920};
+        play(s);scene.updateMatrixWorld(true);
+        assert(s.impact[kind].contact);
+        const gap=Math.abs(actualGap(kind));
+        maximum=Math.max(maximum,gap);
+        assert(gap<1e-6,'Unseated '+kind+' at '+t);
+        if(dt)continue;
+        const object=mesh(kind==='high'?'high-top':kind+'-mallet');
+        const point=object.getWorldPosition(V());
+        const ndc=point.clone().project(camera);
+        assert(Math.abs(ndc.x)<1&&Math.abs(ndc.y)<1&&Math.abs(ndc.z)<1,'Offscreen '+kind+' at '+time);
+        ray.set(camera.position,point.clone().sub(camera.position).normalize());
+        ray.far=point.distanceTo(camera.position);
+        const front=ray.intersectObject(scene,true).find(h=>h.object.isMesh&&!h.object.material.transparent);
+        assert(front&&(front.object===object||object.getObjectById(front.object.id)),'Occluded '+kind+' at '+t);
+      }
+      totals[kind]++;
+    }
+  }
+  assert(Object.values(totals).every(n=>n>0));
+  console.log('PASS measured onsets and line of sight',totals,'largest contact gap',maximum,'metres');
+}

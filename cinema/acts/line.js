@@ -105,11 +105,11 @@ export function tram(f,root){
   weather(f,root,'rain',{range:19,wind:5.6,opacity:.34});
   return s=>{
     const {u,t,shot,kick}=s,z=-17.8+8.72*(shot==='headlights'?3.6*u:t+1.2);
-    car.position.set(.023*sin(t*7.9),.008+.014*kick,z);
-    car.rotation.z=.017*sin(t*4.11);
+    car.position.set(.023*sin(t*7.9),.008+.028*kick,z);
+    car.rotation.z=.017*sin(t*4.11)+.014*s.rhythm.mid.hit*(s.still?.14:1);
     tide(s);
     mood(s,'night',{sun:[-.61,.47,-.67],density:.036,shadow:[0,1,z-7,12.63],ev:1.08,veil:.58,bloom:.38,rays:.21});
-    for(let i=0;i<2;i++)lamp(s,i,[i?1:-1,1.22,z+.67],0xffda85,7,.21);
+    for(let i=0;i<2;i++)lamp(s,i,[i?1:-1,1.22,z+.67],0xffda85,7+5.21*kick,.21);
     lamp(s,2,[1.71,4.19,z-3],0x7fc8ff,12,.63);
     s.fx.light=[0,1.34,z+.42];s.fx.contrast=1.086;
     if(shot==='headlights')lens(s,42,[[.57,.14,1.45,.032,1.321,-16.31,-.03],
@@ -166,8 +166,10 @@ export function carriage(f,root){
     town.position.z=7.3*t;
     const roll=.065*sin(t*2.37);
     loops.forEach((p,i)=>{
-      p.rotation.x=(.22+.31*s.sample(-i*.011).kick)*sin(t*4.31+i*.28);
-      p.rotation.z=roll*2.1;
+      const {low,mid}=s.eventsAt(s.seconds-i*.017);
+      const swing=e=>e.age<1.2?e.strength*sin(9.47*e.age)*Math.exp(-2.86*e.age)*(s.still?.21:1):0;
+      p.rotation.x=.13*sin(t*4.31+i*.28)+.58*swing(low);
+      p.rotation.z=roll*2.1-.34*swing(mid);
     });
     for(const actor of [passenger,glass]){
       const reflected=actor===glass;

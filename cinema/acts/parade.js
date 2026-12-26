@@ -1,4 +1,4 @@
-import {T,C,V,U,PI,TAU,max,min,sqrt,abs,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,profile,mat,smooth,axis,lens} from '../craft.js';
+import {T,C,V,U,PI,TAU,max,min,sqrt,abs,exp,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,profile,mat,smooth,axis,lens} from '../craft.js';
 import {surface,finishMaterial} from '../surface.js';
 import {mood,lamp} from '../atmosphere.js';
 import {weather,mist,halo,streamer,flags} from '../weather.js';
@@ -33,6 +33,8 @@ function bind(parent,actors){
     }
   };
 }
+const trail=z=>8.53*sin(z*.158);
+const bearing=z=>Math.atan(8.53*.158*cos(.158*z));
 function pilgrim(f,i){
   const rig=group(null),body=group(rig),head=group(body,0,1.626,.06);
   const colours=[0x28464a,0x854132,0xa88143,0x445a74,0x57382c,0x887055,0x8c1310];
@@ -76,18 +78,26 @@ function pilgrim(f,i){
   for(const y of [.69,1.05])f.drum(torch,0,y,.317,.081,.058,mat.iron,'metal',9);
   const other=f.rod(body,[-.23,1.361,0],[-.263,.938,.163],.096,dye,'cloth',9);
   const shoes=[-1,1].map(d=>f.mesh(rig,f.dot,mat.coal,'leather',.117*d,.087,.042,.081,.089,.173));
-  return {rig,move(t,beat){
-    const a=PI*beat+i*.116;
-    shoes.forEach((o,i)=>{
-      o.position.z=.217*cos(a+PI*i);
-      o.position.y=.079+.098*max(0.,sin(a+PI*i));
+  return {rig,move(t,beat,accent,reply){
+    const a=PI*(beat+(i%2)),theta=rig.rotation.y,z=rig.position.z;
+    shoes.forEach((o,k)=>{
+      const side=k?1:-1,phase=fract((beat+i+k)*.5)*2;
+      const swing=max(0,phase-1);
+      // Lock the planted shoe in world coordinates along the same curve as
+      // the procession. Swing the other around to the next contact point.
+      const anchor=z+.588*(.5-phase+2*smooth(0,1,swing));
+      const turn=bearing(anchor);
+      const dx=trail(anchor)-rig.position.x+side*.117*cos(turn);
+      const dz=anchor-z-side*.117*sin(turn);
+      o.position.set(dx*cos(theta)-dz*sin(theta),.054+.155*sin(PI*swing),dx*sin(theta)+dz*cos(theta));
+      o.rotation.set(.351*sin(TAU*swing),turn-theta,0);
     });
-    body.position.y=.057*sin(a)**2;
+    body.position.y=.057*sin(a)**2-.031*accent;
     body.rotation.set(.049,.057*cos(a),.038*sin(a));
-    arm.rotation.x=.053*sin(a);
-    torch.rotation.x=.113*cos(a*.55)-.11;
+    arm.rotation.x=.053*sin(a)-.209*reply;
+    torch.rotation.x=.113*cos(a*.55)-.11+.136*reply;
     head.rotation.y=-.646+.173*sin(.81*t+i);
-    head.rotation.x=.064*cos(a*2)+.041;
+    head.rotation.x=.064*cos(a*2)+.041+.19*accent;
   }};
 }
 export function pilgrims(f,root){
@@ -100,12 +110,16 @@ export function pilgrims(f,root){
   weather(f,root,'embers',{range:25,count:824,wind:2.16,speed:1.3,size:.029});
   return s=>{
     const {t,beat,shot,u}=s,near=shot==='masks';
-    const at=i=>t*.98+15-i*1.09;
-    const pos=q=>8.53*sin(q*.158);
+    const step=beat-260;
+    const at=i=>step*.588+15-i*1.09;
+    const pos=trail;
+    const {low,mid}=s.rhythm;
+    const nod=low.age<.56?low.strength*sin(low.age*19)*exp(-low.age*6):0;
+    const raise=mid.age<.53?mid.strength*sin(mid.age*9)*exp(-mid.age*4):0;
     for(let i=0;i<figures.length;i++){
       const p=figures[i],z=at(i);
       p.rig.position.set(pos(z),0,z);
-      p.rig.rotation.y=Math.atan(1.35*cos(.158*z));p.move(t,beat);
+      p.rig.rotation.y=bearing(z);p.move(t,step,nod,raise);
     }
     const z=at(8),X=pos(z);
     keeper.root.visible=!near;keeper.root.position.set(pos(z+2)-2.16,0,z+2);
@@ -115,7 +129,7 @@ export function pilgrims(f,root){
     mood(s,'dusk',{density:.016,shadow:[X,0,z,near?4:19],sun:[-.62,.139,-1],ev:.814,veil:.354,bloom:.439,sky:.39,ambient:.228,rays:.131});
     for(let i=0;i<4;i++){
       const q=at(i+6);
-      lamp(s,i,[pos(q)-.367,2.11,q+.452],0xff7827,1.21,.276);
+      lamp(s,i,[pos(q)-.367,2.11,q+.452],0xff7827,1.21+.86*mid.hit*(s.still?.12:1),.276);
     }
     if(near)lens(s,36,[[X-1.94,1.277,z+.721,X+.174,1.61,z-.11,-.068],
       [X-1.17,1.64,z+.595,X,1.661,z,.011],[X-.681,1.817,z+.841,X-.066,1.63,z+.094,.071]],.018);
@@ -153,10 +167,10 @@ function kite(f,root,scale,tint,i) {
     wings.push({h,d,tail});
   }
   b.seal();
-  return {g,move(t){
+  return {g,move(t,drum,reply){
     for(const {h,d,tail} of wings){
-      h.rotation.z=.124*sin(t*2.67+i)*d;
-      tail.blow(t,.712);
+      h.rotation.z=(.124*sin(t*2.67+i)-.41*drum+.26*reply)*d;
+      tail.blow(t,.712+.43*reply);
     }
   }};
 }
@@ -175,9 +189,12 @@ export function kites(f,root){
     mood(s,'sun',{sun:[-.448,.566,-1],ev:.913,density:.013,bloom:.161,shadow:[0,14,1,19],rays:.32});
     for(let i=0;i<swarm.length;i++){
       const {g,a,b,z,k,move}=swarm[i];
-      g.position.set(a+1.261*sin(i+t*k),b+.65*cos(t*1.541+i),z+2.99*t);
+      const {low,mid}=i?s.eventsAt(s.seconds-.0071*abs(a)-.0023*abs(z)):s.rhythm;
+      const snap=e=>e.age<.5?e.strength*sin(e.age*13.3)*exp(-e.age*6.2)*(s.still?.25:1):0;
+      const drive=snap(low),answer=snap(mid);
+      g.position.set(a+1.261*sin(i+t*k),b+.65*cos(t*1.541+i)+.5*drive,z+2.99*t);
       g.rotation.set(.154+.19*sin(t*1.51+i),.176*cos(t+i),.36*cos(t*1.161+i));
-      move(t);
+      move(t,drive,answer);
     }
     const {x,y,z}=swarm[0].g.position;
     birds1(t,0,17,z-6,26,9,19,1.61,.24);

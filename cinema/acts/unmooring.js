@@ -9,7 +9,7 @@ import {chain,birds,linkShape} from '../props.js';
 
 // Separation is applied to the actual two halves of the casting.
 export function shackle(f,root){
-  const die=group(root),parts=[];
+  const die=group(root),parts=[],pins=[];
   const heat=U(0);
   for(const d of [-1,1]){
     const alloy=finishMaterial(f.u,'rust',C(0x504038),{fragmentShader:
@@ -35,8 +35,25 @@ export function shackle(f,root){
       return [x,d*y,0];
     });
     const link=f.mesh(die,ribbon(path,.339,24,86),0xffffff,alloy);
+    link.name=d===1?'upper-forging':'lower-forging';
     const tether=chain(f,root,8,3.99,0x60442a,true);
-    const plug=[-1,1].map(side=>f.drum(die,side*1.076,0,0,.329,.013,0xff6112,'neon',33));
+    const plug=[-1,1].map(side=>f.drum(link,side*1.076,0,0,.329,.013,0xff6112,'neon',33));
+    // Six retaining studs progressively shear away from the right seam.
+    // The empty bronze seats stay welded to their respective castings.
+    for(let i=0;i<3;i++){
+      const n=2*i+(d<0?1:0),y=(.79-i*.293)*d;
+      const seat=group(link,1.076,y,.322);
+      f.rim(seat,0,0,.014,.116,.158,mat.brass,'metal',33);
+      const core=f.drum(seat,0,0,.012,.106,.032,0xff4810,'neon',20);
+      core.rotation.x=PI/2;
+      const pin=group(seat);
+      pin.name='retainer-'+n;
+      f.drum(pin,0,0,.082,.107,.123,mat.iron,'iron',6).rotation.x=PI/2;
+      f.drum(pin,0,0,.131,.077,.054,mat.gold,'metal',6).rotation.x=PI/2;
+      f.block(pin,0,0,.159,.109,.026,.008,mat.dark,'iron');
+      f.drum(pin,0,0,-.059,.052,.218,mat.silver,'metal',14).rotation.x=PI/2;
+      pins[n]={pin,d,core};
+    }
     parts.push({link,d,tether,plug});
   }
   const bug=moth(f,root);
@@ -56,27 +73,44 @@ export function shackle(f,root){
   weather(f,root,'embers',{range:12,speed:.79,opacity:1.37,size:.015});
   return s=>{
     const {t,shot}=s;
-    const fissure=smooth(4.471,8.562,t),split=smooth(8.73,9.538,t);
-    heat.value=.017+fissure*(.85+.51*s.audio.low+.457*s.hit);
-    const shake=(.011+.044*fissure)*sin(t*27.31);
+    const {low,mid}=s.rhythm;
+    const ring=s.eventsAt(s.start+7.1).high.nextTime;
+    const age=s.seconds-(ring<s.start+7.44?ring:s.start+7.22);
+    const split=.031*smooth(0,.079,age)+.969*smooth(.09,2.38,age);
+    let fired=0;
+    let cue=s.eventsAt(s.start-.04).low;
+    for(const [i,{pin,d,core}] of pins.entries()){
+      const at=cue.nextTime;
+      const dt=s.seconds-at;
+      const free=dt>=0&&at<s.start+7.1;
+      if(free)fired++;
+      core.visible=free;
+      const u=free?min(dt,.68):0;
+      pin.visible=u<.68;
+      pin.position.set((i%3===0?-1:1)*u*(1.43+.331*i),d*1.75*u-4.905*u*u,1.29*u);
+      pin.rotation.set(d*12.07*u,u*(5.67+i*.66),d*8.379*u);
+      pin.scale.setScalar(1-smooth(.48,.68,u));
+      if(Number.isFinite(at))cue=s.eventsAt(at).low;
+    }
+    const fissure=.09*fired+.58*smooth(4.34,7.29,t);
+    const pulse=low.age<.57?low.strength*sin(51*low.age)*exp(-low.age*9.1):0;
+    const answer=mid.age<.47?mid.strength*sin(37*mid.age)*exp(-mid.age*9):0;
+    heat.value=.017+fissure*(.82+.47*s.audio.low+.496*s.hit);
+    const shake=(.079*pulse-.039*answer)*(s.still?.21:1);
     mood(s,'hall',{density:.083,ev:.931,shadow:[0,0,0,4.21],veil:.42,sunlight:2.31,sky:.18,bloom:.413});
     for(const {d,tether,link,plug} of parts){
-      const dy=d*4.4*split*split;
-      link.position.set(shake,dy,.021*cos(t*18)*fissure);
+      const dy=d*(.794*split+3.61*split*split);
+      link.position.set(shake,dy,.063*pulse-.023*answer);
       link.rotation.z=d*split*.18;
       tether.stretch([0,d*1.74+dy,0],[0,d*33+dy,1],0,.3*t,.17);
       tether.mesh.rotation.y=PI/2;
-      plug.forEach((o,i)=>{
-        o.visible=t>8.73;
-        o.position.y=dy+.031*d;
-        o.position.x=(i?1:-1)*1.076+shake;
-      });
+      plug.forEach(o=>{o.visible=age>=0;});
     }
     const distance=1-smooth(0,5.14,t);
     bug.root.position.set(1.076+distance*(1.76*cos(2.09*t)-.84),.71*distance*sin(t*3.47),.416+1.143*distance);
     bug.root.scale.setScalar(.173*(1-.988*smooth(5.16,6.436,t)));
     bug.root.rotation.set(-1.311,t*.31,.231*sin(t*2.1));bug.fly(t*.63);
-    lamp(s,0,[1.14,.017,.436],0xff670b,.024+fissure*.106,.17);
+    lamp(s,0,[1.14,.017,.436],0xff670b,.024+fissure*.106+.218*s.kick,.17);
     lamp(s,1,[-1.632,1.551,1.741],0x68b6ff,7.82,.276);
     lamp(s,2,[1.797,2.023,1.22],0xffc477,4.36,.216);
     if(shot==='strain')lens(s,39,[[2.79,-1.839,4.11,-.267,.428,-.81,.321],[1.96,1.74,5.431,.32,.11,0,.096],
@@ -115,8 +149,12 @@ export function rupture(f,root){
     const t=s.t;
     mood(s,'dusk',{density:.018,ev:.85,shadow:[0,1,0,21.6],sun:[-.19,.36,-1],rays:.49,bloom:.35});
     fog.scale.set(1+t*.61,1+t*.19,1+t*.213);
+    const starts=[s.start,s.start+.3,s.start+.6].map((at,j)=>{
+      const hit=s.eventsAt(at-.067)[j===1?'mid':'low'];
+      return hit.due<.18?hit.nextTime:at;
+    });
     pieces.forEach(({v,impulse,spin,delay,h},i)=>{
-      const u=max(.023,t-delay);
+      const u=max(0,s.seconds-starts[i%3]-.142*delay);
       const p=v.clone().addScaledVector(impulse,u);
       p.y-=4.231*u*u;
       pose(dummy,p.x,p.y,p.z,h*2.16,h*1.636,h*1.32,u*spin,.3+spin+2*u,u*spin*.324);

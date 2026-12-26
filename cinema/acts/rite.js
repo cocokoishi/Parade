@@ -1,4 +1,4 @@
-import {C,V,U,PI,TAU,max,min,sqrt,abs,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,mat,smooth,axis,lens} from '../craft.js';
+import {T,C,V,U,PI,TAU,max,min,sqrt,abs,exp,floor,sin,cos,mix,pow,fract,seq,group,pose,rng,skin,reshape,curve,mat,smooth,axis,lens} from '../craft.js';
 import {surface,finishMaterial} from '../surface.js';
 import {mood,lamp} from '../atmosphere.js';
 import {weather,mist,streamer,flags} from '../weather.js';
@@ -8,11 +8,23 @@ import {birds} from '../props.js';
 
 export {drum} from './percussion.js';
 
+const mineralHeight=(x,z)=>-.035+.64*smooth(8,61,abs(z))*(1.+sin(x*.072+z*.114));
+
+// Match the two triangles of the salt mesh. Even at the back of the parade
+// each six-legged platform follows the actual slope beneath its feet.
+function ground(x,z) {
+  const step=560/110;
+  const u=x/step,v=-z/step,i=floor(u),j=floor(v);
+  const a=fract(u),b=fract(v);
+  const y=(i,j)=>mineralHeight(step*i,-step*j);
+  if(a+b<=1)return y(i,j)*(1-a-b)+y(i+1,j)*a+y(i,j+1)*b;
+  return y(i+1,j)*(1-b)+y(i,j+1)*(1-a)+y(i+1,j+1)*(a+b-1);
+}
 export function saltland(f,root,seed=1271,cliff=false){
   const b=f.batch(root),r=rng(seed);
   const slab=f.geo('salt-floor',()=>skin(110,110,(u,v)=>{
     const x=560*(u-.5),z=560*(.5-v);
-    return [x,-.035+.64*smooth(8,61,abs(z))*(1.+sin(x*.072+z*.114)),z];
+    return [x,mineralHeight(x,z),z];
   }));
   const mineral=finishMaterial(f.u,'wet',C(0xe6d8cd),{fragmentShader:surface.replace('// HOOK_SURFACE',`
     vec2 q=vW.xz*.311;
@@ -143,6 +155,38 @@ export function mask(f,parent,large=false){
   }
   b.seal();
 }
+// Individual crystals leap out from the rim of the contact patch. Gravity
+// brings them back while this foot is still bearing the platform's weight.
+function saltSpray(f,foot,seed) {
+  const r=rng(seed),batch=f.batch(foot),stamp=new T.Object3D();
+  const gem=f.geo('salt-crystal',()=>new T.OctahedronGeometry(1));
+  const grains=seq(134,()=>{
+    batch.put(gem,r.pick([0xdcb89b,0xe9c295,0xfff7e9,0xffddae]),'wet',0,0,0,1);
+    return [r(0,TAU),r(1.04,5.9),r(.4,2.39),r(.008,.046),r(-17,17)];
+  });
+  const [spray]=batch.seal();
+  spray.name='foot-salt';
+  spray.layers.set(1);spray.frustumCulled=false;
+  const haze=mist(f,foot,seq(9,i=>[.96*cos(TAU*i/9),.175,.96*sin(TAU*i/9),r(1.35,2.83),r(.39,.94)]),0xf7cea2,.54,.3);
+  return (age,force)=>{
+    spray.visible=haze.visible=age>=0&&age<.538&&force>.03;
+    if(!spray.visible)return;
+    haze.material.uniforms.opacity.value=.47*force*smooth(0,.041,age)*(1-smooth(.089,.534,age));
+    let n=0;
+    for(const [a,speed,up,size,spin] of grains){
+      const y=age*(up*(.68+.36*force)-4.905*age);
+      if(y<0)continue;
+      const rad=.51+age*speed*(.42+.58*force);
+      stamp.position.set(rad*cos(a),y+size+.0225,rad*sin(a));
+      stamp.scale.set(size,.66*size,.39*size);
+      stamp.rotation.set(spin*age,a,spin*age*.82);
+      stamp.updateMatrix();
+      spray.setMatrixAt(n++,stamp.matrix);
+    }
+    spray.count=n;
+    spray.instanceMatrix.needsUpdate=true;
+  };
+}
 function float(f,parent,detailed=true,variant=0) {
   const root=group(parent),body=group(root),face=group(body,0,2.92,.691);
   face.scale.setScalar(2.666);mask(f,face,true);
@@ -200,25 +244,31 @@ function float(f,parent,detailed=true,variant=0) {
     const servo=f.mesh(g,f.cylinder(11),mat.brass,'metal');
     const joint=f.mesh(g,f.cylinder(20),0x323638,'iron');
     const foot=group(g);
-    f.drum(foot,0,.146,0,.533,.247,mat.iron,'iron',14,.71);
+    const sole=f.drum(foot,0,.146,0,.533,.247,mat.iron,'iron',14,.71);
+    sole.name='sole';
     f.drum(foot,0,.281,0,.354,.019,mat.gold);
     f.drum(foot,0,.437,0,.237,.44,mat.rust,'metal');
-    legs.push({g,foot,shin,femur,tendon,cap,d,i,collars,servo,joint});
+    const scatter=detailed?saltSpray(f,foot,391+73*i+d):null;
+    legs.push({g,foot,shin,femur,tendon,cap,d,i,collars,servo,joint,scatter});
   }
-  return {root,body,move(t,beat){
-    const hip=6.284+.14*cos(beat*PI);
+  return {root,body,move(t,beat,low,still){
+    const impulse=low.age<.55&&low.age>=0?low.strength*sin(low.age*25)*exp(-low.age*8):0;
+    const hip=6.284+ground(root.position.x,root.position.z)+.176*sin(beat*PI)**2-.48*impulse;
     body.position.y=hip;
-    body.rotation.set(.033*cos(beat*PI*.5),.036*sin(t),.052*sin(t*2.12));
+    body.rotation.set(.033*cos(beat*PI*.5)-.037*impulse,.036*sin(t),.047*sin(beat*PI));
     face.rotation.y=.131*sin(t*1.24);
-    face.rotation.x=.078+.126*cos(t*.42);
+    face.rotation.x=.078+.126*cos(t*.42)+.087*impulse;
     veils.forEach(p=>p.blow(t,1.38));
-    for(const {foot,shin,femur,tendon,cap,d,i,collars,servo,joint} of legs) {
-      const phase=fract(beat*.25+(i===0?.5:0)+(d>0?0:.5)),swing=max(0,phase-.5)*2;
+    for(const {foot,shin,femur,tendon,cap,d,i,collars,servo,joint,scatter} of legs) {
+      const phase=fract(beat*.5+(i===0?0:.5)+(d>0?0:.5)),swing=max(0,phase-.5)*2;
       const stride=phase<.5?1-4*phase:-1+2*smooth(0,1,swing);
       const h=V(i*2.679,hip,d*1.781);
-      const toe=V(i*3.67,(phase<.5?0:sin(swing*PI))*.913,d*2.88+stride*1.53);
+      const toe=V(i*3.67,0,d*2.88+stride*.765);
+      toe.y=ground(root.position.x+toe.x,root.position.z+toe.z)-.0225+sin(swing*PI)*1.27;
       const kn=V(i*3.49+sin(t)*.34,(hip+toe.y)*.51+.119,d*4.367+stride*.498);
       foot.position.copy(toe);cap.position.copy(kn);
+      foot.rotation.x=.213*sin(swing*TAU);
+      scatter?.(phase<.5?low.age:Infinity,low.strength*(still?.18:1));
       toe.y+=.377;
       axis(shin,toe,kn,.131);axis(femur,kn,h,.196);
       axis(servo,kn.clone().add(V(-.231,0,0)),toe.clone().add(V(-.211,.312,0)),.046);
@@ -234,17 +284,25 @@ function float(f,parent,detailed=true,variant=0) {
 export function salt(f,root){
   saltland(f,root);
   const troupe=seq(5,i=>float(f,root,!i,i)),escort=traveller(f,root);
+  troupe[0].root.name='lead-platform';
   const flock=birds(f,root,67,0x2a1c1a);
   const r=rng(7634);
   const fog=mist(f,root,seq(32,()=>[r(-11,12),r(.0,1.51),r(-8,8),r(2.46,8),r(1.54,4.16)]),0xe2c8a4,.49,.21);
   weather(f,root,'dust',{range:36,count:601,size:.06});
   return s=>{
-    const {t,beat}=s,z=t*2.55-6.2;
+    const {t,beat}=s,low=s.rhythm.low;
+    const first=s.eventsAt(s.start).low.index+1;
+    // Alternating tripods. Forward travel and the backwards motion of a
+    // planted foot use precisely the same phase, even across an uneven beat.
+    const pending=low.index<first;
+    const phase=pending?-min(1,low.due/.6):
+      low.index-first+low.age/(low.age+low.due);
+    const z=phase*1.53-6.2;
     const close=s.shot==='footfall';
     mood(s,'salt',{density:.0072,ev:.741,sun:[.94,.39,.471],shadow:[0,5,z,18],rays:.08,veil:.53});
     for(const [i,g] of troupe.entries()){
       g.root.position.set(i?((i%2?1:-1)*13.756*Math.ceil(i/2)):0,.0,z-i*9.67);
-      g.move(t+i*.426,beat+i*.52);
+      g.move(t+i*.426,phase+(i%2),low,s.still);
     }
     fog.position.z=z;fog.material.uniforms.opacity.value=.42+.29*s.kick;
     flock(t,6,14,z,19,3,8,1.21,.174);

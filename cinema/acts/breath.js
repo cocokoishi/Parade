@@ -20,6 +20,7 @@ export function bridge(f,root){
     const z=j*.441,w=r(2.08,2.319),shade=r.pick([0x845535,0x493421,0x845c3e,0x75533d]);
     if(abs(z)<6.88){
       const p=f.block(root,0,path(z)-.06,z,w,.116,.401,shade,'wood');
+      if(j===-3)p.name='keystone';
       planks.push({p,z,delay:r(.0,.26),seed:r(-1.2,1.2)});
     }else arch.box(0,path(z)-.06,z,w,.116,.402,shade,'wood',-.01159*z);
     for(const d of [-1,1]) {
@@ -59,13 +60,15 @@ export function bridge(f,root){
   return s=>{
     const {t,shot,beat}=s;
     const x=.126*sin(5.12*t),z=19.13-2.109*t;
-    const plunge=max(0,t-9.43);
+    const last=s.eventsAt(s.start+10.1).low;
+    const snap=last.age<.79?last.time:s.start+9.6;
+    const since=s.seconds-snap,plunge=max(0,since);
     const y=path(z)-4.63*plunge*plunge;
-    const release=smooth(9.34,10.17,t);
+    const release=smooth(-.05,.73,since);
     gap.forEach((q,j)=>{
       const side=j?1.058:-1.058;
-      q.mesh.visible=t<9.38;
-      q.stretch([side,1.177,-2.681],[side,1.177,2.681],.12+4.29*smooth(8.46,9.43,t));
+      q.mesh.visible=since<.21;
+      q.stretch([side,1.177,-2.681],[side,1.177,2.681],.12+.43*smooth(-.9,0,since)+4.29*smooth(0,.21,since));
     });
     actor.root.position.set(x,y,z);
     actor.root.rotation.set(-.171*release,PI+.64*release,.61*release);
@@ -73,8 +76,11 @@ export function bridge(f,root){
     actor.light.illuminate(s,0,1,.346);
     sails.forEach(p=>p.blow(t,1.47));
     for(const {p,z,delay,seed} of planks){
-      const age=max(0,t-8.64-abs(z-1.67)*.283-delay);
-      p.position.set(seed*age*1.73,path(z)-.067-age*age*4.84,z+age*seed*.52);
+      const delayFromFoot=p.name==='keystone'?0:abs(z+1.323)*.108+delay*.51;
+      const age=max(0,since-delayFromFoot);
+      const wave=s.rhythm.low.age-.052*abs(z+1.323);
+      const flex=wave>0&&wave<.46?.109*sin(wave*27)*exp(-wave*7)*s.rhythm.low.strength:0;
+      p.position.set(seed*age*1.73,path(z)-.067-age*age*4.84-.32*age-flex,z+age*seed*.52);
       p.rotation.set(-z*.0116+age*(1.78-.51*seed),age*seed*2.1,age*seed*1.68);
     }
     mood(s,'dusk',{sun:[-.362,.31,-1],density:.011,ev:.934,shadow:[x,y,z,8.2],rays:.163,veil:.521});
@@ -125,8 +131,10 @@ export function fall(f,root){
     const reach=lost.root.position.clone().sub(hand).normalize().applyQuaternion(actor.root.quaternion.clone().invert());
     actor.limbs[1].hand.quaternion.setFromUnitVectors(V(0,-1,0),reach);
     lost.root.rotation.set(.279*cos(t),-1.06*t,.71+.74*sin(t*.732));
-    lost.burn(t,.629);lost.illuminate(s,0,1,.356);
-    lamp(s,1,[.38,2.86,-1.27],0x4ebcff,8,.394);
+    const chime=s.rhythm.high.hit*(s.still?.15:1);
+    const flicker=s.rhythm.extra.hit*(s.still?.15:1);
+    lost.burn(t,.529+.38*chime);lost.illuminate(s,0,1,.296+.217*chime);
+    lamp(s,1,[.38,2.86,-1.27],0x4ebcff,8+4.34*flicker,.394);
     lamp(s,2,[.74,.92,1.36],0xff8346,.461,.294);
     ribbons.forEach(({flag,blow},i)=>{flag.rotation.z=t*.54+i;blow(t*.224,.9);});
     bubbles(t);
