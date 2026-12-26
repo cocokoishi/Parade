@@ -3,13 +3,14 @@
 import {T, Forge, V, val, color, group, seq, rand, sin, min, max, clamp, fract} from './forge.js';
 import {skyVert, skyFrag, screenVert, finish, defocus} from './light.js';
 import {readPulse} from './clock.js';
+import {parade,titan} from './procession.js';
 import {express} from './city.js';
 import {broadcast} from './broadcast.js';
 import {observatory} from './observatory.js';
 export {readPulse, analyzeFile, cancelAnalysis, useResponse} from './clock.js';
 
 export const revision = T.REVISION;
-const sets = { observatory,broadcast,express };
+const sets = { observatory,broadcast,express,parade,titan };
 export const cuts = [
   [0,'observatory','nocturne',0],
   [6.33,'broadcast','nocturne',0],
@@ -17,9 +18,15 @@ export const cuts = [
   [15.93,'observatory','amber',3],
   [20.73,'express','cinnabar',0],
   [30.33,'express','scarlet',1],
+  [39.93,'parade','cinnabar',0],
+  [49.53,'parade','eclipseBlue',1],
+  [59.13,'observatory','nocturne',0],
   [198.33,'broadcast','eclipse',2],
   [207.93,'express','marine',2],
   [217.53,'express','eclipse',3],
+  [227.13,'titan','scarlet',0],
+  [236.73,'titan','lagoon',1],
+  [246.33,'observatory','marine',0],
   [344.067]
 ];
 function particles(f){

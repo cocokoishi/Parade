@@ -7,6 +7,9 @@ varying vec3 vBase;
 varying vec2 vUV;
 varying float vZ;
 uniform vec3 pigment;
+uniform float time;
+uniform vec4 wave;
+uniform vec4 pulse;
 void main(){
   vec3 n=normal;
   vec4 p=vec4(position,1.);
