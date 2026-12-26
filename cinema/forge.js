@@ -50,7 +50,8 @@ export function aim(camera,x,y,z,tx,ty,tz,roll=0,fov=51){
 }
 export const zTo=V(0,0,1), up=V(0,1,0);
 export class Forge {
-  constructor() {
+  constructor(software=false) {
+    this.software=software;
     this.geometry=new Map();
     this.materials=new Map();
     this.shared={
@@ -71,13 +72,14 @@ export class Forge {
   }
   get cube(){return this.geo('block',()=>new T.BoxGeometry());}
   get round(){return this.geo('round',()=>new RoundedBoxGeometry(1,1,1,1,.085));}
-  get bead(){return this.geo('bead',()=>new T.SphereGeometry(1,12,9));}
+  get bead(){return this.geo('bead',()=>this.software?new T.SphereGeometry(1,8,5):new T.SphereGeometry(1,14,10));}
   get sphere(){return this.geo('orb',()=>new T.SphereGeometry(1,48,32));}
   get plate(){return this.geo('plate',()=>new T.PlaneGeometry());}
   cylinder(sides=24,top=1){
     return this.geo('c'+sides+'/'+top,()=>new T.CylinderGeometry(top,1,1,sides));
   }
   toroid(tube=.032,segments=96,round=8,arc=TAU){
+    if(this.software){round=tube<.022?4:6;segments=max(24,Math.round(segments*.78));}
     return this.geo('o'+[tube,segments,round,arc],()=>new T.TorusGeometry(1,tube,round,segments,arc));
   }
   ring(a=.8,n=96){return this.geo('r'+a+'/'+n,()=>new T.RingGeometry(a,1,n));}

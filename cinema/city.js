@@ -16,6 +16,7 @@ export function cityGlass(f) {
   const fragment=common+`
     varying vec2 panes;
     varying float seed;
+    varying float cap;
     void main(){
       float s=floor(seed+.5);
       vec3 N=normalize(vN);

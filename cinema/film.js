@@ -3,6 +3,9 @@
 import {T, Forge, V, val, color, group, seq, rand, sin, min, max, clamp, fract} from './forge.js';
 import {skyVert, skyFrag, screenVert, finish, defocus} from './light.js';
 import {readPulse} from './clock.js';
+import {cathedral,lastTrain,endTitle} from './exit.js';
+import {midway,procession} from './fair.js';
+import {butterfly} from './elytra.js';
 import {planet,armillary} from './worlds.js';
 import {passage} from './conduit.js';
 import {clockwork,escapement} from './horology.js';
@@ -14,7 +17,7 @@ import {observatory} from './observatory.js';
 export {readPulse, analyzeFile, cancelAnalysis, useResponse} from './clock.js';
 
 export const revision = T.REVISION;
-const sets = { observatory,broadcast,express,parade,titan,tide,clockwork,escapement,passage,planet,armillary };
+const sets = { observatory,broadcast,express,parade,titan,tide,clockwork,escapement,passage,planet,armillary,butterfly,midway,procession,cathedral,lastTrain,endTitle };
 export const cuts = [
   [0,'observatory','nocturne',0],
   [6.33,'broadcast','nocturne',0],
@@ -34,8 +37,10 @@ export const cuts = [
   [121.53,'armillary','marine',0],
   [131.13,'passage','nocturne',2],
   [138.33,'escapement','nocturne',0],
-  [147.93,'observatory','marine',0],
+  [147.93,'butterfly','eclipseBlue',0],
+  [157.53,'midway','marine',0],
   [167.13,'armillary','nocturne',1],
+  [176.73,'procession','nocturne',0],
   [187.53,'tide','eclipseBlue',4],
   [198.33,'broadcast','eclipse',2],
   [207.93,'express','marine',2],
@@ -45,7 +50,13 @@ export const cuts = [
   [246.33,'tide','marine',2],
   [255.93,'tide','eclipse',3],
   [265.53,'escapement','eclipse',1],
-  [275.13,'observatory','marine',0],
+  [275.13,'butterfly','eclipse',1],
+  [284.73,'midway','eclipse',1],
+  [294.33,'cathedral','eclipseBlue',0],
+  [303.93,'cathedral','scarlet',1],
+  [313.53,'lastTrain','ash',0],
+  [323.13,'lastTrain','nocturne',1],
+  [332.73,'endTitle','nocturne',0],
   [344.067]
 ];
 function particles(f){
@@ -91,7 +102,7 @@ class Projector {
     this.renderer.info.autoReset=false;
     this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
     this.renderer.setClearColor(0x000000,1);
-    this.f=new Forge();
+    this.f=new Forge(this.software);
     this.cache = new Map();
     this.world = new T.Scene();
     this.camera = new T.PerspectiveCamera(52,1,.045,430);
@@ -183,7 +194,7 @@ class Projector {
     env.sunDirection.value.set(.16,.27,-1).normalize();
     env.disk.value.set(.175,1);
     const fx={bloom:.48+.21*hit,fringe:still?0:.14+.57*hit,fade:1,dust:.7,silver:0};
-    const s={clock:seconds,sample:lag=>readPulse(max(0,seconds-lag),local),t,beat:still?seconds*.21:beat,phase:beat*.5,u,v,span,
+    const s={clock:seconds,sample:lag=>readPulse(max(0,seconds-lag),local),t,beat:still?seconds*.21:beat,phase:still?t/1.2:beat*.5,u,v,span,
       elapsed,i,still,weight,audio,kick,down:down*weight,hit,env,fx,camera:this.camera};
     p.render(s);
     this.dust.material.uniforms.dust.value=fx.dust;
