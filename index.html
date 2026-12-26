@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#151612">
+  <meta name="description" content="平沢進「パレード」の非公式な映像作品。An unofficial, code-drawn music film for Parade.">
+  <title>パレード ｜ 平沢進</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e7351c'/%3E%3Cpath d='M1 16Q16 3 31 16Q16 29 1 16Z' fill='%23f1ecdc'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23151612'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="title-mode">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.4v17.2a.8.8 0 0 0 1.23.68l13.9-8.6a.8.8 0 0 0 0-1.36l-13.9-8.6A.8.8 0 0 0 6 3.4Z" stroke="none" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.6 8.4a5 5 0 0 1 0 7.2M18.2 5.6a9 9 0 0 1 0 12.8"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 9v6"/></symbol>
+      <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+      <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 5v6h6M3.4 10a9 9 0 1 1 1 8"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 4v16"/><path d="M19 4 7 12l12 8z" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+  <main id="screen">
+    <canvas id="film" role="img" aria-label="赤い太陽の中の眼と、鉄塔の街を行進する人々"></canvas>
+    <div id="grain" aria-hidden="true"></div>
+    <header class="mast chrome">
+      <button type="button" id="home" aria-label="タイトルに戻る">
+        <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
+          <g fill="currentColor">
+            <path id="ray" d="M29 1h6l-2 16h-2zM29 63h6l-2-16h-2z"/>
+            <use href="#ray" transform="rotate(15 32 32)"/><use href="#ray" transform="rotate(-15 32 32)"/>
+            <use href="#ray" transform="rotate(30 32 32)"/><use href="#ray" transform="rotate(-30 32 32)"/>
+            <use href="#ray" transform="rotate(45 32 32)"/><use href="#ray" transform="rotate(-45 32 32)"/>
+            <path d="M0 32Q32 2 64 32Q32 62 0 32M7 32Q32 53 57 32Q32 11 7 32" fill-rule="evenodd"/>
+          </g>
+          <circle cx="32" cy="32" r="9.7" fill="#e7351c"/><circle cx="32" cy="32" r="4.2" fill="currentColor"/>
+        </svg>
+        <span class="artist">
+          <strong data-string="artist">平沢 進</strong>
+          <span data-string="byline">SUSUMU HIRASAWA</span>
+        </span>
+      </button>
+      <nav id="languages" aria-label="言語">
+        <button lang="ja" type="button" data-lang="ja" aria-label="日本語" aria-pressed="true">JP</button>
+        <button lang="en" type="button" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button lang="zh-Hans" type="button" data-lang="zh" aria-label="简体中文" aria-pressed="false">中文</button>
+      </nav>
+    </header>
+    <section class="title-card" aria-labelledby="film-name">
+      <h1 id="film-name" aria-label="パレード">
+        <svg class="wordmark" viewBox="0 0 516 124" fill="currentColor" role="presentation">
+          <path d="M30 27 61 31C56 65 47 93 26 119L0 103C17 81 26 56 30 27Z"/>
+          <path d="M70 35 96 24C110 44 124 78 132 105L101 117C96 92 83 55 70 35Z"/>
+          <circle cx="113" cy="17" r="12.65" stroke="#e7351c" stroke-width="8.7" fill="none"/>
+          <path d="M151 12h32v72c22-9 45-28 61-50l15 30c-25 30-53 46-91 57l-17-13z"/>
+          <path d="M273 50h117v28H273z"/>
+          <path d="M418 6h32v35q35 10 66 26l-14 30q-28-16-52-24v48h-32z"/>
+          <path d="m464 17 13-5 12 22-14 6zm20-8 14-5 12 21-14 6z"/>
+        </svg>
+      </h1>
+      <div class="roman" aria-hidden="true"><i></i><span data-string="title">PARADE</span></div>
+      <button type="button" id="enter">
+        <span class="play-disc"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+        <span data-string="play">再生</span>
+      </button>
+    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="source" class="panel chrome" aria-labelledby="source-name" hidden>
+      <div class="panel-heading">
+        <h2 data-string="source" id="source-name">音源</h2>
+        <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="provider" hidden>
+        <div id="widget"></div>
+        <p data-string="independent"></p>
+        <div id="sync-buttons">
+          <button type="button" data-sync="-0.25">−0.25 s</button>
+          <button type="button" id="resync" data-string="restartVisual"></button>
+          <button type="button" data-sync="0.25">+0.25 s</button>
+        </div>
+      </div>
+      <div class="choices">
+        <button type="button" id="online"><span data-string="cloud">网易云音乐</span></button>
+        <button type="button" id="recording"><span data-string="recording">ローカル音源</span></button>
+        <button type="button" id="browse" data-string="browse">音声ファイルを選択</button>
+        <button type="button" id="silent" data-string="silent">映像のみ</button>
+      </div>
+      <p id="source-tip"></p>
+      <a href="https://music.163.com/#/song?id=28872585" rel="noopener noreferrer" target="_blank" data-string="neteaseLink">网易云音乐で開く</a>
+    </section>
+    <section id="options" class="panel chrome" aria-labelledby="options-name" hidden>
+      <div class="panel-heading">
+        <h2 data-string="settings" id="options-name">上映設定</h2>
+        <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <label class="switch"><span data-string="calm">動きを抑える</span><input type="checkbox" id="calm"></label>
+      <p data-string="motionTip"></p>
+      <label class="switch"><span data-string="repeat">リピート</span><input type="checkbox" id="repeat"></label>
+      <p class="shortcuts" data-string="shortcuts"></p>
+    </section>
+    <div class="transport chrome">
+      <button type="button" id="toggle" class="icon-btn"><svg class="icon"><use href="#i-play"/></svg></button>
+      <time id="elapsed">00:00</time>
+      <div class="timeline">
+        <div id="track"><div class="played"></div><div class="knob"></div></div>
+        <div id="chapters"></div>
+        <output id="seek-label" hidden></output>
+        <input type="range" min="0" max="344.067" value="0" step=".01" id="seek" aria-label="再生位置">
+      </div>
+      <time id="length">05:44</time>
+      <div class="divider"></div>
+      <button type="button" id="audio-mode" aria-controls="source" aria-expanded="false">
+        <svg class="icon"><use href="#i-music"/></svg><span data-string="source">音源</span>
+      </button>
+      <div id="volume">
+        <button type="button" id="mute" class="icon-btn"><svg class="icon"><use href="#i-sound"/></svg></button>
+        <div id="volume-wrap"><input type="range" min="0" max="100" value="85" step="1" id="gain" aria-label="音量"></div>
+      </div>
+      <button type="button" id="settings" class="icon-btn" aria-controls="options" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button type="button" id="full" class="icon-btn"><svg class="icon"><use href="#i-full"/></svg></button>
+    </div>
+    <input type="file" id="file" accept="audio/*,.m4a,.mp3,.ogg,.wav,.flac,.aac,.opus" hidden>
+    <audio id="soundtrack" preload="metadata"></audio>
+    <noscript>この映像には JavaScript が必要です。 Please enable JavaScript. 请启用 JavaScript。</noscript>
+  </main>
+  <script src="src/ink.js"></script>
+  <script src="src/eye.js"></script>
+  <script src="src/city.js"></script>
+  <script src="src/march.js"></script>
+  <script src="src/cover.js"></script>
+  <script src="src/reel.js"></script>
+  <script src="src/labels.js"></script>
+  <script src="src/player.js"></script>
+</body>
+</html>
