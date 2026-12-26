@@ -3,6 +3,7 @@
 
 from argparse import ArgumentParser
 from base64 import b64encode
+import json
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,29 @@ def inline(script):
     if "</script" in source.lower():
         raise ValueError(f"Unexpected script terminator in {script[1]}")
     return f'<script>\n{source}\n</script>'
+
+
+def checked_response(path):
+    """Only allow two numeric data assignments inside the private page."""
+    lanes, hits = path.read_text(encoding="ascii").splitlines()
+    if not re.fullmatch(r'window\.PARADE_RESPONSE="[a-zA-Z0-9+/=]+";', lanes):
+        raise ValueError("Unexpected analysis data")
+    match = re.fullmatch(r'window\.PARADE_HITS=(\{.*\});', hits)
+    tracks = json.loads(match[1]) if match else {}
+    if set(tracks) != {"low", "mid", "high", "extra", "accent"}:
+        raise ValueError("Missing attack data")
+    for track in tracks.values():
+        if not isinstance(track, list):
+            raise ValueError("Expected an attack list")
+        last = -1
+        for hit in track:
+            if (set(hit) != {"time", "strength"} or
+                    any(type(x) not in (int, float) for x in hit.values()) or
+                    not 0 <= hit["time"] < 86400 or not last < hit["time"] or
+                    not 0 <= hit["strength"] <= 1):
+                raise ValueError("Invalid attack data")
+            last = hit["time"]
+    return lanes + "\nwindow.PARADE_HITS=" + json.dumps(tracks, separators=(",", ":")) + ";\n"
 
 
 def build(private=False, standalone=False):
@@ -47,13 +71,11 @@ def build(private=False, standalone=False):
             raise SystemExit("First run tools/prepare-audio.sh with your local recording.")
         response = ROOT / "local/response.js"
         prepare = ROOT / "tools/prepare-sync.mjs"
-        algorithm = ROOT / "cinema/analysis.mjs"
+        algorithms = (ROOT / "cinema/analysis.mjs", ROOT / "cinema/performance.mjs")
         if not response.is_file() or any(f.stat().st_mtime > response.stat().st_mtime
-                                        for f in (track, prepare, algorithm)):
+                                        for f in (track, prepare, *algorithms)):
             subprocess.run(["node", str(prepare)], check=True)
-        measurements = response.read_text(encoding="ascii")
-        if not re.fullmatch(r'window\.PARADE_RESPONSE="[a-zA-Z0-9+/=]+";\s*', measurements):
-            raise ValueError("Unexpected analysis data")
+        measurements = checked_response(response)
         page = page.replace(reference, f'<script>{measurements}</script>\n    ' + reference)
         data = b64encode(track.read_bytes()).decode("ascii")
         page = page.replace(reference, reference + f' src="data:audio/mpeg;base64,{data}"')
