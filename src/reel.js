@@ -45,7 +45,7 @@ const Reel = (() => {
     [332.73, Finale.signOff, 'dark'],
     [344.067]
   ];
-  function draw(g, width, height, clock, still = false) {
+  function draw(g, width, height, clock, still = false, audio = null) {
     const scale = min(width, height) / 900, w = width / scale, h = height / scale;
     const cx = w * .5, cy = h * .5;
     let index = 0;
@@ -54,9 +54,11 @@ const Reel = (() => {
     const elapsed = max(0, clock - start), span = cues[index + 1][0] - start;
     const u = clamp(elapsed / span), p = Stage.palettes[palette];
     const t = still ? elapsed * .145 + 1.1 : elapsed;
-    const beat = still ? t / .6 : (clock - 1.53) / .6 + 1e-6;
-    const kick = still || clock < 1.53 ? 0 : pow(1 - fract(beat), 5);
-    const down = still || clock < 1.53 ? 0 : pow(1 - fract(beat / 2), 7);
+    const beat = still ? t / .6 : (clock - 1.5324) / .6;
+    const accent = still || beat < 0 ? 0 : pow(1 - fract(beat), 5);
+    const kick = audio && !still ? min(1, .48 * accent * audio.low + .7 * audio.kick) : accent;
+    const down = still || beat < 0 ? 0 : pow(1 - fract(beat / 2), 7) *
+      (audio ? .45 + .55 * audio.energy : 1);
     g.save();
     g.scale(scale, scale);
     box(g, 0, 0, w, h, p[0]);

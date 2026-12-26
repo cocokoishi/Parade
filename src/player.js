@@ -394,7 +394,10 @@
             screen3D.dataset.triangles = data.triangles;
             if (playing && !scrubbing) cinema.prepareNext();
           }
-        } else Reel.draw(g,width,height,pts,calm.checked);
+        } else {
+          const pulse = mode === 'local' && scoreReady ? Theatre.readPulse(pts) : null;
+          Reel.draw(g,width,height,pts,calm.checked,pulse);
+        }
         progress(pts);
       }
       g.restore();
