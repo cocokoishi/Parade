@@ -36,6 +36,51 @@ void main(){
 const scatter=common+`
 uniform vec3 light;
 uniform float gain;
+uniform mat4 fromLens, worldToLight;
+uniform vec2 invFocus;
+uniform vec4 medium;
+uniform vec3 sunDirection, radiance, shadowInfo;
+uniform sampler2D blocker;
+uniform highp sampler3D vapour;
+uniform float seconds;
+// March only where the camera's ray crosses the lit shadow volume. The
+// depth buffer ends the integral at the first surface, even during a dive.
+vec3 inScattering(){
+  if(shadowInfo.z<.01 || gain<.005 || medium.x<=.0)return vec3(0.);
+  vec3 ray=mat3(fromLens)*vec3((2.*v-1.)*invFocus,-1.);
+  vec3 start=fromLens[3].xyz;
+  vec3 local=(worldToLight*vec4(start,1.)).xyz*.5+.5;
+  vec3 slope=mat3(worldToLight)*ray*.5;
+  vec3 rec=1./(slope+vec3(1.e-8));
+  vec3 ta=(vec3(.004)-local)*rec,tb=(vec3(.996)-local)*rec;
+  vec3 lo=min(ta,tb),hi=max(ta,tb);
+  float enter=max(0.,max(max(lo.x,lo.y),lo.z));
+  float exitAt=min(zAt(v),min(min(hi.x,hi.y),hi.z));
+  if(exitAt<=enter)return vec3(0.);
+  float stepSize=(exitAt-enter)/28.;
+  float distance=enter+stepSize*grain(gl_FragCoord.xy);
+  float sum=0.;
+  float mu=dot(normalize(ray),sunDirection);
+  float phase=.2+.8*pow(max(0.,mu),5.);
+  float attenuation=exp(-medium.x*enter*.73);
+  float fall=exp(-stepSize*medium.x*.73);
+  for(int i=0;i<28;i++){
+    vec3 point=local+slope*distance;
+    float depth=texture2D(blocker,point.xy).r;
+    float light=smoothstep(-.00018,.00018,depth-point.z);
+    float boundary=max(abs(point.x-.5),abs(point.y-.5));
+    float edge=1.-smoothstep(.38,.5,boundary);
+    vec3 world=start+ray*distance;
+    vec3 domain=world*.029+vec3(seconds*.019,-seconds*.008,.18);
+    float smoke=textureLod(vapour,domain,1.).x;
+    sum+=light*edge*attenuation*(.36+smoke*1.33);
+    distance+=stepSize;
+    attenuation*=fall;
+  }
+  float density=1.-exp(-sum*stepSize*medium.x*1.28);
+  vec3 transmittance=mix(vec3(1.),vec3(.27,.81,.97),medium.w);
+  return transmittance*radiance*phase*density*min(.098,gain*.51);
+}
 void main(){
   vec2 path=light.xy-v;
   vec3 c=vec3(0.);
@@ -51,7 +96,7 @@ void main(){
     }
     c*=gain*.094*exp(-dot(path,path)*2.);
   }
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(c+inScattering(),1.);
 }`;
 const negative=common+`
 uniform sampler2D bloomSmall,bloomLarge,hazePass;
@@ -98,9 +143,9 @@ vec3 resolve(float z) {
   float weights=1.;
   vec3 sum=centre;
   vec2 d=vec2(1.,0.);
-  for(int i=0;i<18;i++){
+  for(int i=0;i<28;i++){
     d=mat2(-.737369,.67549,-.67549,-.737369)*d;
-    vec2 pos=v+blur*vec2(texel.x/texel.y,1.)*d*sqrt((float(i)+.5)/18.);
+    vec2 pos=v+blur*vec2(texel.x/texel.y,1.)*d*sqrt((float(i)+.5)/28.);
     float other=zAt(pos);
     vec3 c=min(vec3(9.),linearColor(pos));
     float weight=1.+.58*min(3.,luma(c));
@@ -127,7 +172,8 @@ void main(){
   vec2 p=v-.5;float d2=dot(p,p);
   c*=1.-occlusion(z);
   vec3 glow=texture2D(bloomSmall,v).rgb*.46+texture2D(bloomLarge,v).rgb*.64;
-  c+=glow*film.y+texture2D(hazePass,v).rgb;
+  vec3 scatter=texture2D(hazePass,v).rgb;
+  c+=glow*film.y+scatter;
   c*=1.-lens.z*smoothstep(.042,.61,d2);
   c=tone(c)*tint;
   float g=grain(gl_FragCoord.xy+floor(time*20.)*.731)-.5;
@@ -139,7 +185,7 @@ export function screenMaterial(code,uniforms){
   return new T.ShaderMaterial({vertexShader:flatVertex,fragmentShader:code,uniforms,depthTest:false,depthWrite:false});
 }
 export class Darkroom {
-  constructor(renderer) {
+  constructor(renderer,env) {
     this.r=renderer;
     const room=this.screen=new T.Scene();
     this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -157,7 +203,10 @@ export class Darkroom {
     this.scratch1=target();this.scratch2=target();
     const shared={beauty:U(this.main.texture),depthPass:U(this.main.depthTexture),clip:U(new T.Vector2()),texel:U(new T.Vector2())};
     this.blur=screenMaterial(bloomFilter,{source:U(null),offset:U(new T.Vector2()),cutoff:U(1)});
-    this.scatter=screenMaterial(scatter,{...shared,light:U(V()),gain:U(.1)});
+    this.scatter=screenMaterial(scatter,{...shared,light:U(V()),gain:U(.1),
+      fromLens:U(new T.Matrix4()),invFocus:U(new T.Vector2()),blocker:env.shadowDepth,
+      worldToLight:env.sunMatrix,medium:env.haze,sunDirection:env.sunVec,radiance:env.sunLux,
+      shadowInfo:env.shadowSize,seconds:env.clockTime,vapour:env.field});
     this.grade=screenMaterial(negative,{...shared,bloomSmall:U(this.small.texture),bloomLarge:U(this.large.texture),
       hazePass:U(this.shaft.texture),film:U(new T.Vector4()),lens:U(new T.Vector4()),fade:U(1),time:U(0),tint:U(V(1,1,1))});
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.grade);
@@ -169,7 +218,7 @@ export class Darkroom {
     if(m.samples!==samples){m.dispose();m.samples=samples;}
     m.setSize(w,h);
     const half=(fb,x)=>fb.setSize(max(1,Math.ceil(w/x)),max(1,Math.ceil(h/x)));
-    half(this.mirror,1.56);
+    half(this.mirror,samples>0||w*h>=3600000?1.18:1.56);
     half(this.scratch1,4);half(this.small,4);half(this.shaft,4);
     half(this.scratch2,12);half(this.large,12);
     this.grade.uniforms.texel.value.set(1/w,1/h);
@@ -195,7 +244,10 @@ export class Darkroom {
     const light=fx.light?V(...fx.light):s.f.u.sunVec.value.clone().multiplyScalar(1500).add(camera.position);
     light.project(camera);
     this.scatter.uniforms.light.value.set(light.x*.5+.5,light.y*.5+.5,light.z<1?1:-1);
-    this.scatter.uniforms.gain.value=fx.shaft;
+    const scatter=this.scatter.uniforms;
+    scatter.gain.value=fx.shaft;
+    scatter.fromLens.value.copy(camera.matrixWorld);
+    scatter.invFocus.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
     this.pass(this.shaft,this.scatter);
     g.film.value.set(fx.exposure,fx.bloom,fx.saturation,fx.warm);
     g.lens.value.set(fx.focus,fx.aperture,fx.vignette,fx.contrast);

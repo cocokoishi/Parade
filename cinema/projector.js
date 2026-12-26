@@ -28,7 +28,7 @@ class Projector {
     r.info.autoReset=false;
     this.reflection=new T.PerspectiveCamera();
     this.reflection.layers.enable(1);this.reflection.layers.enable(3);
-    const lab=this.lab=new Darkroom(r);
+    const lab=this.lab=new Darkroom(r,u);
     this.target=lab.main;
     const sky=new T.Mesh(new T.SphereGeometry(1,32,24),new T.ShaderMaterial({
       vertexShader:skyVertex,fragmentShader:skyFragment,uniforms:u,depthTest:true,depthWrite:false,side:T.BackSide

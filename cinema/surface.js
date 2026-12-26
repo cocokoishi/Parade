@@ -215,7 +215,11 @@ void main(){
   n=bump(n,vW,height,relief);
   float nv=max(.001,dot(n,v));
   float fresnel=pow(max(0.,1.-nv),4.);
-  rough=clamp(rough,.071,.98);
+  // Filter the specular lobe by the subpixel normal variance. Fine
+  // highlights on wet metal and glazed porcelain remain stable in a pan.
+  vec3 dxn=dFdx(n),dyn=dFdy(n);
+  float variance=min(.072,.21*(dot(dxn,dxn)+dot(dyn,dyn)));
+  rough=clamp(sqrt(rough*rough+variance),.071,.98);
   vec3 R=reflect(-v,n);
   vec3 env=skybox(R,rough);
   vec3 F0=mix(vec3(.038),base,metal);
@@ -235,6 +239,13 @@ void main(){
     vec3 intensity=power[j]/(light.w*light.w+d);
     col+=intensity*(brdf(base,n,v,l,rough,metal)+base*wrap*.23);
     if(kind>6.5&&kind<7.5)col+=intensity*pow(max(0.,dot(l,R)),156.)*3.;
+  }
+  if(kind==5. || kind==8. || kind==10.){
+    float coat=kind==8.?smoothstep(.28,.73,w.y):kind==5.?.46:.62;
+    float fres=.038+.96*fresnel;
+    vec3 film=skybox(R,.128)*fres;
+    film+=sunLux*brdf(vec3(.0),n,v,sunVec,.147,.0)*sh;
+    col=col*(1.-coat*fres)+coat*film;
   }
   col+=base*glow;
   if(kind>6.5&&kind<7.5) {

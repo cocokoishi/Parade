@@ -41,6 +41,11 @@ const cloakSurface=surface.replace('// HOOK_SURFACE',`
   base=mix(base,vec3(.59,.251,.069),sat(hem+line*.66));
   metal+=sat(hem)*.48;
   base*=.71+.29*smoothstep(.08,.19,vUV.y);
+  float canvas=texture2D(grit,vUV*vec2(11.7,6.8)).b-.5;
+  float seam=1.-smoothstep(.0005,.0038,abs(vUV.x-.5));
+  height+=.047*canvas+.46*seam;
+  base*=1.+.34*canvas;
+  rough-=.095*max(0.,canvas+.18);
 `);
 function cloak(f,parent,tint){
   const n=68,m=22;
@@ -107,6 +112,65 @@ function face(f,parent,tint,ceramic) {
     0x621816,'cloth');
   return head;
 }
+// The heel, welt and vamp share a last. The ankle is the origin so the
+// sole touches the floor at exactly the height used by the walking rig.
+function walkingBoot(f,parent,d){
+  const boot=group(parent);
+  const outline=(a,width,halfLength,forward)=>{
+    const z=cos(a),x=sin(a);
+    const across=Math.sign(x)*pow(abs(x),.79);
+    const toe=Math.sign(z)*pow(abs(z),.87);
+    return [across*width*(.93+.075*z+.05*cos(3*a)),forward+halfLength*toe];
+  };
+  const upper=f.geo('boot-vamp',()=>skin(40,28,(u,v)=>{
+    const a=u*TAU;
+    const [w,y,length,z]=curve([
+      [.072,-.083,.151,.054],[.074,-.059,.15,.055],[.072,-.033,.146,.054],
+      [.068,-.012,.133,.039],[.064,.004,.105,.021],[.064,.026,.076,.001],
+      [.068,.046,.072,-.007],[.069,.068,.073,-.006],[.074,.084,.076,-.006]
+    ],v);
+    const fold=.0037*sin(v*47+sin(3*a))*smooth(.2,.71,v);
+    const [x,p]=outline(a,w+fold,length+fold,z);
+    return [x,y,p];
+  }));
+  const sole=f.geo('boot-sole',()=>skin(40,9,(u,v)=>{
+    const q=.935+.066*smooth(0,.3,v)*(1-smooth(.71,1,v));
+    const [x,z]=outline(u*TAU,.076*q,.154*q,.055);
+    const arch=.011*max(0,1-abs(z-.015)*24);
+    return [x,-.104+.031*v+arch*(1-v)+.014*smooth(.135,.21,z),z];
+  }));
+  f.mesh(boot,upper,0x38221b,'leather');
+  f.mesh(boot,sole,0x171619,'paint');
+  const edge=f.geo('boot-welt',()=>skin(44,7,(u,v)=>{
+    const [x,z]=outline(u*TAU,.074+.003*cos(TAU*v),.152+.003*cos(TAU*v),.055);
+    return [x,-.073+.004*sin(TAU*v)+.009*smooth(.135,.21,z),z];
+  }));
+  f.mesh(boot,edge,0x97613a,'leather');
+  const soleFace=f.geo('boot-tread',()=>skin(40,2,(u,v)=>{
+    const [x,z]=outline(u*TAU,.072*v,.15*v,.055);
+    return [x,-.102+.013*smooth(.135,.21,z),z];
+  }));
+  f.mesh(boot,soleFace,0x161216,'leather');
+  f.drum(boot,0,.048,-.006,.073,.026,0x563420,'leather',30,1.015);
+  f.block(boot,d*.073,.05,-.005,.008,.032,.041,mat.brass,'metal');
+  f.block(boot,d*.079,.05,-.005,.004,.018,.03,0x37201c,'leather');
+  f.cord(boot,[[-.008,.027,-.072],[0,.08,-.084],[0,.108,-.074],[0,.089,-.063]],.007,0x47261a,'leather',5,12);
+  return boot;
+}
+
+function paddedSleeve(f,parent,tint,cuff){
+  const geo=f.geo(cuff?'sleeve-lower':'sleeve-upper',()=>skin(32,26,(u,v)=>{
+    const a=u*TAU;
+    const twist=2.73*sin(a+.62)+1.55*cos(a*3+.24);
+    const loose=.23+.77*(cuff?smooth(.35,1,v):1-smooth(0,.63,v));
+    const crease=.073*sin(31*v+twist)+.052*cos(43*v+2.07*twist)+.04*sin(5*a+v*3.5);
+    const radius=(cuff?1.+.32*v:1.02+.112*v)+loose*crease+.068*sin(v*PI);
+    return [sin(a)*radius,v-.5,cos(a)*radius];
+  }));
+  return f.mesh(parent,geo,tint,'cloth');
+}
+
+
 function joint(a,b,length,d=1){
   const mid=a.clone().lerp(b,.5);
   const axis=V().subVectors(a,b).normalize();
@@ -133,6 +197,16 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
     f.block(pouch,d*.089,-.011,-.079,.013,.157,.012,0x452411,'leather');
     f.orb(pouch,d*.089,-.046,-.09,.008,mat.brass);
   }
+  const rivets=f.batch(pouch);
+  for(const d of [-1,1]){
+    for(let j=0;j<4;j++)rivets.dot(.093*d,-.044+j*.035,-.089,.0037,0xc68939);
+    rivets.dot(.109*d,.069,-.071,.0063,0xdfa759);
+    f.cord(pouch,[[.115*d,-.069,-.047],[.127*d,.023,-.043],[.119*d,.082,-.033]],.0035,0x9f6035,'leather');
+  }
+  for(let j=0;j<19;j++)rivets.box((j-9)*.0119,-.013,-.0675,.0066,.0019,.0016,0xca9a65,'cloth');
+  rivets.box(0,-.026,-.088,.049,.024,.008,0x46241a,'leather');
+  rivets.box(0,-.023,-.093,.007,.024,.004,mat.brass,'metal');
+  rivets.seal();
   for(let i=0;i<5;i++)fast.dot(.006,.436-i*.081,.174-i*.002,.012,mat.brass);
   fast.ring(0,.097,.0,.221,.114,0x362019,'leather',36,PI/2);
   fast.box(0,.101,.199,.086,.053,.019,mat.brass,'metal');
@@ -148,16 +222,13 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
   const sash=scarf?streamer(f,body,.04,.572,-.106,1.44,.139,tint,.7,.222):null;
   if(sash)sash.flag.rotation.y=PI/2;
   const limbs=[-1,1].map(d=>{
-    const boot=group(root);
-    f.block(boot,0,-.043,.058,.135,.099,.289,skinTint,'leather',true);
-    f.block(boot,0,-.087,.059,.143,.034,.29,0x12151b,'paint',true);
-    f.drum(boot,0,.008,-.007,.071,.113,skinTint,'leather');
+    const boot=walkingBoot(f,root,d);
     const gloveGroup=glove(f,root,d,!carry&&d===1);
     const limb=(colour,kind,n=16,taper=.88)=>f.mesh(root,f.cylinder(n,taper),colour,kind);
     return {d,boot,hand:gloveGroup,thigh:limb(0x20242c,'cloth'),shin:limb(skinTint,'leather',16,1.222),
       knee:f.orb(root,0,0,0,.076,skinTint,'leather'),shoulder:f.orb(root,0,0,0,.09,tint,'cloth'),
-      sleeve:limb(tint,'cloth',24,1.14),elbow:f.orb(root,0,0,0,.091,tint,'cloth'),
-      cuff:limb(tint,'cloth',22,1.38),strap:limb(0x4a2919,'leather',18,1.)};
+      sleeve:paddedSleeve(f,root,tint,false),elbow:f.orb(root,0,0,0,.091,tint,'cloth'),
+      cuff:paddedSleeve(f,root,tint,true),strap:limb(0x4a2919,'leather',18,1.)};
   });
   const light=carry?lantern(f,root,{detail:false}):null;
   function move(t,phase=0,{stride=0,wind=.6,lean=0,raise=.11,look=0,nod=.0,reach=null,arms=0,glow=1}={}){
