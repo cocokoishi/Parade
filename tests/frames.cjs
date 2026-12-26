@@ -25,6 +25,14 @@ async function exercise() {
       const g = frame.getContext('2d', { willReadFrequently: true });
       let depth = 0, checked = 0;
       const save = g.save.bind(g), restore = g.restore.bind(g);
+      // The logical sizes of cached prints are independent of their bitmap
+      // sizes. In particular a compact skyline must still centre on the iris.
+      const drawImage = g.drawImage.bind(g);
+      g.drawImage = (img,...args) => {
+        if (args.length === 2) throw Error('Drawing a plate without a destination size');
+        if (args[0] === -728 && (args[2] !== 1456 || args[3] !== 1456)) throw Error('Off-centre skyline');
+        drawImage(img,...args);
+      };
       g.save = () => { depth++; save(); };
       g.restore = () => { if (depth <= 0) throw Error('Restore without save'); depth--; restore(); };
       for (const [w,h,still] of [[480,270,false],[240,462,true]]) {

@@ -35,7 +35,7 @@ const Finale = (() => {
     const rX=773+p*.34,rY=361+94*cos(t*.8);
     if (Ink.compact) {
       const carp=cached('glass-fish',648,286,q=>Tide.fish(q,330,125,562,2.74,0,1,3));
-      at(q,rX,rY,1,1,-.56+.08*sin(t));q.drawImage(carp,-324,-143);q.restore();
+      at(q,rX,rY,1,1,-.56+.08*sin(t));q.drawImage(carp,-324,-143,648,286);q.restore();
     } else Tide.fish(q,rX,rY,574,t,-.56,1,3);
     orbit(q,590,.67,.55,t,ink,12);
     q.restore();
@@ -67,7 +67,7 @@ const Finale = (() => {
       const k=fract(t*.217+j/3), z=.79+k*k*1.94;
       g.save();g.globalAlpha=sin(k*PI)*.89;
       at(g,0,0,z,z,(j%2?1:-1)*k*.53);
-      g.drawImage(skyline,-728,-728);
+      g.drawImage(skyline,-728,-728,1456,1456);
       g.restore();g.restore();
     }
     circle(g,0,0,339,red);
@@ -85,7 +85,7 @@ const Finale = (() => {
     Watcher.draw(g,0,0,513,(1-grow)*.37*cos(t),.12,0,1.16+kick*.33+grow*1.32);
     if(!still && grow>.03) {
       g.save();g.globalAlpha=smooth(.03,.54,grow);
-      at(g,0,0,.16,.16,t*.72);g.drawImage(skyline,-728,-728);
+      at(g,0,0,.16,.16,t*.72);g.drawImage(skyline,-728,-728,1456,1456);
       circle(g,0,0,298,red);
       Watcher.draw(g,0,0,436);g.restore();g.restore();
     }

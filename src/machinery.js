@@ -141,7 +141,7 @@ const Machinery = (() => {
     }
     const city=worldPlate(ink,paper,red,mid);
     at(g,0,0,1,1,t*.27);
-    g.drawImage(city,-728,-728);
+    g.drawImage(city,-728,-728,1456,1456);
     g.restore();
     circle(g,0,0,244,paper);
     circle(g,0,0,215,red);

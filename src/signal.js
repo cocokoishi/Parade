@@ -56,7 +56,7 @@ const Signal = (() => {
       flakes(q, 15, 13, 560, 386, .37);
     });
     at(g, x, y, size / 592, size / 592, angle);
-    g.drawImage(shell, -296, -211);
+    g.drawImage(shell, -296, -211, 592, 422);
     for (let j = 0; j < 2; j++) {
       const a = t * (j ? 1 : -.4) + j + pos;
       line(g, 218, -121 + 100 * j, 218 + 19 * cos(a), -121 + 100 * j + 19 * sin(a), 4, red);
@@ -140,7 +140,7 @@ const Signal = (() => {
         const x = j * 486 + dx;
         if (abs(x) > cx + 440) continue;
         circle(g, x, y, 132 + kick * 7, paper);
-        if (i !== 0) g.drawImage(eye, x - 225, y - 166);
+        if (i !== 0) g.drawImage(eye, x - 225, y - 166, 450, 302);
         else Watcher.draw(g, x, y, 388, -.68 * cos(t + j), .18, 0, 1.2 + kick * .5);
         cross(g, x + 243, y, 20, paper, 3.6);
       }
