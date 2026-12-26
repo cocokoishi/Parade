@@ -8,11 +8,13 @@ An unofficial HTML music film for Susumu Hirasawa’s *Parade*. I’m cocokoishi
 
 [楽曲を開く · 网易云音乐 · NetEase Cloud Music](https://music.163.com/#/song?id=28872585)
 
+**[Parade.html](./Parade.html)** · 右上のダウンロードボタンで保存 / 点击文件页右上角的下载按钮 / Download the raw file and open it in a browser
+
 ## 日本語
 
 赤い太陽がまばたきすると、テレビや時計の頭を持つ人々が歩き出す。街は時計の文字盤になり、鯉は空を泳ぎ、四枚の機械の翅が開く。最後に残るのは、一人の行進者と小さな光点。
 
-1. このリポジトリをダウンロードして展開し、`index.html` をブラウザで開きます。右上の **JP / EN / 中文** で言語を変更できます。初期表示は日本語です。
+1. `Parade.html` を保存して開くか、リポジトリを展開して `index.html` を開きます。右上の **JP / EN / 中文** で言語を変更できます。初期表示は日本語です。
 2. **再生** を押します。音源がない場合は NetEase の公式埋め込みプレーヤーが開きます。音が出ないときは **音源** からプレーヤーを操作してください。配信状況やブラウザの設定によっては再生できない場合があります。
 3. 正確に同期させるには **音源 → 音声ファイルを選択** から、お手元の音源を読み込みます。ファイルを画面にドロップすることもできます。音声は端末内で再生され、アップロードされません。
 
@@ -20,7 +22,7 @@ An unofficial HTML music film for Susumu Hirasawa’s *Parade*. I’m cocokoishi
 
 ## 中文
 
-下载并解压仓库，直接用浏览器打开 `index.html`。右上角可切换到中文。封面、镜头、字体图形和动画用原生 JavaScript、Canvas 2D、SVG 与 CSS 绘制。无需安装前端依赖、图片素材或独立显卡。
+单独下载 `Parade.html`，或解压整个仓库并打开 `index.html`。右上角可切换到中文。封面、镜头、字体图形和动画用原生 JavaScript、Canvas 2D、SVG 与 CSS 绘制。无需安装前端依赖、图片素材或独立显卡。
 
 - **联网播放**　点击播放后，如未找到本地音源，网页会打开网易云音乐官方播放器。若浏览器阻止自动播放，请在「音源」内点击官方播放器。可播放范围由平台决定。
 - **对时**　网易云组件独立控制音乐。听到开头时点击「画面归零」，也可用 ±0.25 秒微调。进度条控制画面。切换到本地音源后，暂停、跳转、循环都跟随音频。
@@ -29,7 +31,7 @@ An unofficial HTML music film for Susumu Hirasawa’s *Parade*. I’m cocokoishi
 
 ## English
 
-Download and extract the repository, open `index.html` in a browser, and choose **EN**. The film runs in plain JavaScript and Canvas 2D with an SVG title. It needs no build step or dedicated GPU.
+Save `Parade.html` on its own, or extract the repository and open `index.html`. Choose **EN**. The film runs in plain JavaScript and Canvas 2D with an SVG title. It needs no build step or dedicated GPU.
 
 - **Play** opens the official NetEase widget when no local copy is available. Playback depends on the service and browser. If music does not start, use the widget under **Audio**. It has its own clock. Select **Reset visuals** at the start of the track or nudge the film by 0.25 seconds.
 - For synchronized playback, choose a recording you have under **Audio**, or drag it onto the film. The file stays on your device. **Visuals only** runs the film without music.
@@ -55,6 +57,7 @@ The repository contains **no audio**. The optional commands below run locally. F
 | Command | Output |
 | --- | --- |
 | `python3 tools/pack.py` | `dist/Parade.html` · 音源なし / 联网单文件，无音频 / No recording |
+| `python3 tools/pack.py --standalone` | Refresh `Parade.html` in the repository without audio |
 | `./tools/prepare-audio.sh "/path/to/your.m4a"` | `local/parade.mp3` · ローカル音源 / 本地音源 / Local audio |
 | `python3 tools/pack.py --with-audio` | `local/Parade.local.html` · 個人用 / 私人离线版，含音频 / Private offline copy with audio |
 | `python3 tools/check-repo.py --history` | Check the Git index and reachable commits for recordings and embedded media |

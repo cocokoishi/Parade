@@ -22,7 +22,9 @@ def inline(script):
     return f'<script>\n{source}\n</script>'
 
 
-def build(private=False):
+def build(private=False, standalone=False):
+    if private and standalone:
+        raise ValueError("A tracked build must never contain a recording")
     page = read("index.html")
     page = page.replace('<link rel="stylesheet" href="style.css">',
                         f'<style>\n{read("style.css")}\n</style>')
@@ -30,6 +32,8 @@ def build(private=False):
     if '<script src=' in page or 'rel="stylesheet"' in page:
         raise ValueError("Unresolved local resource")
     target = ROOT / ("local/Parade.local.html" if private else "dist/Parade.html")
+    if standalone:
+        target = ROOT / "Parade.html"
     target.parent.mkdir(exist_ok=True)
     if target.parent.resolve() != target.parent:
         raise ValueError("Refusing to write into a symlinked directory")
@@ -50,13 +54,18 @@ def build(private=False):
                             encoding="utf-8", prefix="build-") as tmp:
         tmp.write(page)
     os.replace(tmp.name, target)
+    if not private:
+        target.chmod(0o644)
     print(f"{target.relative_to(ROOT)}  {target.stat().st_size:,} bytes")
     return target
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--with-audio", action="store_true",
-                        help="make only a private copy with your local MP3")
+    outputs = parser.add_mutually_exclusive_group()
+    outputs.add_argument("--with-audio", action="store_true",
+                         help="make only a private copy with your local MP3")
+    outputs.add_argument("--standalone", action="store_true",
+                         help="refresh the tracked, audio-free Parade.html")
     args = parser.parse_args()
-    build(args.with_audio)
+    build(args.with_audio, args.standalone)

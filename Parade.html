@@ -1,0 +1,3728 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#151612">
+  <meta name="description" content="平沢進「パレード」の非公式な映像作品。An unofficial, code-drawn music film for Parade.">
+  <title>パレード ｜ 平沢進</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e7351c'/%3E%3Cpath d='M1 16Q16 3 31 16Q16 29 1 16Z' fill='%23f1ecdc'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23151612'/%3E%3C/svg%3E">
+  <style>
+:root {
+  --ink: #151612;
+  --red: #e7351c;
+  --paper: #f1ecdc;
+  --gutter: clamp(22px, 4.25vw, 7.2rem);
+  --progress: 0%;
+  --ui: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "Microsoft YaHei", sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font: 100%/1.4 var(--ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+html, body { overflow: hidden; overscroll-behavior: none; height: 100%; }
+button, input { font: inherit; color: inherit; background: transparent; padding: 0; border: 0; margin: 0; border-radius: 0; cursor: pointer; }
+button { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid #fc6040; outline-offset: 4px; }
+button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+[hidden], .symbols { display: none !important; }
+.icon { display: block; width: 1.45rem; height: 1.45rem; fill: none; stroke-width: 1.8; stroke: currentColor; stroke-linejoin: round; stroke-linecap: round; }
+.icon-btn { min-width: 40px; min-height: 42px; transition: color .16s; }
+.icon-btn:hover, #audio-mode:hover, [aria-expanded=true] { color: #ff5b40; }
+#screen, #film, #grain, #screen::after { position: absolute; inset: 0; height: 100%; width: 100%; }
+#screen { isolation: isolate; user-select: none; -webkit-user-select: none; }
+#film { z-index: 0; display: block; cursor: pointer; touch-action: manipulation; }
+#grain { z-index: 2; pointer-events: none; opacity: .53; }
+#screen::after {
+  z-index: 3;
+  background: linear-gradient(#08080999, transparent 16%, transparent 78%, #080809b3 100%);
+  content: ""; pointer-events: none; transition: opacity .28s;
+}
+.title-mode #screen::after, .immersive #screen::after { opacity: 0; }
+.mast, .transport { position: absolute; z-index: 4; left: max(env(safe-area-inset-left), var(--gutter)); right: max(env(safe-area-inset-right), var(--gutter)); display: flex; align-items: center; color: var(--paper); }
+.mast { justify-content: space-between; top: max(env(safe-area-inset-top), 4.5%); }
+.title-mode .mast { color: var(--ink); }
+#home { text-align: left; gap: .91rem; }
+.seal { width: clamp(43px, 3.6vw, 68px); aspect-ratio: 1; }
+.artist { display: grid; gap: .3em; line-height: 1.17; }
+.artist strong { font-size: clamp(1.125rem, 1.41vw, 1.625rem); letter-spacing: .12em; font-weight: 800; }
+.artist > span { font: 700 clamp(.75rem, .76vw, .91rem)/1.25 var(--ui); letter-spacing: .137em; }
+:lang(en) .artist strong { letter-spacing: .03em; }
+#languages { display: flex; align-items: center; gap: clamp(10px, 1.36vw, 28px); }
+#languages button { font-size: .91rem; line-height: 1.2; letter-spacing: .08em; min-height: 43px; min-width: 29px; position: relative; }
+#languages button::before { content: ""; position: absolute; bottom: 3px; width: 0; height: 3px; background: var(--red); transition: width .18s; }
+#languages button:hover::before, #languages button[aria-pressed=true]::before { width: 100%; }
+#languages button[aria-pressed=true] { font-weight: 850; }
+.title-card {
+  position: absolute; z-index: 1;
+  top: 45.5%; transform: translateY(-50%);
+  left: 7.2%; width: min(37.45%, 75vh);
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.title-mode .title-card { opacity: 1; visibility: visible; }
+.title-card h1 { line-height: 0; }
+.wordmark { width: 100%; }
+.roman { display: flex; align-items: center; gap: 1.28em; margin: 2.3vh 0 0 .29vw; }
+.roman i { display: block; width: 3.55vw; height: clamp(3px, .31vw, 6px); background: var(--red); }
+.roman span { font-size: clamp(1rem,1.49vw,2.1rem); line-height: 1.2; font-weight: 800; letter-spacing: .58em; }
+html[lang=zh-Hans] .roman span { letter-spacing: .24em; }
+#enter {
+  gap: 1.1em; font-size: clamp(1.03rem, 1.29vw, 1.5rem); line-height: 1.2; letter-spacing: .2em;
+  margin: clamp(21px, 6.2vh, 6rem) 0 0 .25vw; pointer-events: auto;
+}
+.play-disc {
+  display: grid; place-items: center; color: var(--paper); width: clamp(58px, 5.1vw, 6rem);
+  border-radius: 50%; aspect-ratio: 1; background: var(--red); transition: transform .25s, background-color .25s;
+}
+.play-disc .icon { width: 42%; height: 42%; }
+#enter:is(:hover, :focus-visible) .play-disc { background: var(--ink); transform: scale(1.07); }
+#enter:active .play-disc { transform: scale(.94); }
+.chrome { transition: opacity .23s; }
+.immersive .chrome { opacity: 0; pointer-events: none; }
+.immersive, .immersive #film { cursor: none; }
+.transport { gap: clamp(8px, 1vw, 1.7rem); bottom: max(env(safe-area-inset-bottom), 2.74%); height: 45px; }
+.transport time { font: 500 .88rem/1 var(--mono); letter-spacing: .045em; font-variant-numeric: tabular-nums; }
+#toggle { margin-left: -9px; }
+#toggle .icon { width: 1.54rem; height: 1.54rem; }
+.title-mode #toggle { display: none; }
+#full { margin-right: -7px; }
+.divider { width: 1px; background: #f1ecdc4a; height: 18px; margin: 0 .5vw; }
+#volume { position: relative; }
+#volume-wrap {
+  position: absolute; left: 50%; bottom: 91%; transform: translateX(-50%);
+  background: #151612f5; padding: 18px 15px;
+  opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s;
+}
+#volume:hover #volume-wrap, #volume:focus-within #volume-wrap { opacity: 1; visibility: visible; }
+#gain { writing-mode: vertical-lr; direction: rtl; accent-color: var(--red); height: 100px; width: 16px; display: block; }
+#audio-mode { gap: .63em; min-height: 40px; font-size: .875rem; letter-spacing: .1em; }
+#track, #chapters, #seek { position: absolute; width: 100%; left: 0; }
+.timeline { min-width: 32px; position: relative; height: 100%; display: flex; align-items: center; flex: 1; margin: 0 .45vw; }
+#seek { opacity: 0; height: 100%; margin: 0; appearance: none; touch-action: none; }
+#seek::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+#seek::-moz-range-thumb { width: 1px; border: none; }
+#track { background: #f1ecdc66; height: 2px; }
+.timeline:focus-within #track { outline: 1px solid var(--paper); outline-offset: 5px; }
+.played, .knob { position: absolute; background: #f3442a; }
+.played { width: var(--progress); height: 100%; }
+.knob { left: var(--progress); top: 50%; transform: translate(-50%, -50%); width: 11px; height: 11px; border-radius: 50%; z-index: 1; transition: transform .2s; }
+.timeline:hover .knob { transform: translate(-50%, -50%) scale(1.35); }
+#chapters i { display: block; position: absolute; width: 1px; top: -4px; height: 8px; background: #f1ecdcad; }
+#seek-label {
+  position: absolute; bottom: 90%; padding: .4rem .69rem; background: var(--ink); color: var(--paper);
+  font: 500 .84rem var(--mono); transform: translateX(-50%); white-space: nowrap;
+}
+.panel, #notice {
+  position: absolute; z-index: 6; background: #161713fc; color: var(--paper);
+  font-size: 1rem; bottom: max(12.6%, calc(env(safe-area-inset-bottom) + 62px));
+}
+.panel {
+  width: min(400px, 100% - 2 * var(--gutter)); max-height: 77%;
+  right: max(env(safe-area-inset-right), var(--gutter));
+  padding: 1rem 1.25rem 1.3rem; overflow: auto;
+  border-top: 3px solid var(--red); box-shadow: 0 8px 36px #0a090939;
+}
+.panel-heading, .switch, #sync-buttons { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.switch.narrow, #source.intro .choices, #source.intro #source-tip, #source.intro > a { display: none; }
+.panel-heading { margin: -.25em -.45em .52em 0; }
+h2 { font-size: 1.09rem; line-height: 1.4; letter-spacing: .1em; }
+.panel p { margin: .7rem 0 .45rem; color: #cbc7bb; font-size: .895rem; line-height: 1.6; }
+.panel a { display: inline-block; color: var(--paper); font-size: .9rem; margin-top: .7rem; text-underline-offset: .25em; }
+.switch, .choices button { padding: .76em 0; border-block-start: 1px solid #f1ecdc3b; cursor: pointer; }
+.switch { margin-top: .81rem; }
+.switch input { appearance: none; border: 1.3px solid; width: 36px; height: 20px; border-radius: 12px; position: relative; }
+.switch input::before { content: ""; position: absolute; width: 12px; height: 12px; background: var(--paper); border-radius: 50%; top: 3px; left: 3px; }
+.switch input:checked { background: var(--red); border-color: var(--red); }
+.switch input:checked::before { left: 19px; }
+#notice { left: 50%; transform: translateX(-50%); padding: .65em 1.12em; text-align: center; max-width: 95%; width: max-content; font-size: .93rem; pointer-events: none; }
+#notice:empty { display: none; }
+.choices button { display: flex; width: 100%; gap: .7rem; justify-content: start; font-weight: 500; text-align: left; }
+.choices button::before { content: ""; width: .5rem; height: .5rem; border: 1px solid #f1ecdc83; border-radius: 50%; flex-shrink: 0; }
+.choices button[aria-pressed=true]::before { background: #f2442c; border-color: #f2442c; }
+.choices button:hover, .panel a:hover, #sync-buttons button:hover { color: #ff6c50; }
+#widget { height: 86px; position: relative; }
+#widget iframe { display: block; border: 0; width: 100%; height: 100%; }
+#sync-buttons { margin: .8rem 0; gap: .23em; }
+#sync-buttons button { font-size: .875rem; min-height: 34px; border: 1px solid #f1ecdc48; min-width: 4.8em; padding: .3rem .6rem; }
+#resync { flex: 1; }
+body:not(.title-mode) .mast, body:not(.title-mode) .transport { text-shadow: 0 2px 5px #0a0a0ada; }
+body:not(.title-mode) .chrome svg { filter: drop-shadow(0 1px 2px #15161285); }
+@media (max-aspect-ratio: 1019/1000) {
+  .mast { top: max(env(safe-area-inset-top), 2%); }
+  .seal { width: 40px; }
+  .artist { font-size: .9rem; }
+  .artist strong { font-size: 1rem; }
+  .artist > span { font-size: .71rem; letter-spacing: .075em; }
+  #home { gap: .55rem; }
+  #languages { gap: 6px; }
+  #languages button { font-size: .82rem; min-width: 32px; }
+  .title-card {
+    width: min(75%, 43vh); left: 50%; top: 54.2%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .title-card h1 { width: 100%; }
+  .roman { justify-content: center; gap: .75rem; margin: 1.18vh 0 0; }
+  .roman span { font-size: clamp(.83rem, 1.75vh, 1.16rem); padding-left: .58em; }
+  .roman i, .roman::after { content: ""; display: block; width: 24px; height: 2px; background: var(--red); }
+  #enter { font-size: 1rem; margin: 2.3vh 0 0; gap: .83em; }
+  .play-disc { width: clamp(42px, 6.3vh, 74px); }
+  .transport { bottom: max(env(safe-area-inset-bottom), 1.62%); height: 44px; }
+}
+@media (max-width: 760px) {
+  :root { --gutter: max(16px, 4vw); }
+  .transport { gap: 5px; }
+  .transport .icon-btn, #audio-mode { min-width: 34px; }
+  .transport .icon { width: 1.31rem; height: 1.31rem; }
+  .transport time { font-size: .763rem; letter-spacing: 0; }
+  .divider, #audio-mode span { display: none; }
+  .timeline { margin: 0 6px; }
+  #chapters i { height: 5px; top: -2px; }
+  #gain { height: 75px; }
+  .panel { padding-inline: 1rem; }
+  #sync-buttons button { padding-inline: .2rem; }
+}
+@media (max-width: 500px) {
+  #languages { gap: 2px; }
+  #home { gap: .39rem; }
+  .artist > span { font-size: .648rem; }
+  .artist strong { font-size: .98rem; }
+  #volume { display: none; }
+  .switch.narrow { display: flex; }
+  .shortcuts { display: none; }
+  #sync-buttons button { font-size: .81rem; }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 102/100) {
+  .seal { width: 35px; }
+  .artist strong { font-size: .96rem; }
+  .artist > span { font-size: .66rem; }
+  .mast { top: max(env(safe-area-inset-top), 1.55%); }
+  .transport { bottom: max(env(safe-area-inset-bottom), .29%); height: 40px; }
+  .title-card { top: 44%; width: min(37%, 63vh); }
+  #enter { margin-top: 4.5vh; font-size: 1rem; }
+  .play-disc { width: clamp(37px, 10.6vh, 55px); }
+  .roman { margin-top: 2vh; }
+  .roman span { font-size: .88rem; }
+  .transport { background: linear-gradient(transparent, #151612b5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+.calm *, .calm *::before { transition: none !important; }
+.calm #enter .play-disc { transform: none; }
+
+</style>
+</head>
+<body class="title-mode">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.4v17.2a.8.8 0 0 0 1.23.68l13.9-8.6a.8.8 0 0 0 0-1.36l-13.9-8.6A.8.8 0 0 0 6 3.4Z" stroke="none" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.6 8.4a5 5 0 0 1 0 7.2M18.2 5.6a9 9 0 0 1 0 12.8"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 9v6"/></symbol>
+      <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+      <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 5v6h6M3.4 10a9 9 0 1 1 1 8"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 4v16"/><path d="M19 4 7 12l12 8z" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+  <main id="screen">
+    <canvas id="film" role="img" aria-label="赤い太陽の中の眼と、鉄塔の街を行進する人々"></canvas>
+    <div id="grain" aria-hidden="true"></div>
+    <header class="mast chrome">
+      <button type="button" id="home" aria-label="タイトルに戻る">
+        <svg class="seal" viewBox="0 0 64 64" aria-hidden="true">
+          <g fill="currentColor">
+            <path id="ray" d="M29 1h6l-2 16h-2zM29 63h6l-2-16h-2z"/>
+            <use href="#ray" transform="rotate(15 32 32)"/><use href="#ray" transform="rotate(-15 32 32)"/>
+            <use href="#ray" transform="rotate(30 32 32)"/><use href="#ray" transform="rotate(-30 32 32)"/>
+            <use href="#ray" transform="rotate(45 32 32)"/><use href="#ray" transform="rotate(-45 32 32)"/>
+            <path d="M0 32Q32 2 64 32Q32 62 0 32M7 32Q32 53 57 32Q32 11 7 32" fill-rule="evenodd"/>
+          </g>
+          <circle cx="32" cy="32" r="9.7" fill="#e7351c"/><circle cx="32" cy="32" r="4.2" fill="currentColor"/>
+        </svg>
+        <span class="artist">
+          <strong data-string="artist">平沢 進</strong>
+          <span data-string="byline">SUSUMU HIRASAWA</span>
+        </span>
+      </button>
+      <nav id="languages" aria-label="言語">
+        <button lang="ja" type="button" data-lang="ja" aria-label="日本語" aria-pressed="true">JP</button>
+        <button lang="en" type="button" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button lang="zh-Hans" type="button" data-lang="zh" aria-label="简体中文" aria-pressed="false">中文</button>
+      </nav>
+    </header>
+    <section class="title-card" aria-labelledby="film-name">
+      <h1 id="film-name" aria-label="パレード">
+        <svg class="wordmark" viewBox="0 0 516 124" fill="currentColor" role="presentation">
+          <path d="M30 27 61 31C56 65 47 93 26 119L0 103C17 81 26 56 30 27Z"/>
+          <path d="M70 35 96 24C110 44 124 78 132 105L101 117C96 92 83 55 70 35Z"/>
+          <circle cx="113" cy="17" r="12.65" stroke="#e7351c" stroke-width="8.7" fill="none"/>
+          <path d="M151 12h32v72c22-9 45-28 61-50l15 30c-25 30-53 46-91 57l-17-13z"/>
+          <path d="M273 50h117v28H273z"/>
+          <path d="M418 6h32v35q35 10 66 26l-14 30q-28-16-52-24v48h-32z"/>
+          <path d="m464 17 13-5 12 22-14 6zm20-8 14-5 12 21-14 6z"/>
+        </svg>
+      </h1>
+      <div class="roman" aria-hidden="true"><i></i><span data-string="title">PARADE</span></div>
+      <button type="button" id="enter">
+        <span class="play-disc"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>
+        <span data-string="play">再生</span>
+      </button>
+    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="source" class="panel chrome" aria-labelledby="source-name" hidden>
+      <div class="panel-heading">
+        <h2 data-string="source" id="source-name">音源</h2>
+        <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="provider" hidden>
+        <div id="widget"></div>
+        <p data-string="independent"></p>
+        <div id="sync-buttons">
+          <button type="button" data-sync="-0.25">−0.25 s</button>
+          <button type="button" id="resync" data-string="restartVisual"></button>
+          <button type="button" data-sync="0.25">+0.25 s</button>
+        </div>
+      </div>
+      <div class="choices">
+        <button type="button" id="online"><span data-string="cloud">网易云音乐</span></button>
+        <button type="button" id="recording"><span data-string="recording">ローカル音源</span></button>
+        <button type="button" id="browse" data-string="browse">音声ファイルを選択</button>
+        <button type="button" id="silent" data-string="silent">映像のみ</button>
+      </div>
+      <p id="source-tip"></p>
+      <a href="https://music.163.com/#/song?id=28872585" rel="noopener noreferrer" target="_blank" data-string="neteaseLink">网易云音乐で開く</a>
+    </section>
+    <section id="options" class="panel chrome" aria-labelledby="options-name" hidden>
+      <div class="panel-heading">
+        <h2 data-string="settings" id="options-name">上映設定</h2>
+        <button class="icon-btn" type="button" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <label class="switch"><span data-string="calm">動きを抑える</span><input type="checkbox" id="calm"></label>
+      <p data-string="motionTip"></p>
+      <label class="switch narrow"><span data-string="mute">消音</span><input type="checkbox" id="quiet"></label>
+      <label class="switch"><span data-string="repeat">リピート</span><input type="checkbox" id="repeat"></label>
+      <p class="shortcuts" data-string="shortcuts"></p>
+    </section>
+    <div class="transport chrome">
+      <button type="button" id="toggle" class="icon-btn"><svg class="icon"><use href="#i-play"/></svg></button>
+      <time id="elapsed">00:00</time>
+      <div class="timeline">
+        <div id="track"><div class="played"></div><div class="knob"></div></div>
+        <div id="chapters"></div>
+        <output id="seek-label" hidden></output>
+        <input type="range" min="0" max="344.067" value="0" step=".01" id="seek" aria-label="再生位置">
+      </div>
+      <time id="length">05:44</time>
+      <div class="divider"></div>
+      <button type="button" id="audio-mode" aria-controls="source" aria-expanded="false">
+        <svg class="icon"><use href="#i-music"/></svg><span data-string="source">音源</span>
+      </button>
+      <div id="volume">
+        <button type="button" id="mute" class="icon-btn"><svg class="icon"><use href="#i-sound"/></svg></button>
+        <div id="volume-wrap"><input type="range" min="0" max="100" value="85" step="1" id="gain" aria-label="音量"></div>
+      </div>
+      <button type="button" id="settings" class="icon-btn" aria-controls="options" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button type="button" id="full" class="icon-btn"><svg class="icon"><use href="#i-full"/></svg></button>
+    </div>
+    <input type="file" id="file" accept="audio/*,.m4a,.mp3,.ogg,.wav,.flac,.aac,.opus" hidden>
+    <audio id="soundtrack" preload="metadata" data-online></audio>
+    <noscript>この映像には JavaScript が必要です。 Please enable JavaScript. 请启用 JavaScript。</noscript>
+  </main>
+  <script>
+/* The common drawing desk. All coordinates in the illustration routines are
+   local. A seeded stream keeps the print identical when jumping to a frame. */
+'use strict';
+const Ink = (() => {
+  const TAU = Math.PI * 2, PI = Math.PI;
+  const { sin, cos, sqrt, abs, floor, min, max, pow, atan2, hypot } = Math;
+  const BLACK = '#151612', PAPER = '#f1ecdc', RED = '#e7351c';
+  const compact = navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2;
+  const clamp = (x, a = 0, b = 1) => min(max(x, a), b);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const fract = x => x - floor(x);
+  const ease = t => (t = clamp(t), t * t * (3 - 2 * t));
+  const smooth = (a, b, t) => ease((t - a) / (b - a));
+  const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+  function random(seed) {
+    let s = seed >>> 0 || 1;
+    return (a = 0, b = 1) => {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+      return mix(a, b, (s >>> 0) / 4294967296);
+    };
+  }
+  function layer(w, h, fn, scale = 1) {
+    const el = document.createElement('canvas');
+    el.width = Math.max(1, Math.ceil(w * scale));
+    el.height = Math.max(1, Math.ceil(h * scale));
+    const g = el.getContext('2d');
+    g.scale(scale, scale);
+    if (fn) fn(g, w, h);
+    return el;
+  }
+  function box(g, x, y, width, height, color) {
+    if (color) g.fillStyle = color;
+    g.fillRect(x, y, width, height);
+  }
+  function line(g, x, y, u, v, width, color) {
+    if (color) g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke();
+  }
+  function poly(g, points, color, width = 0, closed = true) {
+    g.beginPath();
+    for (let j = 0; j < points.length; j += 2) {
+      if (j) g.lineTo(points[j], points[j + 1]); else g.moveTo(points[0], points[1]);
+    }
+    if (closed) g.closePath();
+    if (width) { g.lineWidth = width; g.strokeStyle = color; g.stroke(); }
+    else { g.fillStyle = color; g.fill(); }
+  }
+  function arc(g, x, y, r, start, end, width, color) {
+    g.strokeStyle = color; g.lineWidth = width;
+    g.beginPath(); g.arc(x, y, r, start, end); g.stroke();
+  }
+  function circle(g, x, y, r, color, width = 0) {
+    if (width) { arc(g, x, y, r, 0, TAU, width, color); return; }
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = color; g.fill();
+  }
+  function oval(g, x, y, a, b, angle, color, width = 0) {
+    g.beginPath(); g.ellipse(x, y, a, b, angle, 0, TAU);
+    if (width) { g.strokeStyle = color; g.lineWidth = width; g.stroke(); }
+    else { g.fillStyle = color; g.fill(); }
+  }
+  function bezier(g, x0, y0, a, b, c, d, x, y, width, color) {
+    g.lineWidth = width; g.strokeStyle = color;
+    g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(a, b, c, d, x, y); g.stroke();
+  }
+  function at(g, x, y, sx, sy, angle = 0) {
+    g.save(); g.translate(x, y); if (angle) g.rotate(angle); g.scale(sx, sy);
+  }
+  function radial(g, a, from, to, width, color) {
+    line(g, cos(a) * from, sin(a) * from, cos(a) * to, sin(a) * to, width, color);
+  }
+  function ticks(g, r, n, length, width, color, major = 5, offset = 0) {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = TAU * i / n + offset, end = r + length * (i % major ? 0.35 : 1);
+      g.moveTo(cos(a) * r, sin(a) * r); g.lineTo(cos(a) * end, sin(a) * end);
+    }
+    g.stroke();
+  }
+  let grain, inkFlakes;
+  // A translucent two-scale print grain, including fibres, plate scuffs and pinholes.
+  function substrate() {
+    if (grain) return grain;
+    const r = random(56938), n = 640;
+    grain = layer(n, n, g => {
+      const image = g.createImageData(n, n), a = image.data;
+      let coarse = range(81 * 81, () => r(-1, 1));
+      for (let i = 0; i < n * n; i++) {
+        const x = i % n, y = floor(i / n), c = floor(y / 8) * 81 + floor(x / 8);
+        const b = mix(mix(coarse[c], coarse[c + 1], x % 8 / 8),
+          mix(coarse[c + 81], coarse[c + 82], x % 8 / 8), y % 8 / 8);
+        const d = (r() + r() - 1) * 36 + b * 8;
+        a[i * 4] = d < 0 ? 27 : 255;
+        a[i * 4 + 1] = d < 0 ? 20 : 252;
+        a[i * 4 + 2] = d < 0 ? 13 : 236;
+        a[i * 4 + 3] = abs(d);
+      }
+      g.putImageData(image, 0, 0);
+      for (let i = 0; i < 2800; i++) {
+        const x = r(0, n), y = r(0, n), a = r(-PI, PI), l = pow(r(), 5) * 11 + 1;
+        line(g, x, y, x + l * cos(a), y + l * sin(a), r(.3, 1.4),
+          r() > .53 ? '#130f0925' : '#fffae84b');
+      }
+      for (let i = 0; i < 510; i++) {
+        const x = r(0, n), y = r(0, n), d = r(.2, 1.35);
+        circle(g, x, y, d, r() > .48 ? '#12130d50' : '#fffcdf72');
+      }
+    });
+    return grain;
+  }
+  function flakes(g, x, y, w, h, opacity = 1) {
+    if (!inkFlakes) {
+      const r = random(91843);
+      inkFlakes = layer(512, 512, q => {
+        for (let i = 0; i < 6000; i++) {
+          const x = r(0, 512), y = r(0, 512);
+          q.globalAlpha = r(.24, .92);
+          oval(q, x, y, r(.2, .9), i % 18 ? r(.15, .65) : r(1, 2.3), r(-2, 2), PAPER);
+        }
+      });
+    }
+    g.save(); g.globalAlpha *= opacity;
+    box(g, x, y, w, h, g.createPattern(inkFlakes, 'repeat'));
+    g.restore();
+  }
+  // Registration cross and articulated camera iris, shared by the reels.
+  function cross(g, x, y, size, color, width = 1) {
+    line(g, x - size, y, x + size, y, width, color);
+    line(g, x, y - size, x, y + size, width, color);
+  }
+  function aperture(g, r, open, offset, n, fill, trim) {
+    const d = TAU / n;
+    for (let i = 0; i < n; i++) {
+      at(g, 0, 0, r, r, offset + d * i);
+      const u = open * cos(d), v = open * sin(d), k = 1.6 - open;
+      g.beginPath(); g.moveTo(open, 0); g.lineTo(u, v);
+      g.lineTo(cos(k + d), sin(k + d)); g.arc(0, 0, 1, k + d, k, true);
+      g.closePath(); g.fillStyle = fill; g.fill();
+      line(g, open, 0, cos(k), sin(k), .007, trim);
+      g.restore();
+    }
+  }
+  return { TAU, PI, sin, cos, sqrt, abs, floor, min, max, pow, atan2, hypot, BLACK, PAPER,
+    RED, compact, clamp, mix, fract, ease, smooth, range, random, layer, box, line, poly, arc,
+    circle, oval, bezier, at, radial, ticks, substrate, flakes, cross, aperture };
+})();
+
+</script>
+  <script>
+/* An engraved eye. Lids, sclera, iris fibres, pupil and glints live on
+   different plates so that the gaze, blink and dilation can be independent. */
+'use strict';
+const Watcher = (() => {
+  const { TAU, PI, sin, cos, pow, abs, min, max, mix, random, layer, BLACK: K, PAPER: W,
+    RED: R, at, line, circle, oval, poly, arc, ticks, radial, bezier, flakes } = Ink;
+  let iris, lids, white, halo;
+  const sweep = t => pow(max(0, sin(t * PI)), .91);
+  const rim = (t, side, d = 0) => {
+    const m = sweep(t), x = t * 994 - 497;
+    const slope = 25 - 43 * t - 10 * sin(3 * PI * t);
+    const upper = -202 * (1 + .27 * (.5 - t)) * m;
+    const lower = (141 + 74 * (t - .5)) * m + 13 * Math.exp(-((t - .06) ** 2) * 600);
+    return [x, slope + (side < 0 ? upper : lower) + side * d * (.14 + .86 * m)];
+  };
+  function path(g, blink) {
+    g.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64, lo = rim(t, 1), hi = rim(t, -1);
+      g.lineTo(hi[0], mix(hi[1], lo[1], blink));
+    }
+    for (let i = 64; i >= 0; i--) g.lineTo(...rim(i / 64, 1));
+    g.closePath();
+  }
+  function engraveIris(g) {
+    g.translate(214, 214);
+    const r = random(9289);
+    circle(g, 0, 0, 202, K);
+    circle(g, 0, 0, 194, '#d6cab0');
+    // The zigzag collarette divides the long ciliary strokes from the pupil.
+    const fold = a => 109 + 5 * sin(14 * a) + 9 * cos(27 * a) + 4 * sin(79 * a) + 3 * cos(132 * a);
+    for (let i = 0; i < 1840; i++) {
+      const a = i * TAU / 1840;
+      const f = fold(a), a1 = a + .022 * sin(a * 39), a2 = a + .014 * sin(22 * a);
+      const d = r(164, 209), h = r(88, 119), l = r(127, 177);
+      poly(g, [cos(a) * d, sin(a) * d, cos(a1) * l, sin(a1) * l,
+        cos(a2) * h, sin(a2) * h, cos(a1 + r(0, .021)) * l, sin(a1 + .008) * l],
+      i % 7 ? K : W);
+      const s = r(64, 90);
+      poly(g, [cos(a) * s, sin(a) * s, cos(a2) * f, sin(a2) * f,
+        cos(a + .023) * s, sin(a + .023) * s], K);
+      if (r() < .7) radial(g, a, f - r(1, 8), f + r(1, 15), r(.3, 1.6), W);
+      if (r() < .9) radial(g, a, r(148, 190), 195, r(.4, 2.4), K);
+      if (r() < .55) radial(g, a, r(74, 98), f + r(0, 10), .66, W);
+      if (i % 3 === 0) arc(g, 0, 0, r(126, 192), a, a + r(0, .12), .7, '#151612ad');
+    }
+    circle(g, 0, 0, 194, K, 6);
+    circle(g, 0, 0, 186, '#151612b3', 1.5);
+    circle(g, 0, 0, 83, K);
+    ticks(g, 82, 157, 12, 1.1, K);
+    for (let j = 0; j < 300; j++) {
+      const a = r(0, TAU), d = r(77, 191);
+      oval(g, cos(a) * d, sin(a) * d, r(.3, 1.6), r(.6, 3.8), a + PI / 2, j % 3 ? W : K);
+    }
+  }
+  function engraveWhite(g) {
+    g.translate(520, 236);
+    path(g, 0); g.clip(); g.fillStyle = W; g.fillRect(-520, -236, 1040, 430);
+    const r = random(424);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 620; i++) {
+        const t = (i + .3) / 621, d = abs(2 * t - 1);
+        const [x, y] = rim(t, s), l = r(.7, 1.1) * (16 + 128 * d * d + (s < 0 ? 54 : 0)) * sweep(t);
+        const w = (t - .5) * l * .72;
+        poly(g, [x - 2, y, x + w - 1, y - s * l * .52, x + w * 1.55, y - s * l, x + w + .8, y - s * l * .52, x + 1.6, y], K);
+      }
+      for (let j = 0; j < 41; j++) {
+        let start = r(.01, .25), end = start + r(.02, .23);
+        if (j % 2) [start, end] = [1 - end, 1 - start];
+        const a = j * 5;
+        g.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const t = mix(start, end, i / 15), [x, y] = rim(t, s, -a);
+          g.lineTo(x, y + r(-.7, .7));
+        }
+        g.lineWidth = r(.6, 1.6); g.strokeStyle = K; g.stroke();
+      }
+    }
+  }
+  function engraveLids(g) {
+    g.translate(628, 440);
+    const r = random(96231);
+    for (const s of [-1, 1]) {
+      const upper = s < 0;
+      const contour = (t, d) => {
+        const [x, y] = rim(t, s, d);
+        return [x + (t - .49) * d * .98, y + sin(PI * t * 2.6) * d * .065];
+      };
+      const band = (start, end, d, w, color, taper = 1) => {
+        const p = [];
+        for (let j = 0; j < 2; j++) {
+          for (let i = 0; i <= 80; i++) {
+            const q = j ? 1 - i / 80 : i / 80, t = mix(start, end, q);
+            const a = d + r(-.65, .65) + (j ? w * (1 - taper * (1 - sweep(q))) : 0);
+            p.push(...contour(t, a));
+          }
+        }
+        poly(g, p, color);
+      };
+      band(.001, .999, -4, upper ? 37 : 18, K, .2);
+      band(.007, .98, upper ? 25 : 21, upper ? 42 : 17, W, .5);
+      band(.014, .986, upper ? 38 : 19, upper ? 15 : 5, K);
+      band(.075, .971, upper ? 73 : 53, upper ? 9 : 4, K);
+      for (let i = 0; i < (upper ? 30 : 23); i++) {
+        const d = (upper ? 44 : 27) + i * 4.82;
+        const t = r(.02, .35), end = r(.7, .992);
+        band(t * i / 28, end, d, r(.5, 4.8) * (1 - i / 46), K, .8);
+        if (r() < .71) band(r(.012, .2), r(.46, .96), d + 2.2, 1.4, W);
+      }
+      for (let i = 0; i < 350; i++) {
+        const t = (i + .5) / 350, base = r(11, 53);
+        const d = r(.45, 1.12) * (upper ? 175 : 128) * (.68 + .32 * sin(PI * t));
+        const [x, y] = contour(t, base), [u, v] = contour(t + r(.02, .047) * (t < .5 ? -1 : 1), d);
+        poly(g, [x - 1.5, y, u, v, x + r(.2, 2.6), y], (i % 5 === 0) ? W : K);
+      }
+      // Splayed ends are cut like a line engraving rather than a soft shadow.
+      for (let i = 0; i < (upper ? 102 : 54); i++) {
+        const t = r(.082, .986), [x, y] = contour(t, r(1, 16));
+        const l = r(.2, 1) * (upper ? 102 : 69), lean = (t - .37) * 1.73;
+        g.beginPath(); g.moveTo(x - 4, y);
+        g.quadraticCurveTo(x + l * lean, y + s * l * .27, x + l * (lean + .14), y + s * l);
+        g.quadraticCurveTo(x + l * lean + 1, y + s * l * .27, x + r(2, 9), y);
+        g.fillStyle = K; g.fill();
+      }
+    }
+    for (let i = 0; i < 35; i++) {
+      const k = i % 2 ? 1 : -1, y = k * -18;
+      const x = k * r(480, 506), d = r(-1, 1);
+      bezier(g, x, y, x + k * 26, y + d * 11, x + k * 65, y + d * 33,
+        x + k * r(65, 125), y + d * r(20, 89), r(.4, 3), K);
+    }
+  }
+  function engraveHalo(g) {
+    g.translate(802, 802);
+    const r = random(449);
+    for (let i = 0; i < 432; i++) {
+      const a = i * TAU / 432, s = abs(sin(a));
+      const inner = 480 - 153 * s + 64 * abs(cos(a * 2)) + r(-46, 34);
+      const outer = (i % 18 === 0 ? 668 : r(483, 608)) + 52 * (1 - s);
+      if (outer <= inner + 4) continue;
+      const b = a + (i % 6 ? .0016 : .0045);
+      poly(g, [cos(a) * inner, sin(a) * inner, cos(a) * outer, sin(a) * outer,
+        cos(b) * inner, sin(b) * inner], i % 3 ? K : W);
+    }
+    circle(g, 0, 0, 456, K, 1.5);
+    circle(g, 0, 0, 475, K, 3);
+    circle(g, 0, 0, 483, K, 1.6);
+    circle(g, 0, 0, 503, W, 1);
+    ticks(g, 479, 192, 17, 2.2, K, 8);
+    ticks(g, 457, 60, -22, 4, K, 5);
+    for (let i = 0; i < 24; i++) {
+      const a = i * TAU / 24;
+      arc(g, 0, 0, 448, a + .02, a + .23, i % 4 ? 2.3 : 9, K);
+      circle(g, cos(a) * 519, sin(a) * 519, i % 3 ? 3 : 6, K);
+    }
+  }
+  function init() {
+    if (iris) return;
+    iris = layer(428, 428, engraveIris, 1.5);
+    white = layer(1040, 430, engraveWhite, Ink.compact ? .76 : 1.25);
+    lids = layer(1256, 880, engraveLids, Ink.compact ? .77 : 1);
+    halo = layer(1604, 1604, engraveHalo, Ink.compact ? .61 : 1);
+  }
+  function draw(g, x, y, width, gazeX = 0, gazeY = 0, blink = 0, dilation = 1, angle = 0) {
+    init();
+    at(g, x, y, width / 1000, width / 1000, angle);
+    const b = min(.998, max(0, blink));
+    g.save(); path(g, b); g.clip();
+    g.drawImage(white, -520, -236, 1040, 430);
+    const u = gazeX * 146, v = gazeY * 74 - 15;
+    at(g, u, v, 1, 1);
+    g.drawImage(iris, -214, -214, 428, 428);
+    circle(g, 0, 0, max(81, 91 * dilation), '#0c0e0c');
+    circle(g, -58 - u * .19, -48 - v * .15, 19, W);
+    circle(g, -83 - u * .19, -21 - v * .15, 6.2, W);
+    arc(g, 0, 0, 163, 3.68, 4.14, 6, W);
+    arc(g, 0, 0, 155, 3.96, 4.35, 2.4, W);
+    oval(g, 96, 84, 30, 6, -.69, '#fffde08a');
+    g.restore(); g.restore();
+    if (b < .012) g.drawImage(lids, -628, -440, 1256, 880);
+    else {
+      g.save(); g.beginPath(); g.rect(-650, -460, 1300, 918);
+      g.moveTo(-620, 449); g.lineTo(-620, 22);
+      for (let j = 0; j <= 52; j++) g.lineTo(...rim(j / 52, 1));
+      g.lineTo(620, -18); g.lineTo(620, 449); g.clip('evenodd');
+      g.translate(0, b * 152); g.scale(1, 1 - .91 * b);
+      g.drawImage(lids, -628, -440, 1256, 880); g.restore();
+      g.save(); g.beginPath(); g.moveTo(-620, 449); g.lineTo(-620, 26);
+      for (let j = 0; j <= 52; j++) g.lineTo(...rim(j / 52, 1, -4));
+      g.lineTo(620, -16); g.lineTo(620, 449); g.clip();
+      g.drawImage(lids, -628, -440, 1256, 880); g.restore();
+    }
+    g.restore();
+  }
+  function crown(g, x, y, width, angle = 0) {
+    init(); at(g, x, y, width / 1000, width / 1000, angle);
+    g.drawImage(halo, -802, -802, 1604, 1604); g.restore();
+  }
+  return { draw, crown, init };
+})();
+
+</script>
+  <script>
+/* Infrastructure: all structures are built from the same few steel sections.
+   A skyline can be baked into a plate, or rebuilt in perspective in the film. */
+'use strict';
+const City = (() => {
+  const { TAU, PI, sin, cos, pow, min, max, floor, mix, abs, random, layer, BLACK: K, PAPER: W,
+    RED: R, at, line, circle, box, oval, poly, arc, bezier, flakes } = Ink;
+  function truss(g, x, y, x1, y1, w, w1, count, stroke, color, both = true) {
+    const angle = Math.atan2(y1 - y, x1 - x) + PI / 2, h = Math.hypot(x1 - x, y1 - y);
+    at(g, x, y, 1, 1, angle);
+    line(g, -w, 0, -w1, -h, stroke * 1.8, color);
+    line(g, w, 0, w1, -h, stroke * 1.8, color);
+    for (let j = 0; j < count; j++) {
+      const a = j / count, b = (j + 1) / count, l = mix(w, w1, a), r = mix(w, w1, b);
+      const dir = j % 2 ? 1 : -1;
+      line(g, -l, -a * h, l, -a * h, stroke, color);
+      line(g, l * dir, -a * h, -r * dir, -b * h, stroke, color);
+      if (both) line(g, -l * dir, -a * h, r * dir, -b * h, stroke, color);
+    }
+    g.restore();
+  }
+  function pylon(g, x, y, height, color = K, kind = 0) {
+    at(g, x, y, height / 360, height / 360);
+    truss(g, 0, 0, 0, -196, 43, 12, 6, 1.6, color);
+    truss(g, 0, -196, 0, -260, 12, 10, 4, 1.4, color);
+    truss(g, 0, -260, 0, -360, 10, 1, 7, 1.5, color);
+    for (let i = 0; i < 3; i++) {
+      const d = 228 + i * 47, w = (i === 1 ? 70 : i ? 48 : 65) * (kind ? .74 : 1);
+      for (const s of [-1, 1]) {
+        truss(g, 0, -d, s * w, -d - 8, 10, 2, 5, 1.35, color, false);
+        line(g, 0, -d - 31, s * w, -d - 8, 1.2, color);
+        for (let j = 0; j < 2; j++) {
+          const u = (w - j * 9) * s, v = j ? 6 : 0;
+          line(g, u, -d - 8, u, -d + 15 + v, 1.6, color);
+          for (let k = 0; k < 5; k++) box(g, u - 2.65, -d - 5 + k * 3 + v, 5.3, 1.8, color);
+        }
+      }
+    }
+    for (let i = 0; i < 10; i++) {
+      const d = i * 18, w = mix(43, 12, d / 196);
+      line(g, -w, -d, w, -d - 18, 1.05, color);
+    }
+    line(g, -36, -340, 36, -340, 2, color);
+    line(g, 0, -317, 32, -340, 2, color); line(g, 0, -317, -32, -340, 2, color);
+    for (const s of [-1, 1]) line(g, s * 36, -347, s * 36, -340, 2, color);
+    line(g, 0, -355, 0, -372, 2, color);
+    circle(g, 0, -372, 3.8, R);
+    g.restore();
+  }
+  function wires(g, x, y, x1, y1, sag, n = 4, w = 1, color = K, seed = 4) {
+    const r = random(seed + 512), dx = x1 - x;
+    for (let i = 0; i < n; i++) {
+      const d = (i - (n - 1) / 2) * r(3, 10), u = y + d, v = y1 + d * 1.75;
+      const b = sag * r(.68, 1.27);
+      bezier(g, x, u, x + dx * .3, u * .65 + v * .35 + b,
+        x + dx * .68, u * .32 + v * .68 + b * .94, x1, v, r(.6, 1.4) * w, color);
+    }
+  }
+  function pole(g, x, y, size, color = K, tilt = 0) {
+    at(g, x, y, size / 420, size / 420, tilt);
+    poly(g, [-9, 0, -5, -425, 6, -425, 9, 0], color);
+    for (const d of [410, 381, 295]) {
+      const a = d === 381 ? 47 : 57;
+      box(g, -a, -d, a * 2, 5, color);
+      for (let j = -2; j <= 2; j++) {
+        const u = j * (a - 6) / 2;
+        line(g, u, -d, u, -d - 14, 3, color);
+        for (let k = 0; k < 3; k++) box(g, u - 4, -d - 5 - k * 4, 8, 3, color);
+        line(g, u, -d, 0, -d + 24, 1.8, color);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const q = 320 + (s > 0 ? 20 : -2);
+      line(g, 0, -q + 15, s * 28, -q + 15, 5, color);
+      box(g, s * 17 - 13, -q - 28, 26, 43, color);
+      box(g, s * 17 - 16, -q - 25, 32, 4, color);
+      for (let j = 0; j < 3; j++) line(g, s * 18 + j * 4, -q, s * 19 + j * 4, -373, 2, color);
+      bezier(g, s * 24, -381, 72 * s, -336, s * 57, -278, 0, -252, 2.4, color);
+      for (let j = 0; j < 6; j++) box(g, -9, -261 + 7 * j, 18, 3, color);
+    }
+    g.restore();
+  }
+  function antenna(g, x, y, s, color) {
+    at(g, x, y, s, s);
+    line(g, 0, 0, 0, -94, 2, color);
+    line(g, -9, 0, 0, -47, 1, color);
+    line(g, 9, 0, 0, -47, 1, color);
+    line(g, -35, -69, 33, -79, 2, color);
+    for (let j = -3; j <= 3; j++) line(g, j * 9 - 6, -79 - j, j * 9 + 6, -69 - j, 1.5, color);
+    g.restore();
+  }
+  function tank(g, x, y, s, color, light) {
+    at(g, x, y, s, s);
+    truss(g, 0, 0, 0, -47, 24, 21, 2, 2, color);
+    oval(g, 0, -83, 29, 10, 0, color);
+    box(g, -29, -83, 58, 43, color);
+    oval(g, 0, -40, 29, 6, 0, color);
+    for (let k = 0; k < 5; k++) box(g, -24 + k * 3, -82, 1 + k * .14, 39, light);
+    for (let j = 0; j < 3; j++) box(g, -32, -81 + j * 16, 64, 3, color);
+    g.restore();
+  }
+  function stack(g, x, y, h, w, ink, light, red) {
+    at(g, x, y, w / 20, h / 190);
+    poly(g, [-14, 0, -8, -190, 8, -190, 14, 0], ink);
+    for (let i = 0; i < 6; i++) {
+      const d = 189 - i * 24, v = 8 + i * .76;
+      if (i % 2 === 0 && red) box(g, -v, -d, v * 2, 18, R);
+      box(g, -v - 2, -d, v * 2 + 4, 3.3, ink);
+      box(g, -v + .8, -d + 4, 1.35, 17, light);
+    }
+    line(g, 7, -176, 12, 0, 1, light);
+    line(g, 10, -176, 15, 0, 1.3, ink);
+    for (let i = 0; i < 32; i++) {
+      const v = 6 + i * .16;
+      line(g, v, -175 + i * 5.5, v + 5, -175 + i * 5.5, 1.1, ink);
+    }
+    g.restore();
+  }
+  function facade(g, x, base, w, h, ink, light, r, detail) {
+    const y = base - h, pitch = w / (floor(w / r(6, 10)) + 1), cap = r(.05, .45) * w;
+    box(g, x, y, w + .5, h, ink);
+    box(g, x - 1, y, w + 2, 2.5, ink);
+    if (r() > .2) box(g, x + r(.1, .54) * w, y - r(4, 15), w * .31, 16, ink);
+    if (r() > .7) {
+      for (let i = 0; i < w; i += 6) box(g, x + i, y - 8, 1, 8, ink);
+      box(g, x, y - 8, w, 1, ink);
+    }
+    if (!detail) return;
+    if (r() > .27) {
+      box(g, x, y + 2, cap, h - 2, light);
+      for (let i = 0; i < cap; i += 2.7) box(g, x + i, y + 2, 1, h, ink);
+    }
+    const sheets = r() < .21;
+    for (let j = y + 6; j < base - 3; j += 9) {
+      if (sheets && r() > .4) box(g, x + 2, j, w - 4, 1.4, light);
+      else for (let i = x + 2; i < x + w - 2; i += pitch) {
+        if (r() > .74) box(g, i, j, pitch * .57, r(1, 4), light);
+      }
+    }
+    if (r() > .38) {
+      for (let j = 0; j < 3; j++) box(g, x + w - 4 - j * 2, y - 2, 1, h + 2, ink);
+      box(g, x + w - 2, y + 4, 1, h - 4, light);
+    }
+    const cx = x + w * r(.14, .85);
+    if (r() < .22) antenna(g, cx, y, r(.27, .92), ink);
+    else if (r() < .17) tank(g, cx, y + 2, r(.42, .87), ink, light);
+    else if (r() < .46) {
+      const d = r(18, 48);
+      box(g, cx, y - d, r(2, 6), d, ink);
+      box(g, cx - 1, y - d, 8, 3, ink);
+    }
+  }
+  function skyline(g, width, base, level, seed, ink, light, scale = 1, detail = true) {
+    const r = random(seed);
+    let x = -50;
+    while (x < width + 45) {
+      const w = r(13, 58) * scale, h = max(3, base - level(x) + r(-29, 36) * scale);
+      facade(g, x, base, w, h, ink, light, r, detail);
+      x += w - 1;
+    }
+  }
+  // Bell with a tapered throat, rolled lip, ribs and a suspended driver.
+  function horn(g, x, y, size, angle, side, ink = K, light = W, lining = R) {
+    at(g, x, y, size * side / 120, size / 120, angle);
+    box(g, -14, -11, 34, 22, ink);
+    oval(g, -14, 0, 5, 11, 0, ink);
+    for (let i = 0; i < 3; i++) box(g, i * 4, -13, 2, 26, light);
+    g.beginPath(); g.moveTo(12, -8);
+    g.bezierCurveTo(69, -8, 86, -19, 116, -56);
+    g.lineTo(116, 56); g.bezierCurveTo(86, 19, 69, 8, 12, 8);
+    g.closePath(); g.fillStyle = ink; g.fill();
+    for (let j = 0; j < 6; j++) {
+      const f = (j + 1) / 7;
+      bezier(g, 22, -8 + f * 9, 58, -6 + f * 5, 88, -18 + f * 14, 116, -54 + f * 56, j === 2 ? 3.4 : 1.25, light);
+    }
+    oval(g, 116, 0, 22, 59, 0, ink);
+    oval(g, 116, 0, 19, 56, 0, light);
+    oval(g, 116, 0, 17, 53, 0, ink);
+    oval(g, 119, 2, 13, 48, 0, lining);
+    oval(g, 112, 0, 9.5, 24, 0, ink);
+    line(g, 106, 0, 123, 0, 8, ink);
+    oval(g, 122, 0, 4, 8, 0, light);
+    g.restore();
+  }
+  function bridge(g, width, y, height, ink = K, light = W, fence = true) {
+    box(g, 0, y, width, height, ink);
+    box(g, 0, y + 4, width, 1.4, light);
+    box(g, 0, y + 18, width, 2, light);
+    for (let x = 0; x < width; x += 62) {
+      box(g, x, y + 5, 3, 12, light);
+      box(g, x + 5, y + 5, 1, 12, light);
+      circle(g, x + 13, y + 11, 1.6, light);
+      circle(g, x + 55, y + 11, 1.6, light);
+    }
+    if (!fence) return;
+    for (let x = 0; x < width; x += 26) box(g, x, y - 25, 2, 26, ink);
+    box(g, 0, y - 24, width, 2, ink); box(g, 0, y - 14, width, 1, ink);
+  }
+  return { truss, pylon, wires, pole, antenna, tank, stack, facade, skyline, horn, bridge };
+})();
+
+</script>
+  <script>
+/* One gait cycle spans two beats. The supporting shoe travels backwards
+   at the precise rate the body moves forwards. The knee is the intersection
+   of the two leg bones' reach circles. */
+'use strict';
+const March = (() => {
+  const { sin, cos, PI, TAU, abs, max, min, mix, floor, clamp, smooth, sqrt, fract, atan2,
+    BLACK: K, PAPER: W, RED: R, circle, line, arc, box, poly, oval, ticks, at } = Ink;
+  const STRIDE = 139;
+  function leg(g, phase, hip, ink, light, near) {
+    const p = fract(phase), a = (p - .5) * 2, air = p > .5 ? sin(a * PI) : 0;
+    const x = p < .5 ? STRIDE * (.25 - p) : STRIDE * (a - .5) / 2 - 13 * sin(TAU * a);
+    const y = -8 - air * (18 + 5 * sin(TAU * a));
+    const d = Math.hypot(x, y - hip), k = sqrt(max(1, 48 * 48 - d * d * .25));
+    const u = x / 2 + k * (y - hip) / d, v = (y + hip) / 2 - k * x / d;
+    at(g, 0, hip, 1, 1, -atan2(u, v - hip));
+    poly(g, [-12,-4, 12,-3, 10,27, 11,44, 7,54, -8,53, -7,47, -10,39], ink);
+    if (near) poly(g, [-10,16, -6,38, -6,51, -4,33], light);
+    g.restore();
+    at(g, u, v, 1, 1, -atan2(x - u, y - v));
+    poly(g, [-8,-5, 9,-3, 7,3, 8,8, 5,9, 7,11, 6,38, 10,47, -9,47, -7,40, -9,12, -6,3], ink);
+    if (near) {
+      poly(g, [-6,5, -4,32, -8,45, -3,35], light);
+      line(g, -6, 0, 5, 4, 1.2, light);
+    }
+    g.restore();
+    at(g, x, y, 1, 1, air * (.58 - .96 * a));
+    poly(g, [-7,-3, 6,-5, 7,1, 18,4, 19,7, 16,8, 4,8, 0,6, -1,8, -7,8], ink);
+    if (near) line(g, -7, -1, 7, -1, 1.1, light);
+    g.restore();
+  }
+  function arm(g, a, b, ink, light, near) {
+    at(g, 0, 0, 1, 1, a);
+    circle(g, 0, 0, 8.7, ink);
+    poly(g, [-8,-3, 8,-3, 8,15, 6,28, 8,34, -7,34, -9,31, -7,25], ink);
+    if (near) poly(g, [6,-2, 7,29, 4,22], light);
+    at(g, 0, 31, 1, 1, b);
+    poly(g, [-7,-4, 6,-3, 7,5, 6,28, 4,30, 5,33, -6,33, -8,6], ink);
+    if (near) line(g, -5, 5, -6, 28, 1.1, light);
+    oval(g, 0, 36, 4.7, 8, -.18, ink);
+    box(g, -6, 31, 11, 2, light);
+    g.restore(); g.restore();
+  }
+  function banner(g, x, y, h, t, ink = K, cloth = R, light = W) {
+    at(g, x, y, h / 220, h / 220, .112 + sin(t * PI * 1.5) * .021);
+    line(g, 0, 0, 0, -220, 3.5, ink);
+    circle(g, 0, -221, 4.3, ink);
+    const edge = (q, upper) => {
+      const phi = t * 5.4 - q * 7.2;
+      return [-q * 123 + q * 6 * cos(phi), -214 + (upper ? 0 : 72) +
+        q * (12 * sin(phi) + (upper ? 3 : 6) * sin(2 * phi) + 10)];
+    };
+    const fabric = [];
+    for (let i = 0; i <= 40; i++) fabric.push(...edge(i / 40, true));
+    for (let i = 40; i >= 0; i--) fabric.push(...edge(i / 40, false));
+    poly(g, fabric, cloth);
+    g.save(); g.clip();
+    g.globalAlpha *= .16;
+    for (let i = 0; i < 42; i++) {
+      const f = i / 42, [x, y] = edge(f, true);
+      const k = cos(t * 5.4 - f * 7.2);
+      if (k > .3) line(g, x, y, x - k * 5, y + 90, 2.9, ink);
+    }
+    g.restore();
+    line(g, -4, -211, -4, -144, 1.25, light);
+    g.restore();
+  }
+  function television(g, ink, light, red, t) {
+    poly(g, [-22,-16, 12,-19, 26,-13, 24,18, -9,21, -24,14], ink);
+    poly(g, [-10,-14, 23,-13, 22,15, -11,17], light, 1.5);
+    g.beginPath(); g.roundRect(-8, -11, 23, 24, 4); g.fillStyle = light; g.fill();
+    for (let i = 0; i < 6; i++) box(g, -21, i * 3.2 - 7, 7, 1.2, light);
+    circle(g, 19, -6, 1.9, light); circle(g, 18.5, .5, 1.9, red);
+    circle(g, 5 + sin(t) * 3, .5, 6.2, red);
+    for (let i = 0; i < 4; i++) box(g, 17, 5 + i * 2, 3, .8, light);
+    line(g, -3, -17, -19, -34, 1.45, ink); line(g, -4, -16, 4, -28, 1.3, ink);
+    circle(g, -19, -34, 1.7, ink);
+  }
+  function clock(g, ink, light, red, t) {
+    circle(g, -4, 0, 23, ink);
+    circle(g, 0, 0, 21, ink);
+    circle(g, 0, 0, 18.2, light);
+    ticks(g, 16, 12, -4, 1.7, ink, 3, .04);
+    line(g, 0, 0, sin(2 * t) * 15, -cos(2 * t) * 15, 1.8, ink);
+    line(g, 0, 0, sin(t / 3) * 10, -cos(t / 3) * 10, 2, red);
+    circle(g, 0, 0, 2.2, red);
+  }
+  function walker(g, x, y, height, phase, kind = 0, direction = 1, ink = K, light = W, red = R, bannerScale = 1) {
+    at(g, x, y, direction * height / 195, height / 195);
+    const q = phase * TAU, pulse = sin(q), hip = -94 + cos(2 * q) * 3, bearing = kind === 3;
+    leg(g, phase + .5, hip, ink, light, false);
+    at(g, 5, hip - 48, 1, 1);
+    if (!bearing) arm(g, .68 * cos(q), -.29, ink, light, false);
+    else {
+      line(g, 0, 0, 19, 23, 12, ink);
+      line(g, 19, 23, 41, -5, 11, ink);
+      banner(g, 22, 8 - hip - 50, 258 * bannerScale, phase * 1.2, ink, red, light);
+    }
+    g.restore();
+    leg(g, phase, hip, ink, light, true);
+    at(g, 0, hip, 1, 1, .066 + pulse * .045);
+    poly(g, [-17,11, -12,-21, -14,-47, -8,-56, 8,-61, 17,-52, 19,-31, 14,-18,
+      20,7, 11,6, 8,2, 6,8], ink);
+    box(g, -4, -71, 13, 17, ink);
+    poly(g, [1,-60, 12,-57, 16,-32], light);
+    poly(g, [-3,-55, 6,-48, 2,-48, 14,-23, -4,-49, 2,-49], light);
+    poly(g, [8,-55, 12,-55, 11,-50, 16,-40, 16,-32, 10,-49], red);
+    line(g, -14, 5, 5, 7, 1.1, light);
+    if (bearing) {
+      line(g, -2, -50, 8, -23, 14, ink);
+      line(g, 8, -23, 34, -25, 11, ink);
+      line(g, 6, -16, 30, -18, 1.4, light);
+      line(g, 25, -31, 26, -19, 3, light);
+    } else {
+      at(g, -3, -49, 1, 1);
+      arm(g, -.69 * cos(q), -.37 - .13 * cos(q), ink, light, true);
+      g.restore();
+    }
+    at(g, 4, -78, 1, 1, -.105 + .061 * cos(q * 2));
+    switch (kind) {
+      case 1: City.horn(g, -6, 4, 44, -.38, 1, ink, light, red); break;
+      case 2: clock(g, ink, light, red, phase); break;
+      case 4:
+        // A bowler hat with an empty face.
+        oval(g, 0, 1, 12, 17, -.08, ink); box(g, -14, -16, 29, 13, ink);
+        oval(g, 0, -17, 14, 8, 0, ink); oval(g, 0, -7, 22, 3, 0, ink);
+        box(g, -14, -11, 28, 1.4, light); oval(g, 9, 0, 5, 2.3, 0, red);
+        break;
+      default: television(g, ink, light, red, phase);
+    }
+    g.restore(); g.restore(); g.restore();
+  }
+  function procession(g, w, y, h, phase, gap, dir, offset, kinds, ink = K, light = W, red = R) {
+    const step = STRIDE * h / 195;
+    const travel = offset + phase * step, start = floor(-travel / gap) - 1;
+    const last = start + Math.ceil(w / gap) + 4;
+    for (let i = start; i < last; i++) {
+      const d = i * gap + travel, kind = kinds[(i % kinds.length + kinds.length) % kinds.length];
+      walker(g, dir > 0 ? d : w - d, y, h, phase + .04 * sin(i * 17.3), kind, dir, ink, light, red);
+    }
+  }
+  function bird(g, x, y, scale, t, ink = K) {
+    at(g, x, y, scale, scale, -.12);
+    const h = -10 - 13 * sin(t);
+    g.beginPath(); g.moveTo(-23, h);
+    g.quadraticCurveTo(-12, h - 3, 0, -3);
+    g.quadraticCurveTo(13, h - 6, 26, h - 2);
+    g.quadraticCurveTo(13, h - 3, 1, 4);
+    g.lineTo(-1, 4); g.quadraticCurveTo(-15, h - 1, -23, h);
+    g.fillStyle = ink; g.fill();
+    g.restore();
+  }
+  return { STRIDE, walker, procession, banner, television, clock, bird };
+})();
+
+</script>
+  <script>
+/* The title print doubles as a set. Its sky and two city planes are cached
+   at display resolution. Only the articulated elements repaint each frame. */
+'use strict';
+const Cover = (() => {
+  const { PI, TAU, sin, cos, min, max, abs, mix, clamp, fract, smooth, random,
+    layer, BLACK: K, PAPER: W, RED: R, floor, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, flakes } = Ink;
+  let set;
+  function sun(g, x, y, r, magnet = true) {
+    at(g, x, y, r / 400, r / 400);
+    const rng = random(410028);
+    if (magnet) {
+      circle(g, 0, 0, 421, K, .9);
+      circle(g, 0, 0, 450, '#15161283', 1);
+      for (let i = 0; i < 5; i++) {
+        const a = -.96 - i * .06;
+        arc(g, 0, 0, 415 + i * 7.4, a, a + .42, i === 1 ? 2.6 : 1.1, K);
+      }
+      for (let i = 0; i < 120; i++) {
+        const a = i * TAU / 120;
+        if (i % 3 === 0 || i > 68 && i < 82 || i < 12) radial(g, a, 421, i % 10 === 0 ? 446 : 430, 1.1, K);
+        if (i % 15 === 0) {
+          circle(g, 421 * cos(a), 421 * sin(a), 4.2, K);
+          circle(g, 421 * cos(a), 421 * sin(a), 7.5, K, 1.2);
+          cross(g, 450 * cos(a), 450 * sin(a), 7, K, 1.3);
+        }
+      }
+      oval(g, -8, 55, 584, 208, -.49, K, 1.15);
+      oval(g, -8, 55, 622, 220, -.49, K, .6);
+      oval(g, 36, 27, 580, 295, .62, K, .75);
+      line(g, 0, -486, 0, 480, 1, K);
+      line(g, -475, 0, 522, 0, .82, K);
+      for (let i = 0; i < 98; i++) {
+        const a = rng(0, TAU), d = rng(400, 521);
+        if (i % 7 === 0) cross(g, d * cos(a), d * sin(a), rng(3, 7), K, .85);
+        else circle(g, d * cos(a), d * sin(a), rng(.7, 2.9), i % 4 ? K : R);
+      }
+    }
+    circle(g, 0, 0, 400, R);
+    g.save(); g.clip(); flakes(g, -401, -401, 802, 802, .77);
+    for (let i = 0; i < 3200; i++) {
+      const x = rng(-400, 400), y = rng(-400, 400);
+      line(g, x, y, x + rng(-.7, .7), y + rng(0, 3), rng(.3, 1.1), '#79100250');
+    }
+    g.restore(); g.restore();
+  }
+  function horizon(g, w, h, mobile) {
+    const low = x => {
+      const k = x / w;
+      if (mobile) return h * (.908 - .085 * Math.pow(abs(k - .51) * 2, 3));
+      return h * (.875 - .091 * smooth(.24, .42, k) + .043 * smooth(.41, .63, k) -
+        .174 * smooth(.7, 1.03, k) - .042 * smooth(.165, 0, k));
+    };
+    City.skyline(g, w, h, x => low(x) - 37, 351, '#b5b2a6', W, .61, false);
+    City.skyline(g, w, h, x => low(x) - 14, 468, '#817f74', W, .47);
+    const rng = random(842);
+    for (let i = 0; i < 22; i++) {
+      const x = rng(0, w);
+      if (x > .47 * w && x < .78 * w) continue;
+      City.stack(g, x, low(x) + 23, rng(68, 136), rng(7, 14), '#53544b', W, i % 4 === 2);
+    }
+    City.skyline(g, w, h, low, 491, '#45463f', W, .72);
+    if (mobile) return;
+    const p = w * .427, q = w * .918, d = w * .323;
+    City.pylon(g, d, h * .88, h * .228, '#54534a', 1);
+    City.pylon(g, p, h * .875, h * .342);
+    City.pylon(g, q, h * .8, h * .479, K, 1);
+    for (const a of [.63, .773, .91]) {
+      City.wires(g, d, h * (.88 - a * .228), p, h * (.875 - a * .342), 44, 2, 1, K, a * 27);
+      City.wires(g, p, h * (.875 - a * .342), q, h * (.8 - a * .479), h * .196, 2, .98, K, a * 82);
+      City.wires(g, q, h * (.8 - a * .479), w * 1.11, h * (.67 - a * .571), 74, 3, 1.25, K, a * 39);
+    }
+    for (let j = 0; j < 4; j++) {
+      const k = .805 + .0112 * j;
+      City.stack(g, k * w, .791 * h, (j % 2 ? .207 : .166) * h, 9 + j * 1.2, K, W, false);
+    }
+    City.pole(g, w * .864, .76 * h, .257 * h, K, .034);
+    City.wires(g, w * .866, h * .51, w * .999, h * .45, 54, 4);
+    City.wires(g, w * .866, h * .51, w * .759, h * .7, 58, 3);
+    City.pole(g, w * .36, .866 * h, .187 * h, K, -.032);
+    City.pole(g, .209 * w, .895 * h, .151 * h);
+    City.wires(g, w * .36, h * .688, w * .209, h * .749, 52, 4, .86);
+    for (let i = 0; i < 7; i++) {
+      const k = i * .016 + .336;
+      City.stack(g, w * k, .89 * h, (i % 4 ? .136 : .195) * h, 9, K, W, i % 2 === 0);
+    }
+  }
+  function foreground(g, w, h, mobile, angle, y) {
+    const rng = random(6262);
+    at(g, 0, y, 1, 1, angle);
+    City.bridge(g, w * 1.1, 0, h * .5, K, '#b5b0a1', false);
+    g.restore();
+    const level = x => {
+      const k = x / w;
+      if (mobile) return h * (.931 - .096 * Math.pow(abs(k - .5) * 2, 3));
+      return h * (.879 - .049 * smooth(.314, .46, k) + .116 * smooth(.46, .49, k)
+        - .25 * smooth(.782, .961, k) - .054 * smooth(.174, 0, k));
+    };
+    City.skyline(g, w, h, level, 7281, K, '#ccc5af', .87);
+    if (!mobile) {
+      City.truss(g, .474 * w, .838 * h, .474 * w, .586 * h, h * .019, 4, 9, 1.7, K);
+      for (let j = 0; j < 3; j++) {
+        const dir = j % 2 ? 1 : -1;
+        City.horn(g, .474 * w, (.59 + j * .043) * h, (j ? .054 : .066) * h, -dir * (.48 - .13 * j), dir);
+      }
+      City.pole(g, w * .964, h * .844, .579 * h, K, .03);
+      for (const q of [.291, .339, .432]) {
+        City.wires(g, w * .977, h * q, w * 1.17, h * (q - .35), 83, 4, 1.84, K, floor(q * 66));
+        City.wires(g, w * .977, h * q, w * .839, h * (q + .303), 73, 3, 1.37, K, floor(q * 38));
+      }
+      City.pole(g, .042 * w, h * .879, .244 * h, K, -.032);
+      City.wires(g, -.03 * w, .595 * h, .037 * w, .646 * h, 14, 4, 1.1);
+      City.wires(g, .037 * w, .646 * h, .209 * w, .792 * h, 58, 4, 1.2);
+      for (let j = 0; j < 6; j++) {
+        const x = rng(.909, .998) * w;
+        City.stack(g, x, h * .794, rng(.183, .302) * h, rng(14, 25), K, W, j % 3 === 0);
+      }
+    }
+    const base = h * (mobile ? .895 : .878);
+    const grad = g.createLinearGradient(0, base - h * .04, 0, base + h * .034);
+    grad.addColorStop(0, '#15161200'); grad.addColorStop(1, K);
+    box(g, 0, base - h * .04, w, h, grad);
+    flakes(g, 0, base + h * .04, w, h, .15);
+  }
+  function build(w, h, density) {
+    const mobile = w / h < 1.02, s = h / (mobile ? 1470 : 900);
+    const x = w * (mobile ? .514 : .704), y = h * (mobile ? .319 : .433);
+    const r = min(w * (mobile ? .339 : .226), h * (mobile ? .188 : .35));
+    const road = h * (mobile ? .904 : .921);
+    const angle = mobile ? -.038 : -Math.atan(.141 * h / w);
+    const sky = layer(w, h, g => {
+      box(g, 0, 0, w, h, W);
+      sun(g, x, y, r);
+    }, density);
+    const city = layer(w, h, g => {
+      g.scale(s, s); horizon(g, w / s, h / s, mobile);
+    }, density);
+    const front = layer(w, h, g => {
+      g.scale(s, s); foreground(g, w / s, h / s, mobile, angle, road / s);
+    }, density);
+    set = { w, h, x, y, r, mobile, sky, city, front, density, angle, road };
+  }
+  function draw(g, w, h, t, dx = 0, dy = 0, density = 1) {
+    if (!set || set.w !== w || set.h !== h || set.density !== density) build(w, h, density);
+    const { x, y, r, mobile, sky, city, front, angle, road } = set;
+    g.drawImage(sky, 0, 0, w, h);
+    Watcher.crown(g, x, y, r * 1.56, .046 * t);
+    const blink = 1 - smooth(.016, .179, abs((t + .48) % 7.2 - 5.02));
+    Watcher.draw(g, x, y, r * 1.56, dx * .25 + .055 * sin(t * .6), dy * .24, blink, 1 + .058 * sin(t * 2.1));
+    const rng = random(470);
+    for (let j = 0; j < 14; j++) {
+      const k = (j > 7 ? -1 : 1);
+      const a = k * (1.05 + rng(-.22, .38)), b = j > 7 ? rng(-.86, -.42) : rng(-.92, .2);
+      const f = rng(.18, .57) * r / 285;
+      March.bird(g, x + a * r + sin(t * .28 + a) * 22, y + b * r + cos(t * .61 + b * 2) * 9, f, t * 2.91 + j * 1.87);
+    }
+    g.drawImage(city, 0, 0, w, h);
+    at(g, 0, road, 1, 1, angle);
+    const size = h * (mobile ? .072 : .123);
+    March.procession(g, w * 1.02, 0, size, t / 3.4 + .055, size * .93, -1, w * .12, [0,1,3,4,2,0,1,0,3,4]);
+    g.restore();
+    g.drawImage(front, 0, 0, w, h);
+  }
+  const release = () => { set = undefined; };
+  return { sun, draw, release };
+})();
+
+</script>
+  <script>
+/* Camera, pigment and a small print cache shared by the individual shots.
+   The short side of the virtual film gate always measures 900 units. */
+'use strict';
+const Stage = (() => {
+  const { PI, TAU, sin, cos, min, max, abs, floor, pow, smooth, random, layer, BLACK: K,
+    PAPER: W, RED: R, line, circle, poly, box, oval, arc, at, ticks, cross, radial } = Ink;
+  const palettes = {
+    print: [W,K,R,'#aaa698','#716f66','#f8ca6b'],
+    alarm: [R,K,W,'#bc2d1c','#882518','#f3b255'],
+    dark: ['#131415',W,'#fa4325','#3a3832','#858071','#fece60'],
+    dusk: ['#141c2e','#fce9b5','#f15536','#213f52','#35978f','#eec468'],
+    jade: ['#073938','#f9eabd','#f54a2b','#115854','#5cb4a2','#ffca50'],
+    mint: ['#95ddc4','#132a2a','#d63928','#61bca6','#30716a','#ffdc6f'],
+    blue: ['#0f3769','#f8edce','#ff5030','#195488','#488dbc','#ffc04e'],
+    gold: ['#f7bc55','#221e1a','#df3024','#eda350','#9d5135','#fff6cc'],
+    eclipse: ['#160f21','#f7d285','#ee3731','#431e38','#9a2a40','#73d5c8']
+  };
+  const plates = new Map();
+  let memory = 0;
+  function cached(key, w, h, paint, ratio = 1) {
+    // Long strips are minified heavily by the camera. Keep those plates
+    // close to their projected size on machines with limited parallelism.
+    if (Ink.compact && w*h > 260000) ratio *= .61;
+    const id = key + ' ' + w + ' ' + h + ' ' + ratio;
+    let img = plates.get(id);
+    if (img) plates.delete(id);
+    else {
+      while (memory + w * h * ratio * ratio > 12800000 && plates.size > 0) {
+        const first = plates.keys().next().value, el = plates.get(first);
+        memory -= el.width * el.height;
+        el.width = el.height = 1; plates.delete(first);
+      }
+      img = layer(w, h, paint, ratio);
+      memory += img.width * img.height;
+    }
+    plates.set(id, img);
+    return img;
+  }
+  // Registered rays are drawn in a single path to keep the centre clean.
+  function rays(g, n, r0, r1, spread, phase, color) {
+    const a = TAU / n;
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const b = a * i + phase, c = b + a * spread;
+      g.moveTo(r0 * cos(b), r0 * sin(b));
+      g.lineTo(r1 * cos(b), r1 * sin(b));
+      g.lineTo(r1 * cos(c), r1 * sin(c));
+      g.lineTo(r0 * cos(c), r0 * sin(c));
+      g.closePath();
+    }
+    g.fillStyle = color; g.fill();
+  }
+  function orbit(g, radius, incline, tilt, time, color, bead = 6, n = 3) {
+    at(g, 0, 0, 1, 1, tilt);
+    oval(g, 0, 0, radius, radius * incline, 0, color, 1.3);
+    for (let i = 0; i < n; i++) {
+      const a = time + i * TAU / n, s = bead * (1 + .57 * sin(a));
+      circle(g, radius * cos(a), radius * sin(a) * incline, s, color);
+    }
+    g.restore();
+  }
+  function compass(g, radius, time, ink, light, secondary, amount = 1) {
+    at(g, 0, 0, radius / 400, radius / 400, time);
+    circle(g, 0, 0, 396, ink, 2.4);
+    circle(g, 0, 0, 403, ink, 1.1);
+    ticks(g, 392, 180, -25, 2.4, ink, 5);
+    for (let i = 0; i < 12; i++) {
+      const a = TAU * i / 12;
+      arc(g, 0, 0, 412, a, a + .42, i % 3 ? 1.4 : 6.5, ink);
+      circle(g, cos(a) * 428, sin(a) * 428, 4.6, i % 3 ? ink : secondary);
+      if (i % 3) continue;
+      radial(g, a, 348, 479, 2.3, ink);
+      circle(g, cos(a) * 415, sin(a) * 415, 10, light);
+      circle(g, cos(a) * 415, sin(a) * 415, 10, ink, 2.2);
+      cross(g, cos(a) * 415, sin(a) * 415, 6, ink, 1.6);
+    }
+    if (amount) {
+      ticks(g, 344, 72, 18, 2, ink, 4, -time * 1.8);
+      circle(g, 0, 0, 343, ink, 1.4);
+    }
+    g.restore();
+  }
+  function lettering(g, text, x, y, height, ink, align = 'center', width = 99999) {
+    g.save();
+    g.font = '900 ' + height + 'px "Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Microsoft YaHei",sans-serif';
+    g.textBaseline = 'middle'; g.textAlign = align;
+    g.fillStyle = ink; g.fillText(text, x, y, width);
+    g.restore();
+  }
+  function field(s, color, count, depth = 1, speed = 1) {
+    const {g, w, h, t} = s, rng = random(1922);
+    g.save(); g.fillStyle = color;
+    for (let i = 0; i < (Ink.compact ? count * .61 : count); i++) {
+      const k = rng(.2, 1), x = (rng() * w + w + (t * k * speed * 22) % w) % w;
+      const y = (rng() * h + h - t * k * speed * 16 % h) % h;
+      const d = (1 + k * k * 3.3) * depth;
+      g.globalAlpha = .15 + .67 * k;
+      if (!(i % 24)) cross(g, x, y, d * 2, color, 1.6);
+      else g.fillRect(x, y, d, d);
+    }
+    g.restore();
+  }
+  return { palettes, cached, rays, orbit, compass, lettering, field };
+})();
+
+</script>
+  <script>
+/* Signal I. An optical instrument turns into a broadcast network. */
+'use strict';
+const Signal = (() => {
+  const { PI, TAU, sin, cos, sqrt, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, aperture, flakes } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+  function focus(s) {
+    const {g, w, h, cx, cy, kick, beat, t, u, still, p:[paper, ink, red, gray]} = s;
+    const open = still ? .98 : smooth(.08, 1.63, t);
+    const zoom = still ? 1 : 1.42 - .67 * smooth(.16, 3.65, t) + .22 * u + .05 * kick;
+    at(g, cx, cy, zoom, zoom, still ? 0 : -.16 * (1 - open));
+    rays(g, 120, 341, 3600, .24 + .04 * sin(beat), .041 * t, gray);
+    rays(g, 24, 350, 3600, .083, -.092 * t, ink);
+    circle(g, 0, 0, 417, red);
+    compass(g, 425, -.122 * t, ink, paper, red);
+    Watcher.crown(g, 0, 0, 741, t * .16);
+    const shift = [0, -.66, .22, .22, -.41, .73, .73, 0];
+    const gaze = still ? .13 : mix(shift[floor(beat + 7) & 7], shift[floor(beat + 8) & 7], smooth(0, .16, fract(beat)));
+    const blink = still ? 0 : 1 - smooth(.01, .27, abs(beat - 3.83));
+    Watcher.draw(g, 0, 0, 799, gaze, .13 * sin(2.7 * t), blink, 1.1 + .47 * kick);
+    for (let i = 0; i < 3; i++) orbit(g, 824 + i * 36, .42 + i * .08, .33 * t + i * 1.92, i * 3 + t, K, 10);
+    if (open < .999) {
+      g.save();
+      g.beginPath(); g.rect(-5000, -5000, 10000, 10000);
+      g.arc(0, 0, 552 + 41 * open + 1210 * smooth(.72,1,open), 0, TAU); g.clip('evenodd');
+      box(g,-5000,-5000,10000,10000,K);g.restore();
+      aperture(g, 613 + 1210 * smooth(.72,1,open), open * .986, .91 * open, 11, K, '#817966');
+      compass(g, 595, open, W, K, R);
+      circle(g, 0, 0, 14 * (1 - open), R);
+      ticks(g, 546, 144, -30, 3.1, R, 6, -open);
+      ticks(g, 683, 96, 72, 3, W, 8, open * .5);
+    }
+    g.restore();
+    field(s, K, 88, .7);
+  }
+  function station(g, s, x, y, size, angle, pos, variant = 0) {
+    const { t, beat, kick, still, p:[paper, ink, red, gray, mid, glow] } = s;
+    const shell = cached('receiver', 592, 422, q => {
+      q.fillStyle = '#10120f'; q.beginPath(); q.roundRect(5, 5, 582, 412, 32); q.fill();
+      q.strokeStyle = '#988d72'; q.lineWidth = 3.5;
+      q.beginPath(); q.roundRect(16, 16, 560, 385, 20); q.stroke();
+      q.strokeStyle = '#423e33'; q.lineWidth = 7;
+      q.beginPath(); q.roundRect(35, 39, 427, 337, 40); q.stroke();
+      const cx = 514;
+      for (let i = 0; i < 2; i++) {
+        const cy = 90 + 100 * i;
+        circle(q, cx, cy, 41, '#605d52');
+        circle(q, cx, cy, 36, K);
+        circle(q, cx, cy, 29, '#b5ae99');
+        ticksAt(q, cx, cy, 25, 28, -5, 2, K);
+        circle(q, cx, cy, 16, K);
+      }
+      for (let i = 0; i < 14; i++) box(q, 481, 242 + i * 7, 66, 3, '#706c59');
+      box(q, 481, 356, 49, 8, W); circle(q, 545, 361, 5, R);
+      flakes(q, 15, 13, 560, 386, .37);
+    });
+    at(g, x, y, size / 592, size / 592, angle);
+    g.drawImage(shell, -296, -211, 592, 422);
+    for (let j = 0; j < 2; j++) {
+      const a = t * (j ? 1 : -.4) + j + pos;
+      line(g, 218, -121 + 100 * j, 218 + 19 * cos(a), -121 + 100 * j + 19 * sin(a), 4, red);
+    }
+    g.translate(-48, -4); g.save();
+    g.beginPath(); g.roundRect(-201, -154, 402, 308, [46,42]); g.clip();
+    const shown = variant === 2 ? 0 : ((floor(beat * .5) + 91 + pos) % 4);
+    box(g,-206,-160,412,320,shown === 1 ? ink : shown === 0 ? red : paper);
+    if (variant === 1 && pos % 3 === 0) {
+      at(g, 0, 0, 1, 1, t * .36);
+      rays(g, 19, 33, 340, .48, 0, ink); circle(g, 0, 0, 96, red);
+      March.walker(g, 0, 108, 211, beat / 2, 4, -1, ink, paper, red);
+      g.restore();
+    } else if (shown === 1 && variant !== 2) {
+      const words = ['行進','反復','信号','同期','増殖','受信'];
+      lettering(g, words[(pos + 96) % words.length], 0, -7, 170, paper);
+      box(g, -159, 99, 318 * fract(beat * .5), 8, red);
+    } else if (shown === 3) {
+      at(g,0,0,3.95,3.95); March.clock(g, ink, red, paper, t); g.restore();
+      ticksAt(g, 0, 0, 123, 60, -18, 2.25, ink);
+    } else {
+      circle(g, 0, 0, 148 + kick * 4, shown === 0 ? paper : red);
+      Watcher.draw(g, 0, 0, 339, .44 * sin(t * 2.4 + pos), .21 * cos(t + pos),
+        still ? 0 : 1 - smooth(.02, .18, abs(fract(beat * .25 + pos * .2) - .5)), 1 + kick * .27);
+    }
+    for (let i = -154; i < 155; i += 6) box(g, -201, i, 403, 2, '#14140e4a');
+    box(g, -201, ((t * 117 + 1800 + pos * 18) % 332) - 159, 403, 19, '#f8f8dd38');
+    g.restore(); g.restore();
+  }
+  function ticksAt(g, x, y, ...values) { g.save(); g.translate(x, y); ticks(g, ...values); g.restore(); }
+  function monitors(s) {
+    const {g,w,h,cx,cy,t,u,kick,beat,still,v,p:[paper,ink,red]} = s;
+    box(g,0,0,w,h,K);
+    const a = still ? 0 : v ? sin(t * .74) * .12 : -.24 + .39 * u;
+    const size = still ? 517 : v ? 572 + sin(u * PI * 2) * 131 : 2040 - 1650 * smooth(0, .81, u);
+    const cell = size * .717;
+    const nx = Math.ceil((cx + abs(sin(a)) * cy) / size + .5), ny = Math.ceil((cy + abs(sin(a)) * cx) / cell + .5);
+    at(g, cx, cy, 1, 1, a);
+    for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
+      const x = i * size, y = j * cell;
+      if (abs(x) > cx + size + cy * abs(a) || abs(y) > cy + cell + cx * abs(a)) continue;
+      const pos = i + j * 7, here = !i && !j;
+      station(g, s, x, y, size * (.983 + (here ? kick * .06 : 0)), 0, pos, here ? 2 : v);
+    }
+    g.restore();
+  }
+  function speakers(s) {
+    const {g, cx, cy, t, u, kick, beat, still, v, p:[paper, ink, red, gray, mid, glow]} = s;
+    const warp = still ? 1 : 1 + (v ? .4 : .04) * sin(PI * u) + pow(u, 7) * 2.8 + kick * .05;
+    at(g,cx,cy,warp,warp,t * -.09);
+    rays(g, 42, 110, 3000, .39, t * .24, gray);
+    rays(g, 78, 250, 3000, .032, t * .19, ink);
+    for (let j = 0; j < 3; j++) {
+      const sign = j % 2 ? -1 : 1, count = 18 - 4 * j;
+      const r = (j === 0 ? 547 : j === 1 ? 271 : 133) + kick * 11;
+      at(g,0,0,1,1,(.35 + j * .16) * t * sign);
+      circle(g,0,0,r,ink,10); circle(g,0,0,r + 16,ink,2);
+      for (let i = 0; i < count; i++) {
+        const a = TAU * i / count;
+        const l = r * (.33 + j * .104) + 14 * sin(a * 4 + t * 3);
+        City.horn(g, r * cos(a), r * sin(a), l, a + .47 + .21 * sin(t * 2.6), 1, ink, paper, red);
+        radial(g,a + .5, r * .72, r + 25,3.2,ink);
+      }
+      g.restore();
+    }
+    circle(g, 0, 0, 132, red); compass(g, 131, t, ink, paper, red);
+    Watcher.draw(g,0,0,206,0,.46 * sin(t*3),0,1+kick*.8);
+    g.restore(); field(s, paper, 88, .95);
+  }
+  function chorusLine(s) {
+    const {g,w,h,cx,cy,t,u,kick,beat,still,p:[paper,ink,red,gray]} = s;
+    const scale = still ? 1 : 1 + u * .29;
+    at(g,cx,cy,scale,scale,still ? 0 : sin(t * .7) * .067);
+    const n = Math.ceil(h / 657);
+    const eye = cached('stare', 450, 302, q => Watcher.draw(q, 225, 166, 373));
+    for (let i = -n; i <= n; i++) {
+      const y = 324 * i, dir = i % 2 ? -1 : 1;
+      box(g, -cx-500, y - 152, w + 1000, 304, dir < 0 ? red : ink);
+      const dx = (t * 219 % 486) * dir;
+      for (let j = -Math.ceil(w / 900) - 1; j <= Math.ceil(w / 900) + 1; j++) {
+        const x = j * 486 + dx;
+        if (abs(x) > cx + 440) continue;
+        circle(g, x, y, 132 + kick * 7, paper);
+        if (i !== 0) g.drawImage(eye, x - 225, y - 166, 450, 302);
+        else Watcher.draw(g, x, y, 388, -.68 * cos(t + j), .18, 0, 1.2 + kick * .5);
+        cross(g, x + 243, y, 20, paper, 3.6);
+      }
+      line(g,-cx-500,y+159,cx+500,y+159,3,ink);
+    }
+    g.restore();
+  }
+  return { focus, station, monitors, speakers, chorusLine };
+})();
+
+</script>
+  <script>
+/* A track in camera space. Project bridge, rails, masonry, windows, wire and
+   overhead frames from the same z slices. A bank rotates the entire camera. */
+'use strict';
+const Rail = (() => {
+  const { PI, TAU, sin, cos, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial } = Ink;
+  const { cached, rays, compass, field, lettering } = Stage;
+  const slice = 248;
+  const kanji = ['放送', '夢', '流通', '受信', '劇場', '空想', '電気', '無限', '増幅', '出口', '行進'];
+  const plans = Ink.range(137, i => {
+    const r = random((i + 20) * 1137);
+    return [0,1,2,3].map(k => ({
+      width: r(95, 327),
+      edge: k > 1 ? r(460, 891) : r(197, 332),
+      height: k > 1 ? -r(317, 850) : -r(-71, 386),
+      sign: r() > .53, mark: kanji[floor(r(0,kanji.length))],
+      lamp: r() > .5, shutter: r() > .4, tank: r() > .61,
+      lit: r(.12,.9)
+    }));
+  });
+  function building(g, a, b, side, model, colors, detail, upside) {
+    const { width, edge, height, lamp, shutter, sign, mark, tank, lit } = model;
+    const [fg, shade, windows, signal, paper] = colors;
+    const x = a.x + side * edge * a.s, x1 = b.x + side * edge * b.s;
+    const y = a.y + height * a.s, y1 = b.y + height * b.s;
+    const l = 311 - height, w = width * a.s * side;
+    const depth = l * a.s, far = l * b.s;
+    poly(g, [x,y,x1,y1,x1,y1+far,x,y+depth], shade);
+    box(g,x,y,w,depth,fg);
+    if (!detail) return;
+    box(g, x, y, w, 7*a.s, windows);
+    box(g,x - side*2*a.s,y-4*a.s,w+side*4*a.s,4*a.s,fg);
+    const rows = min(18, floor((l - 20)/32));
+    if (detail > 1) {
+      g.beginPath();
+      for (let j = 0; j < rows; j++) {
+        const z = (j * 32 + 18), u = y + z * a.s, v = y1 + z * b.s;
+        g.moveTo(x,u); g.lineTo(x1,v);
+        g.lineTo(x1,v+b.s*13); g.lineTo(x,u+a.s*13);
+      }
+      g.fillStyle = fg; g.fill();
+      for (let j = 0; j < 6; j++) {
+        const k = j / 6;
+        line(g,mix(x,x1,k),mix(y,y1,k),mix(x,x1,k),mix(y+depth,y1+far,k),
+          max(1,mix(a.s,b.s,k)*6),shade);
+      }
+      if (!shutter) {
+        for (let j = 0; j < rows; j++) {
+          const d = (j * 32 + 19) * a.s;
+          const color = ((j + floor(edge)) % 7 === 1 && lamp) ? signal : windows;
+          box(g,x + w * .08,y + d,w * .83, (j % 3 ? 4 : 6) * a.s,color);
+        }
+      } else {
+        for (let j = 0; j < 9; j++) box(g,x + w * (j + .8)/10,y+16*a.s,w*.027,depth - a.s * 18,shade);
+        for (let j = 0; j < rows; j++) {
+          const d = (j * 32 + 19) * a.s;
+          if (j % 4 !== 3) box(g,x + w * (.1 + (j % 3) * .2),y+d, w * .16, 8 * a.s, lamp ? signal : windows);
+        }
+      }
+    }
+    if (sign && !upside && l > 180) {
+      const cx = x + side * a.s * 23, h = 68 * mark.length + 24;
+      box(g,cx - 35*a.s,y+7*a.s,70*a.s,h*a.s,paper);
+      box(g,cx - 32*a.s,y+10*a.s,64*a.s,(h-6)*a.s,signal);
+      if (detail > 1) {
+        for (let j = 0; j < mark.length; j++) {
+          const tile = cached('glyph'+paper+mark[j],96,96,q => lettering(q,mark[j],48,48,81,paper));
+          g.drawImage(tile,cx-32*a.s,y+(16+j*66)*a.s,64*a.s,64*a.s);
+        }
+      }
+    }
+    const atop = x + w * .43;
+    box(g,atop,y-21*a.s,w*.37,21*a.s,fg);
+    if (tank) {
+      if (detail > 1) City.tank(g,atop + w*.14,y-20*a.s,a.s*.97,fg,shade);
+      else box(g,atop,y-88*a.s,w*.28,68*a.s,fg);
+    } else {
+      const d = (45 + lit * 154) * a.s;
+      line(g, atop,y,atop,y-d,max(1,3*a.s),fg);
+      line(g,atop-9*a.s,y,atop,y-d*.69,max(1,2*a.s),fg);
+      circle(g,atop,y-d,max(1.8,3.6*a.s),signal);
+    }
+  }
+  function crossing(g, a, b, dark, bright, accent, w, rise, index) {
+    const v = rise, x = w, y = v - 12;
+    for (const d of [-1,1]) {
+      const l = a.x + x*d*a.s, u=a.y-y*a.s;
+      box(g,l-6*a.s,u,12*a.s,(v+120)*a.s,dark);
+      box(g,l-2*a.s,u,2*a.s,(v+120)*a.s,bright);
+      line(g,l,u+a.s*61,l-47*d*a.s,u,5*a.s,dark);
+      line(g,l+13*d*a.s,u,l-49*d*a.s,u,6*a.s,dark);
+      line(g,l-49*d*a.s,u,l-49*d*a.s,u-16*a.s,4*a.s,dark);
+      line(g,l-49*d*a.s,u-16*a.s,b.x+(x-49)*d*b.s,b.y-(y+16)*b.s,max(1.2,1.6*a.s),dark);
+      box(g,l-18*a.s,u+80*a.s,36*a.s,41*a.s,dark);
+      circle(g,l,u+100*a.s,11*a.s,accent);
+      circle(g,l,u+100*a.s,6*a.s,bright);
+    }
+    const left = a.x - x * a.s, top = a.y - v * a.s;
+    box(g,left,top,2*x*a.s,13*a.s,dark);
+    box(g,left,top+2*a.s,2*x*a.s,1.5*a.s,bright);
+    for (let j = 0; j < 3; j++) {
+      const x = a.x + (j - 1) * 35 * a.s;
+      box(g,x-16*a.s,top-10*a.s,32*a.s,31*a.s,dark);
+      circle(g,x,top + 5*a.s,8*a.s,j === (index % 3) ? bright : accent);
+    }
+  }
+  function road(g, a, b, i, colors, close) {
+    const [ink,shadow,lamp,signal,paper] = colors;
+    const band = (x,y,x1,y1,fill) => poly(g,[
+      a.x+x*a.s,a.y+y*a.s, a.x+x1*a.s,a.y+y1*a.s,
+      b.x+x1*b.s,b.y+y1*b.s, b.x+x*b.s,b.y+y*b.s],fill);
+    const sleeper = (x,y,w,h,color) => box(g,a.x+x*a.s,a.y+y*a.s,w*a.s,h*a.s,color);
+    band(-233,141,233,141,shadow);
+    band(-152,125,152,125,ink);
+    if (close) {
+      for (let j = 0; j < 7; j++) {
+        const d = j / 7, rate = a.s*b.s / (d*a.s+(1-d)*b.s);
+        const yp = mix(a.y,b.y,d) + 125 * rate;
+        box(g,mix(a.x,b.x,d)-79*rate,yp,158*rate,max(1,rate*2),i%3 ? shadow : lamp);
+      }
+    }
+    for (const d of [-1,1]) {
+      band(99*d,121,115*d,121,i%4 ? signal : shadow);
+      band(128*d,108,141*d,108,paper);
+      band(135*d,87,140*d,87,signal);
+      band(38*d,121,45*d,121,lamp);
+      band(38*d,121,45*d,125,shadow);
+      band(58*d,124,60*d,124,paper);
+      if (close) {
+        sleeper(d*136-3,74,6,47,ink);
+        sleeper(d*136-7,76,14,6,paper);
+      }
+    }
+    if (i % 3) band(-2,123,2,123,signal);
+  }
+  function city(s) {
+    const {g,w,h,t,beat,cx,cy,kick,down,u,v,still,p:[paper,ink,red,mist,shade,lamp]}=s;
+    const night = v >= 2, reverse = v === 3, high = v === 1 || reverse;
+    const bg = night ? '#070f1a' : paper, edge = night ? '#83b5bd' : '#d5cfb6';
+    const skyline = night ? '#142334' : '#363832';
+    const roof = night ? '#305775' : '#6f7066';
+    const color = [night ? '#07121e' : K, roof, edge, red, night ? lamp : W];
+    const fieldOfView = high ? 633 : 734;
+    const focal = fieldOfView * (1 + kick * .021);
+    const ahead = still ? 200 + t*54 : (reverse ? -1 : 1) * t * slice * (high ? 3.33333333 : 2.5);
+    const slip = ((ahead % slice) + slice) % slice;
+    const turn = still ? 0 : (high ? .31 * sin(t * .85) + PI * smooth(.18,.88,u) : .089*sin(t*1.1));
+    const altitude = still ? 0 : (high ? -84 * sin(PI * u) : 15 * cos(t*1.44));
+    at(g, cx, cy + (high ? 0 : 29), 1, 1, turn);
+    box(g,-3100,-3100,6200,6200,night ? paper : W);
+    const sunY = high ? -111 - 38 * sin(t*.35) : -186;
+    at(g, 0, sunY, 1, 1);
+    rays(g, 68, 115, 3200, .145, t*.022, night ? mist : '#d2cebd');
+    const size = 172 + 61 * u + 3 * kick;
+    circle(g,0,0,size,night ? lamp : R);
+    compass(g,size + 14,t*.154,night ? ink : K,paper,red);
+    Watcher.draw(g,0,0,size * 1.58,.31*sin(t*2),.1,0,1.04 + down*.51);
+    g.restore();
+    const far = cached('fog-city'+night, 1600, 440, q => {
+      City.skyline(q,1600,440,x=>320 + sin(.006*x)*50,331,night ? mist : '#bdb9a8',edge,.86,false);
+      City.skyline(q,1600,440,x=>367 + cos(.013*x)*35,52,night ? shade : '#878679',paper,.51,true);
+    });
+    for(let j=-1;j<2;j++)g.drawImage(far,-800+j*1600,-419,1600,440);
+    box(g,-3400,16,6800,3200,skyline);
+    const projected = z => {
+      const d = max(39,z), k=focal/d;
+      const shift = (high ? 131 : 56) * sin(d*.0015 + t*.95) * smooth(50,1940,d);
+      return {s:k,x:(shift + (high ? 34 : 17)*sin(t*1.4))*k,y:(altitude+3*down)*k,z:d};
+    };
+    const n0 = 13700 + floor(ahead/slice);
+    for(let j=19;j>=0;j--){
+      const z = (j+1)*slice-slip, i=n0+j;
+      const a = projected(z-slice), b = projected(z), plan = plans[i%plans.length];
+      const detail = j>10 ? 0 : j>5 ? 1 : 2;
+      if (j === 12 || j === 7 || j === 4) {
+        g.save();g.globalAlpha = j === 12 ? .25 : .09;
+        box(g,-2500,-2500,5000,5000,night ? '#0b4761' : W);g.restore();
+      }
+      for(const side of [-1,1]){
+        const k = side === -1 ? 0 : 1;
+        if(j > 1 && j < 20) building(g,a,b,side,plan[k+2],[skyline,shade,edge,red,paper],0,true);
+        building(g,a,b,side,plan[k],color,detail,false);
+        if (night && high) {
+          g.save();g.scale(1,-1);
+          building(g,a,b,-side,plan[k+2],[bg,shade,lamp,red,ink],detail>1?1:0,true);
+          g.restore();
+        }
+      }
+      road(g,a,b,i,color,detail>0);
+      if (i%4===0 && j<23) {
+        crossing(g,a,projected(z+slice*3),color[0],night?lamp:W,red,164,178,i);
+      }
+      if (j<8 && i%2===0) {
+        for(const d of [-1,1]){
+          const k = projected(z+slice);
+          for (let j=0;j<3;j++) {
+            const y = -128 + j*12;
+            line(g, a.x+d*182*a.s, a.y+y*a.s, k.x+d*182*k.s,k.y+y*k.s, max(1.4,a.s*1.4),color[0]);
+          }
+        }
+      }
+    }
+    g.restore();
+  }
+  return { city };
+})();
+
+</script>
+  <script>
+/* Street level. Each plate follows the same tracking shot at a different
+   distance. The parade and the wheeled city share a two-beat stride. */
+'use strict';
+const Avenue = (() => {
+  const { PI, TAU, sin, cos, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, flakes } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+  function repeat(g, image, width, height, left, base, view, flip = false) {
+    const start = ((left % width) + width) % width - width;
+    g.save(); g.translate(0,base); if (flip) g.scale(1,-1);
+    for (let x=start;x<view;x+=width) g.drawImage(image,x,-height,width+.35,height);
+    g.restore();
+  }
+  function blocks(color, light, type = 0) {
+    return cached('street'+color+light+type, 1850, 680, (q,w,h) => {
+      const rng = random(type*4888+1496);
+      if (type !== 2) {
+        for(let j=0;j<11;j++) {
+          const x = rng(0,w);
+          City.stack(q,x,630,rng(180,416),rng(11,32),color,light,j%3===0);
+        }
+        City.skyline(q,w,680,x=>488+54*sin(x*.012)+31*cos(x*.03),464+type,color,light,1.36);
+        for(let i=0;i<3;i++) {
+          const x = 235+i*632;
+          City.pylon(q,x,616,481-i*47,color,i%2);
+          City.wires(q,x,175+i*37,x+632,212+i*37,98,6,1.65,color,i*10);
+        }
+      } else {
+        City.pole(q, 360, 678, 628,color,.01);
+        City.pole(q, 1125, 678, 539,color,-.016);
+        for (const y of [76, 114, 238]) {
+          City.wires(q, -730, y + 89, 360, y, 187, 3, 2.4, color, y);
+          City.wires(q, 360, y, 1125, y + 89, 147, 3, 2.4, color, y);
+          City.wires(q, 1125, y + 89, w+360, y, 187, 3, 2.4, color, y);
+        }
+        for(let i=0;i<4;i++) {
+          City.horn(q,1125,154+i*47,84-i*5,i%2 ? .47 : -.44,i%2 ? -1:1,color,light,R);
+        }
+        for(let i=0;i<8;i++) {
+          const x=697+i*23,y=219+i*2.6;
+          March.bird(q,x,y,.35,i*5,color);
+        }
+      }
+    });
+  }
+  function march(s) {
+    const {g,w,h,cx,cy,t,u,kick,down,beat,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const high = v === 1, night = v === 2;
+    const zoom = still ? 1 : high ? (1.14 + .23*u + .043*kick) : (1.03 + u*.12 + .018*down);
+    const phase = beat*.5;
+    const angle = still ? 0 : high ? .11-.21*u : -.034 + .03 * sin(.83*t);
+    at(g,cx,cy,zoom,zoom,angle);
+    g.translate(-cx,-cy);
+    const horizon = cy + 328, x = cx + (high ? -119 + u*213 : 193 - 86*t*.39);
+    const y = cy - 154;
+    at(g,x,y,1,1);
+    rays(g,62,107,3600,.23,t*.04,mist);
+    circle(g,0,0,251+kick*9,red);
+    compass(g,285,t*.13,ink,paper,red);
+    if(high) {
+      Watcher.crown(g,0,0,412,-.27*t);
+      Watcher.draw(g,0,0,434,.35*sin(t),.16*cos(t*2),0,1+kick*.45);
+    } else {
+      for (let j=0;j<5;j++) orbit(g,424+j*32,.24+j*.1,j*.43-.39,.61*t+j*3,ink,5);
+      const a = sin(t*.87) * .46;
+      for(let j=-4;j<=4;j++) {
+        const theta = .68*j+t*.3;
+        March.bird(g,263*cos(theta),114*sin(theta)+68*sin(j*1.6+t),.63+.38*cos(theta),t*3+j,ink);
+      }
+      circle(g,0,0,102+down*9,ink);
+      circle(g,0,0,27+kick*3,paper);
+      line(g,-142,0,142,0,2.4,paper);
+    }
+    g.restore();
+    const drift = t * (high ? 285 : 94);
+    g.save();g.translate(-240,0);
+    repeat(g,blocks(mid,paper),1680,617,-.33*drift,horizon-51,w+520);
+    if (high) {
+      for (let i=0;i<3;i++) {
+        const bx = ((i-1)*1046+480+drift*.7+8648) % 3138 - 755;
+        at(g,bx+289,cy-120,.96,.96);
+        box(g,-254,-115,510,257,ink);
+        box(g,-240,-102,481,231,paper);
+        lettering(g,['行進','反復','同期'][i],0,-2,201,red);
+        for (const d of [-1,1]) City.truss(g,d*184,horizon-cy+170,d*184,139,32,18,6,2,ink);
+        g.restore();
+      }
+    }
+    repeat(g,blocks(ink,paper,1),1540,566,drift*.65-469,horizon+158,w+500);
+    if (!high) {
+      const h = 148;
+      March.procession(g,w+480,horizon-152,h,phase,124,-1,-drift*.37,[1,0,4,2,1,3,4,1],ink,paper,red);
+      City.bridge(g,w+500,horizon-152,25,ink,paper);
+      box(g,0,horizon-128,w+500,143,paper);
+      for (let j=0;j<7;j++) box(g,0,horizon-124+14*j,w+500,1.7,mist);
+      City.truss(g,0,horizon-65,w+500,horizon-65,61,61,26,2.5,mid,false);
+    }
+    repeat(g,blocks(ink,paper,2),2210,813,drift-540,horizon+11,w+500);
+    const height = high ? 463 : 326;
+    March.procession(g,w+500,horizon,height,phase,height*.87,high?-1:1,high ? -drift : drift-440,
+      high?[3,1,0,2,4,3,2,4,1,0]:[4,0,1,3,0,2,0,3,4],night?K:ink,paper,night?gold:red);
+    City.bridge(g,w+550,horizon,h+200,night?K:ink,paper,false);
+    const trussY = horizon + 24;
+    for(let j=0;j<3;j++) City.truss(g,0,trussY+61+j*105,w+550,trussY+61+j*105,49,49,22,7,paper,false);
+    g.restore(); g.restore(); field(s, paper, 122, .85, 3.6);
+  }
+  function piston(g, x, y, u, v, d, ink, light, accent) {
+    const h = Math.hypot(u-x,v-y);
+    at(g,x,y,1,1,-Math.atan2(u-x,v-y));
+    box(g,-d*.51,0,d*1.02,h,ink);
+    box(g,-d*.27,0,d*.54,h,light);
+    box(g,-d*.2,0,d*.16,h,ink);
+    poly(g,[-d,0,d,0,.69*d,h*.58,-.69*d,h*.58],ink);
+    for (let j=0;j<5;j++) box(g,-d*.71,h*.12+j*h*.078,d*1.42,h*.026,light);
+    box(g,-d*.81,h*.55,1.62*d,9,accent);
+    for (const p of [0,h]) {
+      circle(g,0,p,d,ink);
+      circle(g,0,p,d*.71,light,2.6);
+      circle(g,0,p,d*.28,accent);
+    }
+    g.restore();
+  }
+  function load(g,x,y,k,phase,ink,paper,red) {
+    at(g,x,y,k,k);
+    const lift=cos(TAU*2*phase)*12, hips=-238+lift;
+    for(let layer=0;layer<2;layer++) {
+      for(let i=-1;i<=1;i++) {
+        const q=fract(phase+layer*.5+i/3), weight=sin(q*PI*2);
+        const a=i*145+layer*38, b=hips - (i===0 ? 32 : 0);
+        const footX=a+(q<.5? .25-q:(q-.75)-.071*sin(q*4*PI))*337 + i*67;
+        const footY=-17+min(0,weight)*94;
+        const dx=footX-a, dy=footY-b, length=Math.hypot(dx,dy);
+        const reach=Math.sqrt(max(23,156*156-length*length*.25));
+        const jx=(a+footX)*.5+dy*reach/length, jy=(b+footY)*.5-dx*reach/length;
+        piston(g,a,b,jx,jy,26,ink,paper,red);
+        piston(g,jx,jy,footX,footY,20,ink,paper,red);
+        poly(g,[footX-39,footY+18,footX-23,footY-7,footX+32,footY-7,footX+66,footY+18],ink);
+        line(g,footX-29,footY+11,footX+46,footY+11,3,paper);
+      }
+    }
+    g.translate(0,hips-8);
+    const belly = cached('cradle'+ink+paper,774,640,q=>{
+      q.translate(387,579);
+      const rng=random(36742);
+      City.pylon(q,-111,-117,432,ink);
+      City.pole(q,157,-114,313,ink);
+      City.wires(q,-108,-488,157,-404,125,5,1.7,ink);
+      City.wires(q,-108,-433,157,-336,131,3,2,ink);
+      for(let i=0;i<9;i++){
+        const x = rng(-264,246);
+        City.stack(q,x,-128,rng(95,299),rng(14,37),ink,paper,i%2===1);
+      }
+      for(let i=0;i<4;i++) City.horn(q,151,-385+i*49,133-i*13,i%2?.22:-.37,1,ink,paper,red);
+      for(let j=0;j<8;j++) {
+        City.facade(q,-292+70*j,-83,87,rng(57,177),ink,paper,rng,true);
+      }
+      poly(q,[-351,-144,315,-144,373,-73,269,0,-244,0,-337,-76],ink);
+      City.truss(q,-326,-106,329,-106,26,26,14,4,paper);
+      for(let i=0;i<12;i++){
+        box(q,-288+i*48,-67,39,8,paper);
+        box(q,-277+i*48,-50,14,13,red);
+      }
+      for(let i=0;i<7;i++) box(q,-240+i*69,-27,53,6,paper);
+      circle(q,0,-112,134,ink);
+      circle(q,0,-112,122,red);
+      circle(q,0,-112,117,paper,4);
+      City.horn(q,-233,-243,116,.43,-1,ink,paper,red);
+      flakes(q,-241,-77,481,71,.41);
+    });
+    g.drawImage(belly,-387,-579,774,640);
+    g.translate(0,-112);
+    compass(g,112,phase*.67,ink,paper,red);
+    Watcher.draw(g,0,0,192,sin(phase*2)*.4,.3*sin(phase),0,1.04 + .25*cos(phase*4*PI));
+    March.banner(g,-1,-145,299,phase*1.2,ink,red,paper);
+    g.restore();
+  }
+  function engine(s) {
+    const {g,w,h,cx,cy,t,u,kick,beat,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const phase=beat*.5;
+    const x = cx + (still ? 0 : v ? (u-.5)*.65*w : 128*sin(t*.6));
+    const horizon = cy+337;
+    const rise = v ? 1.27 + .32 * u : .84 + .14 * u;
+    const zoom=still?.83:rise;
+    at(g, cx, cy, zoom, zoom, still ? 0 : v ? -.13+.19*u : .026 * sin(t*2));
+    g.translate(-cx,-cy);
+    g.save();
+    g.translate(-w,0);
+    const l = w+cx, y=cy-98;
+    circle(g,l,y,381+kick*9,red);
+    at(g,l,y,1,1);
+    compass(g,424,t*.096,ink,paper,red);
+    ticks(g,458,72,183,4.5,mid,3,t*.06);
+    g.restore();
+    for(let j=0;j<12;j++) {
+      const d=j*.66;
+      March.bird(g,l+(cos(d+t*.3)*666),y+sin(d*2+t*.4)*171-144, .75+.38*cos(d),j+3*t,ink);
+    }
+    repeat(g,blocks(mid,paper),1830,570,-59*t,horizon+13,w*3);
+    repeat(g,blocks(ink,paper),1440,414,-109*t,horizon+89,w*3);
+    g.restore();
+    load(g,x,horizon,1,phase,K,paper,red);
+    at(g,-w,0,1,1);
+    City.bridge(g,w*3,horizon,h,K,paper,false);
+    March.procession(g,w*3,horizon+69,148,phase,130,1,97*t,[3,1,0,4,4,0],K,paper,red);
+    for(let j=0;j<7;j++) box(g,0,horizon+27+j*9,w*3,1.4,paper);
+    g.restore();g.restore();
+    field(s, v?red:ink,134,.69,4.2);
+  }
+  return { march, engine, load, blocks, repeat, piston };
+})();
+
+</script>
+  <script>
+/* The tracks end in a sea suspended above the city. The carp is rigged on a
+   travelling spine: each pair of ribs, fin and scale is attached to a joint. */
+'use strict';
+const Tide = (() => {
+  const { PI, TAU, sin, cos, pow, sqrt, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, bezier } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+  function fin(g, x, y, l, w, dir, angle, wave, ink, light, accent, n) {
+    at(g, x, y, l/145, dir*w/83, angle);
+    const bend = cos(wave)*19;
+    g.beginPath(); g.moveTo(0,0);
+    g.bezierCurveTo(-40,29,-52,69+bend,-164,83+bend);
+    g.bezierCurveTo(-97,38+bend,-87,5,-27,-16); g.closePath();
+    g.fillStyle = accent; g.fill();
+    g.lineWidth=4;g.strokeStyle=ink;g.stroke();
+    for(let i=0;i<n;i++) {
+      const a=i/n;
+      bezier(g, -22*a, -15*a, -32-a*42, 21-21*a,
+        -56-39*a, 61+bend-26*a, -159+38*a, 83+bend-37*a, 1.6, ink);
+      if (i%3===0) bezier(g,-23*a, -14*a, -37-39*a,22-21*a,-55-39*a,56+bend-26*a,-145+35*a,78+bend-35*a,2.3,light);
+    }
+    g.restore();
+  }
+  function fish(g,x,y,size,time,angle=0,dir=1,style=0) {
+    const small = size < 335, t = time * 2.67;
+    const [black, cream, red, brass] = [
+      [K,W,R,'#efb348'], ['#0c262b','#ffe6a2','#f24b28','#efa734'],
+      [K,'#fee4ad','#1c8077','#fb6340'], ['#121930','#eff0e0','#fab743','#f24932']
+    ][style%4];
+    at(g,x,y,size*dir/870,size/870,angle);
+    const joint = k => {
+      const a = t - 6.47*k, wave=sin(a);
+      const sweep = k*k;
+      const x = 354-613*k+27*wave*wave*sweep;
+      const y = -16 + 22*k + 70*sweep*wave + 4*sin(t+k*4.9);
+      const tilt = -.035 + .22*sweep*cos(a) - .192*k*wave;
+      const z = 1 + .13*k*cos(a-.7);
+      const r = z*(9 + 146*pow(max(0,sin(PI*k)),.59)*(1-.72*k) + 19*sweep*sweep);
+      return {x,y,r,tilt};
+    };
+    const tail = joint(1);
+    const ss = sin(t-5.8);
+    fin(g, tail.x+11,tail.y+3,194,113,-1,tail.tilt+ss*.34,t,black,cream,red,small?7:18);
+    fin(g, tail.x+22,tail.y-4,177,105,1,tail.tilt+ss*.34,-t,black,cream,red,small?7:18);
+    const dorsal = joint(.37), pelvic = joint(.62);
+    fin(g,dorsal.x+91,dorsal.y-dorsal.r+26,257,101,-1,dorsal.tilt-.16,t*.76,black,cream,red,small?8:22);
+    fin(g,pelvic.x,pelvic.y+pelvic.r-17,127,65,1,pelvic.tilt+.02,t+.42,black,cream,red,small?6:14);
+    const body = [];
+    for(const d of [-1,1]) for(let j=0;j<=45;j++){
+      const q=joint(d<0 ? j/45 : 1-j/45);
+      body.push(q.x-d*q.r*sin(q.tilt), q.y+d*q.r*cos(q.tilt));
+    }
+    poly(g,body,cream); g.save(); g.clip();
+    // Discontinuous vermilion plates run from the gill cover to the tail.
+    for(let i=0;i<7;i++) {
+      const q=joint(.033+i*.165);
+      const d = i%2===0 ? -.45 : .4;
+      oval(g,q.x,q.y+d*q.r,95-i*4,q.r*(i%3===0?1.25:.69),q.tilt-.12,red);
+      if(i%2!==0) oval(g,q.x-21,q.y-.6*q.r,33,32,q.tilt,black);
+    }
+    g.strokeStyle=black; g.lineWidth=small?2.6:1.7;
+    g.beginPath();
+    const cols = small ? (Ink.compact ? 10 : 15) : 27;
+    for(let j=0;j<cols;j++) {
+      const k=.304+j*.68/cols, q=joint(k), r=q.r;
+      const count=small?4:8;
+      for(let i=-count;i<=count;i++) {
+        const z=(i+.5*(j%2))/count;
+        const d=min(1,abs(z));
+        const yy=(z<0?-1:1)*r*sin(d*PI*.49);
+        const xx=q.x-yy*q.tilt, dy=r*(1-.44*d)/count;
+        const l=492/cols;
+        g.moveTo(xx,q.y+yy-dy);
+        g.bezierCurveTo(xx-l,q.y+yy-dy*.62,xx-l,q.y+yy+dy*.62,xx,q.y+yy+dy);
+        if(!small && (i+j)%3!==0) {
+          g.moveTo(xx+1,q.y+yy-dy*.74);
+          g.bezierCurveTo(xx-l*.73,q.y+yy-dy*.5,xx-l*.73,q.y+yy+dy*.5,xx+1,q.y+yy+dy*.74);
+        }
+      }
+    }
+    g.stroke();
+    if (!small) {
+      for (let j=0;j<9;j++) {
+        g.beginPath();
+        for(let i=0;i<50;i++) {
+          const q=joint(i/50), k=.84+j*.018;
+          g.lineTo(q.x-q.r*q.tilt*k,q.y+q.r*k);
+        }
+        g.lineWidth=j%3===0?2:1;g.strokeStyle=black;g.stroke();
+      }
+    }
+    g.restore(); poly(g,body,black,4.5);
+    const gill=joint(.275), eye=joint(.098);
+    for(let i=0;i<3;i++) {
+      const x=gill.x+14*i;
+      bezier(g,x,gill.y-78,x+51,gill.y+16,x-79,gill.y-2,x+15,gill.y+94,i?2:5.4,black);
+    }
+    at(g,eye.x,eye.y-15,1,1,-.24);
+    circle(g,0,0,29,black); circle(g,0,0,24,brass);
+    ticks(g,22,24,-6,1.7,black,4,t*.33);
+    circle(g,0,0,14,black);circle(g,4,-4,4.8,cream);
+    g.restore();
+    const jaw=joint(0);
+    bezier(g,jaw.x+1,jaw.y+5,325,jaw.y+2,320,jaw.y+28,306,jaw.y+25,5,black);
+    for(let j=0;j<2;j++) {
+      const v=t*.89+j;
+      bezier(g,jaw.x-3,jaw.y+9,436,86,286,188+31*sin(v),141+22*cos(t),130+j*17+33*sin(v),4-j,black);
+      bezier(g,141+22*cos(t),130+j*17+33*sin(v),57,116+34*sin(v),86,191+26*sin(v),-15,174+46*sin(v-.59),2.6-j,black);
+    }
+    fin(g,gill.x-9,gill.y+29,161,91,1,-.145+.25*sin(t+.35),t,black,cream,red,small?8:21);
+    if (!small) {
+      at(g,gill.x-4,gill.y+32,1,1,t*.32);
+      circle(g,0,0,28,black);circle(g,0,0,23,brass);ticks(g,21,22,-8,2.4,black);
+      circle(g,0,0,11,black);cross(g,0,0,6,cream,2);g.restore();
+    }
+    g.restore();
+  }
+  function ridge(seed, ink, paper) {
+    return cached('range'+seed+ink+paper,2048,511,(g,w,h)=>{
+      const rng=random(seed), wave=phase=>sin(phase*TAU);
+      const y = x => {
+        const f=x/w;
+        return 250 + 91*wave(f*3+.02) + 61*wave(f*6-.27) + 23*wave(f*17)
+          + 18*wave(f*24+.32) + 12*wave(f*57) + 8*wave(f*125);
+      };
+      const p = [0,h];
+      for(let j=0;j<=w;j+=4) p.push(j,y(j)+rng(-9,9));
+      p.push(w,h);poly(g,p,ink);
+      g.save();g.clip();
+      for(let j=0;j<(Ink.compact?434:990);j++) {
+        const x=rng(0,w), u=y(x);
+        let l=rng(0,119) * (y(x+43)>u?2:.54);
+        if (j%3===0) l+=67;
+        poly(g,[x-2,u-4,x+6,u+18,x+l*.3,u+l*.64,x+l*.83,u+l,x+l*.28,u+l*.65,x+1,u+17],paper);
+      }
+      for(let j=0;j<148;j++) {
+        const x=rng(0,w), v=rng(330,506), l=rng(23,245);
+        box(g,x,v,l,rng(.3,2.3),paper);
+      }
+      g.restore();
+    });
+  }
+  function clouds(s, ink, speed, opacity=1) {
+    const {g,w,h,t,cy}=s;
+    const mist = cached('cloud'+ink,1600,706,(q,width,height)=>{
+      const rng=random(6490);
+      for (let i=0;i<12;i++) {
+        const x=rng(0,1600),y=rng(12,height),u=rng(124,461);
+        for (let j=0;j<6;j++) {
+          const d=u*rng(.23,.66);
+          const xo=x+rng(-.32,.32)*u, yo=y+rng(-18,18), ht=rng(2,23);
+          q.beginPath();q.roundRect(xo-d,yo-ht*.5,d*2,ht,ht/2);
+          q.fillStyle=ink;q.fill();
+        }
+        line(q,x-u,y+7,x+u,y+7,1.84,ink);
+      }
+    });
+    g.save();g.globalAlpha*=opacity;
+    Avenue.repeat(g,mist,1715,751,-t*speed,cy+231,w);
+    g.restore();
+  }
+  function water(s, y, x, wSun) {
+    const {g,w,h,t,p:[paper,ink,red,mist,mid,gold]} = s;
+    const rng=random(8228);
+    box(g,0,y,w,h-y,paper);
+    for(let j=0;j<(Ink.compact?205:345);j++) {
+      const z=pow(rng(),1.6), d=y+z*(h-y), b=rng(-1,1);
+      const u = x+wSun*b*(.91-.72*z) + 35*sin(t*2+z*63)*z;
+      const len=rng(2,151)*(1-.46*z);
+      box(g,u-len*.5,d,len,1+z*3,j%3===0?gold:red);
+      const a=(rng(0,w)+t*(8+37*z))%w;
+      box(g,a,d,len*rng(.16,1.03),rng(.7,3),abs(x-a)<wSun*.61 ? paper : j%4===1?ink:mid);
+    }
+    line(g,0,y,w,y,2,ink);
+  }
+  function surf(g, x, y, k, a, ink, light, foam) {
+    at(g,x,y,k,k,a);
+    g.beginPath();g.moveTo(-630,288);
+    g.bezierCurveTo(-332,200,-320,-124,-89,-119);
+    g.bezierCurveTo(36,-124,61,-27,1,34);
+    g.bezierCurveTo(-22,-23,-67,-37,-122,17);
+    g.bezierCurveTo(-279,158,79,258,408,278);
+    g.lineTo(410,556);g.lineTo(-629,569);g.closePath();
+    g.fillStyle=ink;g.fill();
+    for(let j=0;j<23;j++) {
+      const d=j*6;
+      bezier(g,-542+d*1.7,327,-323+d,129,-300+d*.43,-105+d*.38,-67,-113+d*.54,j%3?1.8:4,j%3?light:foam);
+    }
+    for(let j=0;j<14;j++){
+      const d=j*4;
+      bezier(g,-91,-116+d*1.3,-234-d,22,-258-d,212+d,302-d,302+d,2,light);
+    }
+    const rng=random(37);
+    for(let j=0;j<107;j++) {
+      const a=rng(-2.93,.28),r=rng(.81,1.1);
+      const x=-70+cos(a)*96*r,y=sin(a)*117*r;
+      const length=rng(3,42);
+      circle(g,x,y,rng(2,11),foam);
+      if(j%4===0) bezier(g,x,y,x+length*.7,y-17,x+length,y+9,x+length,y+22,3.9,foam);
+      circle(g,x+rng(-35,56),y+rng(-46,42),rng(1,4.7),foam);
+    }
+    g.restore();
+  }
+  function ocean(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const rising=v===1 || v===3, dusk=v>=2, d= rising?-1:1;
+    const sunX=cx+d*(still?33:137-262*u), sunY=cy-84+48*sin(t*.46);
+    const base=cy+228;
+    at(g,sunX,sunY,1,1);
+    rays(g,83,213,3100,.024,t*.045,mid);
+    circle(g,0,0,298+kick*5,dusk?gold:red);
+    for(let i=0;i<4;i++) {
+      const a=PI*(1+i*.5)+t*.07;
+      arc(g,0,0,322+7*i,a,a+1.41,2.2,ink);
+    }
+    if(dusk) {
+      circle(g,73+sin(t*.36)*61,-42,247,paper);
+      orbit(g,484,.37,.39,t*.51,ink,8);
+      orbit(g,550,.45,-.29,t*.64,red,4);
+    } else {
+      ticks(g,308,137,15,1.25,ink,5,t*.033);
+      for (const d of [-1,1]) cross(g,396*d,0,12,ink,2);
+    }
+    g.restore();
+    clouds(s,dusk?mid:ink,18,.56);
+    if (rising) {
+      Avenue.repeat(g,Avenue.blocks(mid,paper,1),1973,725,62*t,cy-467,w,true);
+      Avenue.repeat(g,Avenue.blocks(ink,paper),1573,578,103*t,cy-512,w,true);
+      if(cy>480)box(g,0,0,w,cy-475,ink);
+    } else Avenue.repeat(g,ridge(782,mid,mist),2064,468,-19*t,base+86,w);
+    Avenue.repeat(g,ridge(278,mist,paper),1960,396,-39*t,base+103,w);
+    const rng=random(605);
+    for (let i=0;i<13;i++){
+      const x=((rng()*w+ t*(25+2*i))%(w+123))-48;
+      March.bird(g,x,cy-203+87*sin(i+t*.57),rng(.23,.86),2.5*t+i,ink);
+    }
+    water(s,base,sunX,223);
+    field(s,ink,164,.74,.7);
+    for(let i=0;i<3;i++){
+      const a=t*.67+i*2.09;
+      const x=cx+d*(408*cos(a)-278), y=cy-53+172*sin(a);
+      fish(g,x,y,214+i*24,t*1.13+2*i,.24*cos(a),d,i%2+2);
+    }
+    const px=cx+d*(still?25:mix(-.56,.56,u)*min(w,1550));
+    const py=cy+(rising?112-224*u:34)+47*sin(.8*t);
+    const size= min(1110,w*.84) * (still ? .95 : .787+.31*sin(u*PI));
+    fish(g,px,py,size,t*.78,rising? .31-.13*cos(t):.095*sin(t*.98),d,dusk?1:0);
+    if(!rising) {
+      for(const side of [-1,1]) {
+        const y=base+134+sin(.87*t+side)*33;
+        surf(g,cx+side*min(cx*.58,511),y,side===1?.71:.88,side*.04,mist,mid,ink);
+        surf(g,cx+side*min(cx*.87,664),y+55,.91,.03,mid,paper,ink);
+      }
+    } else {
+      const high=base+132+sin(t*1.24)*14;
+      March.procession(g,w,high,145,beat*.5,129,1,0,[4,2,3,1,0,4,1,0],dusk?ink:K,paper,red);
+      City.bridge(g,w,high,h,ink,paper,false);
+    }
+  }
+  function paperBird(g,x,y,size,time,angle,ink,light,red) {
+    at(g,x,y,size/178,size/178,angle);
+    const wave=sin(time*2.27+.36), a=wave*93, b=26*cos(time*2.27);
+    poly(g,[-61,7,-52,-9,67,-13,112,-2,68,-1,47,13,-25,16],light);
+    poly(g,[-16,0,-34,-a-19,-110,-a-29,8,18],red);
+    poly(g,[-106,-a-27,-12,-1,3,4,-59,-a-8],light);
+    poly(g,[-67,13,-127,1,-5,-7,54,-6,71,-24,91,-20,119,-8,76,-12,53,9,-26,23],ink);
+    poly(g,[-17,4,47,6,68,-13,79,-16,53,10,-23,20],red);
+    poly(g,[-26,8,-70,b-a,-56,b-a-31,-48,b-a-38,7,5],ink);
+    poly(g,[-58,b-a-25,-28,0,-11,4,-47,b-a-34],light);
+    circle(g,81,-18,2.5,light);g.restore();
+  }
+  function stillwater(s) {
+    const {g,w,h,cx,cy,u,t,kick,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const y=cy+109, x=cx+79*sin(.28*t);
+    circle(g,x,cy-94,238,gold);
+    circle(g,x,cy-94,261,ink,1.4);
+    circle(g,x,cy-94,273,ink,1);
+    clouds(s,mid,13,.77);
+    Avenue.repeat(g,ridge(78,mid,mist),1850,418,-15*t,y+39,w);
+    Avenue.repeat(g,ridge(539,mist,paper),2060,247,24*t,y+16,w);
+    water(s,y,x,188);
+    const rng=random(203);
+    for(let i=0;i<24;i++) {
+      const d=rng(.15,1), u=i/24;
+      const bx=(u*(w+600)+t*d*166)%(w+600)-281;
+      const by=cy-132-57*d+112*sin(d*2.4+u*7+t*.36);
+      paperBird(g,bx,by,88*d,t*1.43+i,-.17*cos(u*TAU+t),ink,paper,red);
+    }
+    paperBird(g,cx+(still?0:(u-.5)*w*1.34),cy+33+67*sin(t*.63),276,t,-.12,ink,paper,red);
+    field(s,ink,109,.56,.73);
+    for (let i=0;i<9;i++){
+      const dx=(i-4)*299+sin(t*.13)*85-199;
+      const y0=y+92+abs(dx)*.16;
+      line(g,cx+dx,y0,cx+dx,y0-115,4.3,ink);
+      line(g,cx+dx-21,y0-106,cx+dx+21,y0-106,4.5,ink);
+      if(i<8) City.wires(g,cx+dx,y0-110,cx+dx+299,y+92+abs(dx+299)*.16-110,57,3,1,ink);
+      line(g,cx+dx,y0+2,cx+dx-7,y0+98,2.1,mid);
+    }
+  }
+  return { fish, ridge, clouds, water, surf, ocean, paperBird, stillwater };
+})();
+
+</script>
+  <script>
+/* Escapements and the rotating city. Teeth share a pitch and adjacent
+   wheels counter-rotate by the ratio of their tooth counts. */
+'use strict';
+const Machinery = (() => {
+  const { PI, TAU, sin, cos, sqrt, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, aperture, flakes } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+
+  function wheel(g,x,y,r,n,angle,ink,light,accent,heavy=false) {
+    const d=n>34?644:382;
+    const plate=cached('cog'+n+ink+light+accent+heavy,d,d,q=>{
+      q.translate(d/2,d/2);q.scale(d/680,d/680);
+      const points=[], depth=764/n;
+      for(let j=0;j<n;j++) {
+        for(const [a,m] of [[0,0],[.274,0],[.335,1],[.71,1],[.798,0]]) {
+          const theta=TAU*(a+j)/n, radius=329-depth*(1-m);
+          points.push(radius*cos(theta),radius*sin(theta));
+        }
+      }
+      poly(q,points,ink);
+      poly(q,points,light,2.3);
+      circle(q,0,0,324-depth,light,3);
+      circle(q,0,0,303-depth,light,1.4);
+      circle(q,0,0,274-depth,light,7);
+      ticks(q,306-depth,n*3,-16,2,light,3);
+      const spokes=heavy?12:8;
+      for(let j=0;j<spokes;j++){
+        const a=j*TAU/spokes, b=(j+1)*TAU/spokes-.17;
+        q.beginPath();q.arc(0,0,258-depth,a+.12,b);
+        q.arc(0,0,102,b-.071,a+.191,true);
+        q.closePath();q.fillStyle=light;q.fill();
+
+        arc(q,0,0,239-depth,a+.13,b-.02,4,ink);
+        radial(q,a,121,224-depth,3,light);
+        const x=cos(a)*(266-depth), y=sin(a)*(266-depth);
+        circle(q,x,y,13,ink);circle(q,x,y,8,accent);circle(q,x,y,4,ink);
+      }
+      circle(q,0,0,94,ink);circle(q,0,0,81,light,5);
+      circle(q,0,0,67,light,1.7);circle(q,0,0,38,accent);
+      circle(q,0,0,17,ink);
+      ticks(q,59,24,-8,2,light,3);
+      for (const a of [0,PI]) radial(q,a,6,17,4,light);
+    });
+    at(g,x,y,r/330,r/330,angle);
+    g.drawImage(plate,-340,-340,680,680);
+    g.restore();
+  }
+  function gears(s) {
+    const { g,w,h,cx,cy,t,beat,down,kick,u,v,still,p:[paper,ink,red,mist,mid,gold] }=s;
+    const l = still ? 1 : (v ? .96+.71*u : 1.32-.48*u) + kick*.053;
+    at(g,cx,cy,l,l,still ? 0 : (v?-.28*u:.17*sin(t*.92)));
+    rays(g,33,120,4000,.56,t*.13,mist);
+    const a = (floor(beat)+smooth(.05,.61,fract(beat)))*TAU/36;
+    for(let i=0;i<8;i++) {
+      const q = TAU*i/8;
+      wheel(g,592*cos(q),592*sin(q),296,42,a,mid,paper,red,true);
+    }
+    for(let j=-2;j<=2;j++) {
+      const x=j*557;
+      wheel(g,x,-505,278,40,-a,paper,ink,red);
+      wheel(g,x,505,278,40,-a,paper,ink,red);
+    }
+    wheel(g,0,0,351,48,a,ink,paper,red,true);
+    for(const side of [-1,1]) {
+      wheel(g,side*537,0,206,28,-a*48/28+.067,ink,paper,red);
+      wheel(g,side*865,0,137,19,a*48/19,ink,paper,red);
+      for(const e of [-1,1]){
+        wheel(g,side*357,e*319,144,20,-a*48/20,red,ink,paper);
+        const k=beat*PI+side*e*PI/2, x=537*side+117*cos(k), y=117*sin(k);
+        Avenue.piston(g,x,y,x+side*439,e*252,26,ink,paper,red);
+      }
+    }
+    circle(g,0,0,232,paper);
+    circle(g,0,0,222,ink,5);
+    ticks(g,209,60,-34,3.2,ink,5);
+    for(let j=0;j<12;j++) {
+      const angle=(j+1)*TAU/12-PI*.5;
+      at(g,140*cos(angle),140*sin(angle),.68,1);
+      lettering(g,['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ','Ⅹ','Ⅺ','Ⅻ'][j],0,-5,38,ink);
+      g.restore();
+    }
+    for(const side of [-1,1]){
+      const k=side>0?1.08+t*.24:a*3-PI*.5;
+      at(g,0,0,1,1,k);
+      poly(g,[-50,-5,113,-6,113,-13,side>0?143:186,0,113,13,113,6,-50,5],side>0?ink:red);
+      g.restore();
+    }
+    circle(g,0,0,86,red);
+    circle(g,0,0,88,ink,4);
+    Watcher.draw(g,0,0,152,sin(t*1.7)*.42,0,0,1+down*.34);
+    for(const d of [-1,1]) {
+      const a=t*1.8;
+      at(g,0,0,1,1,d*a);
+      arc(g,0,0,364,d,d+1.36,4,ink);
+      arc(g,0,0,371,d,d+1.46,2,ink);
+      g.restore();
+    }
+    g.restore();
+    field(s,paper,101,.8,-2);
+  }
+  function worldPlate(ink,paper,red,light) {
+    return cached('round'+ink+paper+red+light,1456,1456,q=>{
+      const rng=random(52834);
+      q.translate(728,728);
+      for(let j=0;j<80;j++) {
+        const a=TAU*j/80;
+        at(q,0,0,1,1,a);
+        const d=rng(89,199);
+        City.facade(q,-20,-283,rng(36,58),d,light,paper,rng,false);
+        if(j%9===1) {
+          City.pylon(q,0,-297,341,ink,1);
+          Ink.bezier(q,0,-591,112,-514,166,-470,320,-480,2.1,ink);
+          Ink.bezier(q,0,-554,112,-466,166,-437,320,-431,1.5,ink);
+        } else if(j%4===0) City.stack(q,0,-287,rng(190,305),rng(13,25),ink,paper,j%8===0);
+        q.restore();
+      }
+      for(let j=0;j<41;j++) {
+        const a=TAU*j/41;
+        at(q,0,0,1,1,a);
+        City.facade(q,-29,-271,rng(54,83),rng(69,182),ink,paper,rng,true);
+        if(j%7===0) City.horn(q,27,-412,93,-.77,1,ink,paper,red);
+        q.restore();
+      }
+      circle(q,0,0,298,ink);
+      circle(q,0,0,288,paper,5); circle(q,0,0,292,red,2);
+      ticks(q,267,144,15,3.6,paper,4);
+      circle(q,0,0,262,red,3);
+    });
+  }
+  function world(s) {
+    const {g,w,h,cx,cy,t,u,beat,still,kick,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const size = still ? .76 : v===1 ? 1.36 - .63*smooth(0,.73,u) : .84 + .17*sin(u*PI) + kick*.013;
+    const pos = still?0:v===1 ? 377*(1-smooth(0,.73,u)) : sin(u*TAU)*121;
+    at(g,cx,cy+pos,size,size);
+    rays(g,92,151,3600,.166,t*-.041,mist);
+    for(let j=0;j<7;j++) {
+      const a=j*1.3+t*.34;
+      circle(g,693*cos(a),697*sin(a),8+j*4,red);
+      arc(g,0,0,660+j*11,a,a+.71,2,mid);
+    }
+    const city=worldPlate(ink,paper,red,mid);
+    at(g,0,0,1,1,t*.27);
+    g.drawImage(city,-728,-728,1456,1456);
+    g.restore();
+    circle(g,0,0,244,paper);
+    circle(g,0,0,215,red);
+    if (v) {
+      compass(g,195,-t*.39,ink,paper,red);
+      Watcher.crown(g,0,0,331,t*.32);
+      Watcher.draw(g,0,0,332,-.4*sin(t*2.17),0,0,1.26+kick*.11);
+    } else {
+      wheel(g,0,0,223,48,t*.34,ink,paper,red,true);
+      for(let j=0;j<6;j++){
+        const a=TAU*j/6+.28*t;
+        wheel(g,92*cos(a),92*sin(a),48,16,-t*.65,red,ink,paper);
+      }
+    }
+    // A second railway hangs entirely outside the city's gravity.
+    const radius = 634;
+    circle(g,0,0,radius,ink,13); circle(g,0,0,radius,paper,2.4);
+    ticks(g,radius-8,168,-13,3.1,ink);
+    for(let j=0;j<24;j++) {
+      const a=TAU*j/24+beat*.5*March.STRIDE/195*146/(radius+7);
+      const x=sin(a)*(radius+7), y=-cos(a)*(radius+7);
+      if(abs(y*size+pos)>cy+210 || abs(x*size)>cx+210)continue;
+      at(g,x,y,1,1,a);
+      March.walker(g,0,0,146,beat*.5,j%5,1,ink,paper,red,.8);
+      g.restore();
+    }
+    for(let i=0;i<4;i++) orbit(g,1054,(i+2)*.132, -.58+i*1.14 +t*.067,i*PI+.74*t,ink,8,2);
+    g.restore(); field(s,ink,86,.75,1.66);
+  }
+  function shutter(s) {
+    const { g,cx,cy,t,beat,kick,u,down,v,still,p:[paper,ink,red,mist,mid,gold] }=s;
+    const end = still ? 0 : smooth(.82,.93,u);
+    const spin = t*.43 + (still ? 0 : u*u*3.1);
+    const zoom = still ? 1 : .86 + .31*u + down*.07;
+    at(g,cx,cy,zoom,zoom,spin*.15);
+    rays(g,64,200,3400,.19,spin*.17,mist);
+    const radius=301 + kick*21;
+    for(let i=0;i<4;i++) {
+      const d=1-i%2*2;
+      const r=813-i*141;
+      at(g,0,0,1,1,spin*d*.21);
+      rays(g,24,r-82,r+26,.42,0,i%2?mid:mist);
+      circle(g,0,0,r+32,ink,3.3); circle(g,0,0,r-87,ink,7.8);
+      ticks(g,r+34,180,34,3,red,5);
+      g.restore();
+    }
+    for (let i=0;i<12;i++) {
+      at(g,0,0,1,1,i*TAU/12);
+      const q=radius+44*sin(beat*PI+i*PI)+90, travel=q-41*kick;
+      box(g,-45,travel,90,608,paper);box(g,-40,travel,80,568,mid);
+      box(g,-28,travel,56,408,ink);
+      for (let j=0;j<8;j++) box(g,-42,q+j*13,84,5,paper);
+      box(g,-42,q-25,84,23,red);
+      circle(g,0,travel+191,28,paper);circle(g,0,travel+191,14,red);
+      g.restore();
+    }
+    circle(g,0,0,317,red);
+    wheel(g,0,0,335,57,-spin,ink,paper,red,true);
+    circle(g,0,0,226,red);
+    circle(g,0,0,221,ink,5);
+    Watcher.crown(g,0,0,341,spin*.63);
+    Watcher.draw(g,0,0,355,.37*cos(beat),.32*sin(beat),end,1.13+down*.42);
+    compass(g,291,spin,ink,paper,red);
+    const open=still?.61:.43+.16*sin(PI*u)+kick*.027;
+    aperture(g,369,open,-spin*.46,14,paper,ink);
+    compass(g,363,spin*.41,ink,paper,red);
+    if(end>0) {
+      g.save();g.beginPath();g.rect(-3700,-3700,7400,7400);
+      g.arc(0,0,224*(1-end),0,TAU);g.clip('evenodd');
+      g.globalAlpha=end;box(g,-3600,-3600,7200,7200,K);g.restore();
+      const r=(11+1.81*cos(t*10)) * end;
+      circle(g,0,0,r,red);
+      circle(g,0,0,r+12+(1-end)*390,red,1.5);
+    }
+    g.restore();
+    if(!end)field(s,red,147,.68,3.6);
+  }
+  return {wheel, gears, world, shutter, worldPlate};
+})();
+
+</script>
+  <script>
+/* Projective scenes. All vertices are in model space until the final divide.
+   A curved conduit and a tilted, rotating armillary use the same pinhole lens. */
+'use strict';
+const Space = (() => {
+  const { PI, TAU, sin, cos, sqrt, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, aperture, flakes } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+  const lens = (d,x,y,z) => {
+    const k=d/max(1,d-z);
+    return [x*k,y*k,z,k];
+  };
+  function spin(yaw,pitch,roll) {
+    const a=cos(yaw),b=sin(yaw),c=cos(pitch),d=sin(pitch),e=cos(roll),f=sin(roll);
+    return (x,y,z) => {
+      const u=x*a-z*b, v=z*a+x*b, w=y*c-v*d;
+      return [u*e-w*f,u*f+w*e,y*d+v*c];
+    };
+  }
+  function ribbon(g, a,b,c,d,paint) {
+    poly(g,[a[0],a[1],b[0],b[1],c[0],c[1],d[0],d[1]],paint);
+  }
+  function cable(g,a,b,width,color) { line(g,a[0],a[1],b[0],b[1],width,color); }
+  function ring(g, pts, width, color, close = true) {
+    g.beginPath(); g.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);
+    if(close)g.closePath();
+    g.strokeStyle=color;g.lineWidth=width;g.stroke();
+  }
+  function conduit(s) {
+    const {g,w,h,cx,cy,t,u,kick,beat,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const n = v===2 ? 8 : v===1 ? 6 : 12;
+    const speed = still?.27:(v===1?2.5:5/3);
+    const phase = t*speed, swerve = (still?0:1)*(v===2?202:133);
+    const turn = (v===1 ? -.32 : .24) * t;
+    const f=623 + 16*kick;
+    const aperture=331;
+    const slice=(i,radius=1)=>{
+      const k=i-fract(phase);
+      const z=84+max(0,k)*214;
+      const bend=smooth(0,6.7,k)*swerve;
+      const x=bend*cos(.82*t+k*.33), y=bend*sin(.69*t+k*.29);
+      const roll=turn + (v===0 ? .032 : .124) * k + .133*cos(.45*k+.68*t);
+      const pts=Ink.range(n,j=>{
+        const a=roll+TAU*j/n;
+        const r=radius*aperture*(v===1 && j%2 ? 1.14 : 1);
+        return lens(f,x+r*cos(a),y+r*sin(a),f-z);
+      });
+      pts.push(pts[0]);
+      return pts;
+    };
+    at(g,cx,cy,1,1);
+    const end = slice(22);
+    const x=(end[0][0]+end[n/2][0])*.5,y=(end[0][1]+end[n/2][1])*.5;
+    circle(g,x,y,94,v===1?gold:red); circle(g,x,y,44,ink);
+    circle(g,x,y,31,paper);circle(g,x,y,12,red);
+    let back=end;
+    for(let i=21;i>=0;i--){
+      const part = i+floor(phase), a=slice(i), rim=slice(i,.934);
+      const size=a[0][3];
+      const theme=part%4, on=theme===0;
+      for(let j=0;j<n;j++){
+        const b=a[j], c=a[j+1], d=back[j+1], e=back[j];
+        const side=j%2;
+        ribbon(g,b,c,d,e,side ? mist : paper);
+        if(v===2 || side) {
+          const off=v===2?.24:.17;
+          const a1=[mix(b[0],c[0],off),mix(b[1],c[1],off)];
+          const a2=[mix(e[0],d[0],off),mix(e[1],d[1],off)];
+          const a3=[mix(b[0],c[0],1-off),mix(b[1],c[1],1-off)];
+          const a4=[mix(e[0],d[0],1-off),mix(e[1],d[1],1-off)];
+          ribbon(g,a1,a3,a4,a2,v===2?mid:on?red:mid);
+          if(i<10) {
+            cable(g,a1,a2,2*size,ink);
+            cable(g,a3,a4,2*size,ink);
+          }
+        }
+        cable(g,b,e,(side?4:8)*size,side?gold:mid);
+        const w=(v===2 ? 11 : 3)*size;
+        if(i<11 && (j+part)%3===0) {
+          cable(g,b,d,w*.67,v===2?ink:red);
+          if(v!==1)cable(g,c,e,w*.57,v===2?ink:red);
+        }
+        ribbon(g,b,c,rim[j+1],rim[j],on?red:side?mid:mist);
+        if(i<8) {
+          const u=(b[0]+c[0])*.5, v=(b[1]+c[1])*.5;
+          circle(g,u,v,9*size,paper);circle(g,u,v,5*size,ink);
+        }
+      }
+      ring(g,a,2.4*size,ink);
+      ring(g,rim,2.8*size,on?gold:mid);
+      for (let j=0;j<n;j+=2) {
+        const [x,y]=a[j];
+        circle(g,x,y,11*size,red);
+        circle(g,x,y,5*size,ink);
+        if(i<9 && (j+part*2)%n===0 && !still) {
+          const angle=Math.atan2(y,x)+PI*.5;
+          at(g,x,y,size,size,angle);
+          if(v===1) March.walker(g,0,0,123,beat*.5+j,j%5,1,ink,paper,red);
+          else {
+            City.horn(g,0,0,93,.88,-1,ink,paper,red);
+            City.horn(g,0,0,93,-.88,1,ink,paper,red);
+          }
+          g.restore();
+        }
+      }
+      back=a;
+    }
+    g.restore();field(s,gold,127,.66,2.11);
+  }
+  function globe(g,rotate,dist,r,colors,t,mode) {
+    const [paper,ink,red,mist,mid,gold]=colors, n=44, m=22;
+    const sphere = r * dist/sqrt(dist*dist-r*r);
+    circle(g,0,0,sphere,paper);
+    circle(g,0,0,sphere,ink,3);
+    let last;
+    for (let j=0;j<=m;j++) {
+      const a=j/m*PI;
+      const pts=[];
+      for(let i=0;i<n;i++){
+        const b=i*TAU/n;
+        const p=rotate(r*cos(b)*sin(a),r*cos(a),r*sin(b)*sin(a));
+        pts.push(lens(dist,...p));
+        if(j===0||i===0) continue;
+        const u=last[i-1],v=last[i],x=pts[i],y=pts[i-1];
+        if((u[2]+v[2]+x[2]+y[2])*.25<r*r/dist)continue;
+        const active = sin(4*b-6*a)+sin(3*a+b*7)+.7*cos(7*a-b*2)>.37;
+        if ((active && !mode) || (mode && j%3===0)) ribbon(g,u,v,x,y,mode?red:mid);
+        if (i%2===0 || mode) cable(g,u,y,1.4,ink);
+        cable(g,u,v,1.33,j%3===0?gold:ink);
+        if(i%4===0 && j%4===0)circle(g,x[0],x[1],5*x[3],gold);
+      }
+      pts.push(pts[0]);last=pts;
+    }
+    arc(g,0,0,sphere+6,-2.3+t*.21,.3+t*.21,5,gold);
+    ticks(g,sphere+13,108,18,2,ink,6);
+  }
+  function armillary(s) {
+    const {g,cx,cy,w,h,u,t,v,still,beat,kick,down,p:[paper,ink,red,mist,mid,gold]}=s;
+    const scale=still ? .91 : v ? 1.25-.65*sin(PI*u) : .66+.54*smooth(.02,.98,u)+kick*.024;
+    const a=still?0:.25*sin(t*.71);
+    const dx=still?0:sin(t*.81)*141,dy=still?0:cos(t*1.14)*53;
+    field(s,ink,264,.53,.7);
+    at(g,cx+dx,cy+dy,scale,scale,a);
+    const dist=1249;
+    rays(g,74,264,4200,.034,t*.023,mid);
+    for(let i=0;i<3;i++) circle(g,0,0,751+63*i,mist,1.6);
+    for(let i=0;i<6;i++){
+      const a = i*TAU/6+t*.2;
+      cross(g,722*cos(a),722*sin(a),12,ink,2);
+    }
+    const view=spin(t*.6,.56*sin(t*.62)+.23,.28*t);
+    const pieces=[];
+    const path=(i,r,thickness,azimuth,incline,color)=>{
+      const rot=spin(azimuth,incline,(i*.69+t*.22));
+      const count=80;
+      let a,b;
+      for(let j=0;j<=count;j++){
+        const phase=TAU*j/count+t*((i%2===0?.67:-.45)+i*.1);
+        const pt=radius=>lens(dist,...rot(radius*cos(phase),0,radius*sin(phase)));
+        const x=pt(r),y=pt(r+thickness);
+        if(j)pieces.push({z:(x[2]+a[2])*.5, a,b,x,y,color,j,i});
+        a=x;b=y;
+      }
+    };
+    path(0,329,20,0,.51*sin(t*.96)+.65,red);
+    path(1,431,8,.81,t*.37,gold);
+    path(2,526,17,-.96,t*.48+.85,ink);
+    path(3,654,4,1.63,.62*sin(t),mid);
+    path(4,791,36,-.31,.55*cos(t*.65),red);
+    pieces.sort((a,b)=>a.z-b.z);
+    function drawHalf(front) {
+      for(const {z,a,b,x,y,color,j,i} of pieces) {
+        if((z>0)!==front)continue;
+        ribbon(g,a,b,y,x,j%10 ? color : paper);
+        cable(g,a,x,1.4*x[3],ink);cable(g,b,y,1.4*y[3],gold);
+        if(j%5===0)cable(g,x,y,2.1*x[3],paper);
+        if(j%20!==0)continue;
+        const r=(i===4?17:10)*x[3];
+        circle(g,x[0],x[1],r*1.5,paper);
+        circle(g,x[0],x[1],r*1.38,color,3.3);
+        circle(g,x[0],x[1],r,ink);
+        circle(g,x[0]+r*.31,x[1]-r*.36,r*.46,red);
+        if(i%2===0) {
+          const tilt=Math.atan2(x[1]-a[1],x[0]-a[0]);
+          at(g,x[0],x[1],x[3],x[3],tilt);
+          for (const sign of [-1,1]) {
+            box(g,sign*14,-6,sign*37,12,color);
+            for(let k=0;k<5;k++)box(g,sign*(18+k*7),-6,sign*2,12,paper);
+          }
+          g.restore();
+        }
+      }
+    }
+    drawHalf(false);
+    globe(g,view,dist,228+down*4,s.p,t,v);
+    if(v) {
+      at(g,0,0,1,1,-a);
+      Tide.fish(g,0,0,519,t*.8,-.24,1,1);
+      g.restore();
+    }
+    drawHalf(true);
+    g.restore();
+    field(s,gold,54,.67,3);
+  }
+  return { lens, spin, cable, ribbon, ring, conduit, globe, armillary };
+})();
+
+</script>
+  <script>
+/* A four-winged machine. Veins are projected from the same folded surface
+   as the enamel cells. The trailing edge lags the hinge through the stroke. */
+'use strict';
+const Moth = (() => {
+  const { PI, TAU, sin, cos, sqrt, pow, min, max, abs, floor, mix, clamp, fract, smooth,
+    random, BLACK: K, PAPER: W, RED: R, line, circle, poly, box, oval, arc, at,
+    ticks, cross, radial, aperture, bezier } = Ink;
+  const { cached, rays, compass, field, lettering, orbit } = Stage;
+  function wing(g, side, fore, phase, folded, yaw, colors, detail) {
+    const [night, light, scarlet, marine, cyan, gold]=colors;
+    const n=fore ? 17 : 14, d=1940;
+    const ribs=Ink.range(n+1,j=>{
+      const k=j/n, bump=fore?(k-.263)*12:(k-.67)*23;
+      const length = fore ? 168 + 397 * pow(max(0,sin(PI*pow(k,.56))),.74) + 142*Math.exp(-bump*bump)
+        : 108 + 308*pow(max(0,sin(k*PI)),.63) + 168*Math.exp(-bump*bump);
+      const angle = fore ? -1.09 + k*1.34 : .07 + k*1.39;
+      const a = (fore ? -.65 : .69) * .14 * sin(phase+k) + angle;
+      return [cos(a)*length,sin(a)*length,k];
+    });
+    function point(j,r) {
+      const [x,y,k]=ribs[j];
+      const theta=folded + (.14 + r*.12) * sin(phase-2.2*k-.57*r) - side*yaw;
+      const bend=theta+.14*r*r*cos(phase-k*PI);
+      const u=39+x*r*cos(bend);
+      const v=(fore?-54:34)+r*y+12*sin(phase+2*k)*r;
+      const z=x*r*sin(bend)-side*yaw*32;
+      return Space.lens(d,side*u,v,z);
+    }
+    const bands=[.045,.18,.43,.64,.71,.798,.828,.928,.968,1];
+    const grid=bands.map((r,i)=>Ink.range(n+1,j=>point(j,r)));
+    for(let j=0;j<n;j++) {
+      const k=j/n, glow=sin(phase+j*.44)>.68, flip=(j+Number(fore))%3;
+      const pigment=fore ?
+        [gold,flip?redOrBlue(k,scarlet,marine):cyan,scarlet,night,flip?gold:light,night,glow?cyan:marine,gold,night] :
+        [scarlet,gold,marine,night,cyan,night,j%2?scarlet:gold,light,night];
+      for(let i=0;i<bands.length-1;i++){
+        const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+        Space.ribbon(g,a,b,c,d,pigment[i]);
+        Space.cable(g,a,b,2.85,night);
+        if(i===3||i===6||i===8)Space.cable(g,a,d,1.9,gold);
+      }
+      const a=grid[7][j],b=grid[7][j+1];
+      const tx=(a[0]+b[0])*.5,ty=(a[1]+b[1])*.5;
+      circle(g,tx,ty,7.6*a[3],night);circle(g,tx,ty,4.6*a[3],light);
+      if(detail && j%3!==1) {
+        const A=grid[1][j],B=grid[1][j+1],C=grid[3][j],D=grid[3][j+1];
+        for(let m=1;m<6;m++){
+          const v=m*.16;
+          line(g,mix(A[0],B[0],v),mix(A[1],B[1],v),
+            mix(C[0],D[0],v),mix(C[1],D[1],v),m===3?2.7:.94,m===3?light:night);
+        }
+      }
+    }
+    for(const i of [0,5,9])Space.ring(g,grid[i],i===9?4.4:1.7,i===9?gold:night,false);
+    for(const j of [0,n]) Space.ring(g,grid.map(row=>row[j]),4,gold,false);
+    // Optical markings are eccentric rather than concentric with the body.
+    const e=point(fore?7:6,.615), r=(fore?85:64)*e[3];
+    at(g,e[0],e[1],side*r*.01*max(.33,cos(folded-side*yaw)),r*.01,0);
+    circle(g,0,0,109,night);circle(g,0,0,102,light,4);
+    ticks(g,98,49,-19,2.2,gold,7);
+    circle(g,0,0,79,scarlet);circle(g,0,0,64,gold);
+    circle(g,0,0,62,night,2.7);circle(g,7,-2,41,night);
+    circle(g,18,-14,14,light);circle(g,2,1,4,cyan);
+    arc(g,6,-3,51,1.7,4.49,6,light);
+    g.restore();
+  }
+  function redOrBlue(k,a,b) { return k<.56 ? a : b; }
+  function body(g,phase,colors,t) {
+    const [paper,ink,red,mist,mid,gold]=colors;
+    for (const side of [-1,1]) {
+      at(g,0,0,side,1);
+      for (let i=0;i<3;i++) {
+        const x=117+39*i, y=98+i*17;
+        const a=sin(phase+i)*17;
+        line(g,0,3,x,y,8-i*1.4,gold);
+        line(g,x,y,x-6+a,y+63,6-i,gold);
+        line(g,x-6+a,y+63,x+12+a,y+103,3.6,ink);
+        circle(g,x,y,7.7,paper);circle(g,x,y,6,red);
+      }
+      const a = 29 * sin(phase*.4);
+      bezier(g,16,-121,39,-198,155+a,-334,199+a,-329,5,ink);
+      for (let j=0;j<28;j++) {
+        const k=j/28, h=1-k;
+        const x=h*h*h*16+3*h*h*k*39+3*h*k*k*(155+a)+k*k*k*(199+a);
+        const y=-h*h*h*121-3*h*h*k*198-3*h*k*k*334-k*k*k*329;
+        line(g,x,y,x+8+sin(k*PI)*19,y-13,2.6,gold);
+      }
+      circle(g,200+a,-329,13,red);
+      circle(g,200+a,-329,6,ink);
+      g.restore();
+    }
+    for(let j=11;j>=0;j--) {
+      const r=46-j*2.61, x=sin(phase-.5*j)*j*.79, y=32+j*22;
+      oval(g,x,y,r,r*.82,0,paper);
+      oval(g,x,y,r-2,r*.82-2,0,gold,2.7);
+      oval(g,x,y,r*.31,r*.67,0,j%2?mid:red);
+      box(g,x-1.75,y-r*.37,3.5,r*.74,ink);
+    }
+    oval(g,0,-98,53,61,0,paper);
+    oval(g,0,-98,48,55,0,gold,3);
+    for(const d of [-1,1]){
+      oval(g,d*36,-122,19,27,-d*.61,red);
+      circle(g,d*36,-125,13,gold);
+      circle(g,d*36,-126,8,paper); circle(g,d*36+3,-130,3,ink);
+    }
+    circle(g,0,-13,103,paper);
+    circle(g,0,-13,99,gold,3);
+    compassAt(g,0,-13,79,t,gold,paper,red);
+    circle(g,0,-13,68,red);
+    Watcher.draw(g,0,-13,132,.36*sin(2*t),.1,0,1.25+.11*sin(phase));
+  }
+  function compassAt(g,x,y,...args) {
+    g.save();g.translate(x,y);compass(g,...args);g.restore();
+  }
+  function insect(g,x,y,scale,angle,phase,openness,yaw,colors,detail=true) {
+    at(g,x,y,scale,scale,angle);
+    for (const fore of [false,true]) for (const side of [-1,1]) {
+      const lift=.17+.58*cos(phase+(fore?0:-.63));
+      const folded=mix(1.325,lift,openness);
+      wing(g,side,fore,phase,folded,yaw,colors,detail);
+    }
+    body(g,phase,colors,phase*.38);
+    g.restore();
+  }
+  function awakening(s) {
+    const {g,w,h,cx,cy,t,beat,u,kick,down,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const spread=still?1:smooth(.02,1.61,t);
+    const focus=still?1:smooth(0,.98,t);
+    const size=(still?.77:.45+.22*focus+.079*sin(t*1.22)+.25*u+.026*kick)*min(w/1480,1.17);
+    const phase=(still?.36*t:beat*PI*.5+.24*sin(t*2.26)) + PI;
+    const roll=still?0:(v?.24:.13)*sin(t*.92);
+    const y=cy+14+19*cos(phase*.77)+(1-focus)*84;
+    const x=cx+(v?108:59)*sin(t*.72);
+    const p=v ? ['#190f21','#ffeace','#ff5136','#7d182e','#23beaf','#ffc14d'] :
+      ['#091936','#ffefc9','#ff4a2e','#1a568f','#55d3c6','#ffbf49'];
+    at(g,x,y,1,1);
+    rays(g,64,103,3500,.23,t*.094,mist);
+    rays(g,23,94,3500,.025,-t*.144,mid);
+    for(let i=0;i<5;i++) {
+      const k=fract(t*.35+i*.2);
+      g.globalAlpha=.91*(1-k);
+      circle(g,0,0,172+659*k,ink,1.2+3.3*(1-k));
+    }
+    g.globalAlpha=1;
+    circle(g,0,0,322 + down * 12,v?red:gold);
+    compass(g,356,t*.16,ink,paper,red);
+    for(let j=0;j<7;j++) {
+      const a=t*.21+j*.89;
+      orbit(g,559+j*54,.51+.2*sin(t*.62),a,t*.87+j,ink,6,2);
+    }
+    g.restore();
+    field(s,ink,272,.72,3);
+    if(v) {
+      const strip=Avenue.blocks(mist,mid);
+      Avenue.repeat(g,strip,1695,610,-t*138,h+273,w);
+      Avenue.repeat(g,strip,1695,610,t*138,-278,w,true);
+    }
+    insect(g,x,y,size,roll,phase,spread,(still?.07:.273*sin(t*.843))*spread,p);
+    const rng=random(2394);
+    for(let i=0;i<90;i++) {
+      const side=i%2 ? 1:-1, d=fract(rng()+t*(.21+rng()*.19));
+      const u=cos(d*1.3+side)*352;
+      const px=x+side*(288+d*667)+u, py=y+rng(-175,175)+sin(i+4*d)*378;
+      const r=2+d*d*12;
+      if (px<0 || px>w || py<0 || py>h)continue;
+      at(g,px,py,r,r,d*3+i+t);
+      poly(g,[-1.21,0,0,-.42,1.21,0,0,.42],i%5===0?red:gold);
+      g.restore();
+    }
+    if(focus<1){
+      g.save();g.globalAlpha=1-focus;box(g,0,0,w,h,K);g.restore();
+    }
+  }
+  return { insect, awakening };
+})();
+
+</script>
+  <script>
+/* A suspended zoetrope with a different figure on each moving hanger. */
+'use strict';
+const Carousel = (() => {
+  const { PI, TAU, sin, cos, abs, pow, min, max, floor, fract, mix, clamp, smooth, random,
+    BLACK: K, PAPER: W, RED: R, at, arc, box, oval, poly, circle, line, bezier, ticks } = Ink;
+  const { rays, cached, field, compass, orbit, lettering } = Stage;
+  const { lens, spin, cable, ribbon, ring } = Space;
+  function lantern(g,x,y,r,t,ink,paper,red,gold) {
+    at(g,x,y,r/60,r/60,.135*sin(t));
+    box(g,-22,-93,44,38,ink);
+    oval(g,0,0,62,83,0,ink);
+    oval(g,0,0,58,79,0,red);
+    for(let j=0;j<15;j++){
+      const y=(j-7)*9, dx=57*Math.sqrt(1-y*y/(79*79));
+      line(g,-dx,y,dx,y,1.7,ink);
+    }
+    oval(g,0,0,32,79,0,ink,1.8);
+    box(g,-27,70,54,14,ink);box(g,-27,-86,54,14,ink);
+    box(g,-19,73,38,4,gold);box(g,-19,-81,38,4,gold);
+    line(g,0,85,0,128,3.3,ink); circle(g,0,108,6.5,gold);
+    poly(g,[0,121,-15,176,12,176],red);line(g,0,121,0,171,2.4,ink);
+    circle(g,0,0,31,paper);circle(g,0,0,19,ink);
+    circle(g,6,-5,6,gold);
+    g.restore();
+  }
+  function carnival(s) {
+    const {g,w,h,cx,cy,v,u,t,beat,kick,down,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const n=22, a0=(still?.2:.5)*t, fieldOfView=1370;
+    const lift=(still?.25:.38*cos(t*.71));
+    const rot=spin(0,lift,still?.035: (.16+.19*v)*sin(t*.84));
+    const radius=514;
+    const scale=still?.73:v===0 ? .72+.19*sin(u*PI)+.043*down : 1.34-.85*smooth(.24,.86,u)+kick*.025;
+    const shifted=v ? (1-u)*sin(u*PI)*224 : 39*sin(.72*t);
+    at(g,cx+shifted,cy+23,scale,scale);
+    rays(g,34,182,3800,.224,t*.11,mist);
+    circle(g,0,0,361,red);
+    compass(g,396,t*.13,gold,paper,red);
+    for(let j=0;j<4;j++)orbit(g,886+j*86,.39,.27*t+j*.71,t*.76+j*3,mid,8);
+    const project=(angle,r,y) => lens(fieldOfView,...rot(cos(angle)*r,y,sin(angle)*r));
+    const nodes=Ink.range(n,j=>{
+      const a=a0+j*TAU/n;
+      return {
+        a,j,top:project(a,radius,-220),bottom:project(a,radius,198),
+        tip:project(a,radius*1.096,-234),base:project(a,radius*1.082,230)
+      };
+    });
+    const star=project(0,0,-418), centre=project(0,0,9);
+    const faces = nodes.map((A,j)=>{
+      const B=nodes[(j+1)%n];
+      return {A,B,z:(A.top[2]+B.top[2]+A.base[2]+B.base[2])*.25};
+    }).sort((a,b)=>a.z-b.z);
+    function through(front) {
+      for(const {A,B,z} of faces) {
+        if((z>=0)!==front)continue;
+        const d=(A.top[3]+A.base[3])*.5, c=A.j%2===0, sign=c?1:-1;
+        const roof=c?gold:red, iron=front?ink:mid;
+        const a=A.a+PI/n;
+        const back=project(a,radius,-237);
+        const end=project(a,radius,196);
+        const y=52+sin(beat*PI*.5+A.j)*29;
+        if(front) {
+          poly(g,[star[0],star[1],A.tip[0],A.tip[1],B.tip[0],B.tip[1]],roof);
+          const p=project(A.a,radius*.61,-309), q=project(B.a,radius*.61,-309);
+          ribbon(g,p,q,B.top,A.top,c?mid:paper);
+          cable(g,star,A.tip,2.7*d,ink);cable(g,p,q,3.7*d,gold);
+        } else {
+          cable(g,star,A.tip,3.7*d,mid);
+          cable(g,A.top,centre,2.1*d,mist);
+        }
+        cable(g,A.top,A.bottom,5*d,iron);
+        const lamp=project(a,radius,-118+24*sin(t*2+A.j));
+        cable(g,back,lamp,2.4*d,gold);
+        if(d>.49)lantern(g,lamp[0],lamp[1],d*24,t*2+A.j,paper,ink,red,gold);
+        const pl=project(a,radius,198);
+        const theta=Math.atan2(A.top[0]-A.bottom[0],A.bottom[1]-A.top[1]);
+        at(g,pl[0],pl[1],pl[3],pl[3],theta);
+        if(front||d>1.02) {
+          if(v && A.j%3===0) {
+            const k=cos(t*1.9+A.j);
+            City.horn(g,-32,-122+27*k,117,-.62,1,gold,paper,red);
+            line(g,-32,-122+27*k,-32,0,6,ink);
+          } else March.walker(g,0,0,176,beat*.5+A.j*.057,A.j%5,-1,iron,paper,red,.8);
+        } else {
+          line(g,-23,-63,27,-246,4,mid);
+          circle(g,0,-129,41,mid,3);
+        }
+        g.restore();
+        ribbon(g,A.top,B.top,B.tip,A.tip,c?red:gold);
+        ribbon(g,A.bottom,B.bottom,B.base,A.base,c?mid:red);
+        for(const [a,b] of [[A.top,B.top],[A.tip,B.tip],[A.bottom,B.bottom],[A.base,B.base]])cable(g,a,b,3.6*d,iron);
+        for(const p of [A.bottom,A.tip]) {
+          circle(g,p[0],p[1],10.5*d,paper);circle(g,p[0],p[1],6.7*d,gold);
+        }
+        circle(g,back[0],back[1],8*d,iron);
+      }
+    }
+    through(false);
+    const foot=project(0,0,333);
+    cable(g,star,foot,48,mid);cable(g,star,foot,29,paper);cable(g,star,foot,7,gold);
+    circle(g,centre[0],centre[1],171,paper);
+    Machinery.wheel(g,centre[0],centre[1],159,42,t*.28,gold,paper,red);
+    through(true);
+    circle(g,star[0],star[1],31,ink);circle(g,star[0],star[1],21,red);
+    for (const p of [foot,star]) circle(g,p[0],p[1],7,gold);
+    g.restore(); field(s,ink,163,.71,2);
+  }
+  function convoy(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const z = still?0:.051*sin(t*.88);
+    const planetX=cx+sin(t*.35)*179, planetY=cy-76;
+    at(g,planetX,planetY,1,1);
+    rays(g,86,190,3120,.09,t*.015,mist);
+    circle(g,0,0,252,red);
+    circle(g,0,0,259,gold,2);
+    circle(g,0,0,269,gold,1);
+    for (let i=0;i<24;i++) {
+      const k=PI*i/23, y=232*cos(k);
+      const m=sin(k)*210, b=sin(t*.61+k)*56;
+      box(g,-m+b,y,2*m,i%7?1.5:4.2,gold);
+    }
+    g.restore();
+    Tide.clouds(s,mid,29,.64);
+    Avenue.repeat(g,Tide.ridge(465,mid,mist),1976,482,-47*t,h+136,w);
+    Avenue.repeat(g,Tide.ridge(667,mist,paper),1830,420,-83*t,h+172,w);
+    field(s,gold,203,.61,1.7);
+    at(g,cx,cy,1,1,z);
+    // Two trains pass on opposite sides of the same inclined figure eight.
+    const segments=64, a0=TAU*t*.095, rot=spin(0,.12*cos(t*.6),.16);
+    const position=(a,h)=>lens(1516,...rot(784*sin(a),244*sin(a*2)+h,764*cos(a)));
+    const pts=Ink.range(segments,i=>{
+      const a=i*TAU/segments+a0;
+      const p=position(a,-65),q=position(a,36);
+      return {a,p,q,i};
+    });
+    const byDepth=[...pts].sort((a,b)=>a.p[2]-b.p[2]);
+    for(const {i,p,q,a} of byDepth) {
+      const next=pts[(i+1)%segments], k=p[3];
+      const b=next.p;
+      cable(g,p,b,3.4*k,gold);
+      cable(g,position(a,-73),position(next.a,-73),1.7*k,ink);
+      if(i%2) continue;
+      cable(g,p,q,2*k,ink);
+      lantern(g,q[0],q[1],(i%8?25:44)*k,t*1.67+i,paper,ink,i%8?red:gold,mid);
+      if(i%8===0) {
+        const d=cos(a)>0?1:-1;
+        const tilt=Math.atan2((b[1]-p[1])*d,(b[0]-p[0])*d);
+        at(g,p[0],p[1],k,k,tilt);
+        March.walker(g,0,-2,103,beat*.5,i%5,d,ink,paper,red);
+        g.restore();
+      }
+    }
+    g.restore();
+    for(let i=0;i<13;i++){
+      const k=i/13, a=t*(.44+k*.16)+k*4.9;
+      const l=(i%4+1)*.25;
+      Tide.paperBird(g,cx+sin(a)*cx*1.3,cy+266*cos(a*.7+k*2),
+        l*(92+29*cos(a)),i+t*2,-.19*sin(k*8+t),ink,red,gold);
+    }
+  }
+  return { lantern, carnival, convoy };
+})();
+
+</script>
+  <script>
+/* The moving city falls into a twelve-sided mirror. The last drum pattern
+   leaves a single walker and the opening transmission collapsing to a dot. */
+'use strict';
+const Finale = (() => {
+  const { TAU, PI, cos, sin, min, max, floor, pow, abs, fract, smooth, mix, clamp,
+    random, layer, BLACK: K, PAPER: W, RED: R, at, box, circle, oval, arc,
+    line, poly, cross, ticks, radial, bezier, aperture }=Ink;
+  const { field, rays, cached, compass, orbit, lettering }=Stage;
+  let mirror;
+  function bloom(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,down,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const n=12, a=TAU/n;
+    const extent=1300, height=753;
+    mirror ??= layer(extent,height,null,Ink.compact ? .39 : .78);
+    const q=mirror.getContext('2d');
+    q.clearRect(0,0,extent,height); q.save(); q.beginPath(); q.moveTo(0,0);q.lineTo(extent,0);q.lineTo(extent,height);
+    q.closePath();q.clip();box(q,0,0,extent,height,paper);
+    const shift=still?12:122*cos(t*.74);
+    for(const k of [-1,1]) {
+      const px=673+k*389+shift;
+      at(q,px,214+76*sin(.86*t),1,1,t*.087*k);
+      rays(q,33,63,1173,.29,.05*t,mist);
+      circle(q,0,0,214,red);
+      compass(q,223,t*.24,ink,paper,gold);
+      Machinery.wheel(q,0,0,182,32,t*.38,mid,paper,gold,true);
+      q.restore();
+    }
+    at(q,614+shift*.43,134+119*sin(.75*t),1,1,-t*.24);
+    const spires=Machinery.worldPlate(ink,paper,red,mid);
+    q.drawImage(spires,-518,-518,1036,1036);
+    circle(q,0,0,170,red);
+    Watcher.draw(q,0,0,273,sin(t)*.52,.16,0,1.24);
+    q.restore();
+    const p=279+sin(.76*t)*89;
+    const rX=773+p*.34,rY=361+94*cos(t*.8);
+    if (Ink.compact) {
+      const carp=cached('glass-fish',648,286,q=>Tide.fish(q,330,125,562,2.74,0,1,3));
+      at(q,rX,rY,1,1,-.56+.08*sin(t));q.drawImage(carp,-324,-143,648,286);q.restore();
+    } else Tide.fish(q,rX,rY,574,t,-.56,1,3);
+    orbit(q,590,.67,.55,t,ink,12);
+    q.restore();
+    const zoom=still?1.13:max(1.02,.97+.18*sin(t*.6)+.16*down,Math.hypot(cx,cy)/1271);
+    at(g,cx,cy,zoom,zoom,-t*.094);
+    for(let j=0;j<n;j++){
+      const even=j%2===0;
+      at(g,0,0,1,even?1:-1,(even?j:j+1)*a);
+      g.drawImage(mirror,0,-.75,extent,height+1.5);
+      line(g,0,0,extent,0,1.6,gold);
+      g.restore();
+    }
+    const r=129+38*cos(t*.76)+19*down;
+    circle(g,0,0,r,red);
+    compass(g,r,t*.63,ink,paper,gold);
+    Watcher.draw(g,0,0,1.67*r,.47*cos(t*2.7),0,0,1.04+kick*.46);
+    g.restore();
+    field(s,gold,126,.89,1.7);
+  }
+  function recede(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,down,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const grow=still?1:pow(smooth(.56,1,u),3);
+    const zoom=still?.92:.72+u*.32+6.67*grow+.044*kick;
+    const a=still?0:.54*sin(t*.61)+.93*u;
+    at(g,cx,cy,zoom,zoom,a);
+    const skyline=Machinery.worldPlate(ink,paper,red,mid);
+    rays(g,75,180,3900,.146,t*.079,mist);
+    for(let j=0;j<3;j++){
+      const k=fract(t*.217+j/3), z=.79+k*k*1.94;
+      g.save();g.globalAlpha=sin(k*PI)*.89;
+      at(g,0,0,z,z,(j%2?1:-1)*k*.53);
+      g.drawImage(skyline,-728,-728,1456,1456);
+      g.restore();g.restore();
+    }
+    circle(g,0,0,339,red);
+    compass(g,341,t*.37,ink,paper,red);
+    if (grow<.28) {
+      for(let i=0;i<18;i++){
+        const a=TAU*i/18-t*.414;
+        at(g,411*cos(a),411*sin(a),1,1,a);
+        City.horn(g,0,0,118,.39,1,ink,paper,gold);
+        g.restore();
+      }
+    }
+    at(g,0,0,1,1,-a);
+    Watcher.crown(g,0,0,514,t*.23);
+    Watcher.draw(g,0,0,513,(1-grow)*.37*cos(t),.12,0,1.16+kick*.33+grow*1.32);
+    if(!still && grow>.03) {
+      g.save();g.globalAlpha=smooth(.03,.54,grow);
+      at(g,0,0,.16,.16,t*.72);g.drawImage(skyline,-728,-728,1456,1456);
+      circle(g,0,0,298,red);
+      Watcher.draw(g,0,0,436);g.restore();g.restore();
+    }
+    g.restore();g.restore();
+    field(s,ink,180,.67,1+t*.5);
+  }
+  function solitary(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,down,still,v,p:[paper,ink,red,mist,mid,gold]}=s;
+    const horizon=cy+232;
+    const x=still?cx:cx+(u-.5)*.52*w;
+    const drift=t*182;
+    if(!v) {
+      const diameter=245+23*down;
+      circle(g,cx,cy-102,diameter,red);
+      circle(g,cx,cy-102,diameter+28,ink,1.4);
+      circle(g,cx,cy-102,diameter+35,ink,1.7);
+      for(let j=0;j<6;j++) {
+        const k=j%2?1:-1, r=diameter+56+j*14, a=k*t*.41-j*1.664;
+        arc(g,cx,cy-102,r,a,a+1.45,j%2?1.4:3,ink);
+      }
+      for(let i=0;i<21;i++){
+        const k=1-i/21, sprite=sin(t*.41+i*4.9);
+        March.bird(g,cx+sin(i*2.52+t*.22)*w*.61,cy-87-229*k+79*sprite,
+          .29+.48*k,i*2+t*3.4,ink);
+      }
+      Avenue.repeat(g,Avenue.blocks(mid,paper),1323,489,-drift*.32,horizon+184,w);
+      Avenue.repeat(g,Avenue.blocks(ink,paper,2),1690,655,-drift*.78,horizon+21,w);
+    } else {
+      const screens=5, size=402;
+      for(let j=-1;j<screens;j++){
+        const dx=cx+(j-1.52)*(size+77)-t*41;
+        Signal.station(g,s,dx,cy-134,size,-.04,j+2,2);
+        line(g,dx-64,cy+7,dx-85,horizon,9,ink);
+        line(g,dx+64,cy+7,dx+85,horizon,9,ink);
+      }
+      City.wires(g,-45,cy-357,w+45,cy-374,162,6,1.7,ink);
+      circle(g,x,cy+52,154+down*11,red);
+    }
+    if(!v) {
+      g.save();
+      for(let i=0;i<4;i++) {
+        g.globalAlpha=(4-i)*.13*(1-smooth(.48,.94,u));
+        March.walker(g,x-(i+1)*181,horizon,408,beat*.5-i*.073,i+1,1,ink,paper,red);
+      }
+      g.restore();
+    }
+    March.walker(g,x,horizon,v?289:408,beat*.5,v?4:0,1,ink,paper,red);
+    City.bridge(g,w,horizon,h,ink,paper,false);
+    for(let j=0;j<3;j++) {
+      const y=horizon+39+j*12;
+      line(g,0,y,w,y,1.2,paper);
+    }
+    for(let j=-2;j<=w/76+2;j++) {
+      const k=(drift%76);
+      poly(g,[j*76-k,horizon+58,j*76+49-k,horizon+58,j*76+42-k,horizon+68,j*76-7-k,horizon+68],red);
+    }
+    field(s,paper,101,.58,2.75);
+  }
+  function signOff(s) {
+    const {g,w,h,cx,cy,t,u,beat,kick,down,still,p:[paper,ink,red,mist,mid,gold]}=s;
+    const close=smooth(.22,.67,u);
+    const r=still?147:179+down*12-149*close;
+    const a = (1-close)*.19*t;
+    const n = 1-close;
+    g.save();g.globalAlpha=n;
+    at(g,cx,cy,1,1,a);
+    circle(g,0,0,r,red);
+    compass(g,r*1.21, t*.079,ink,paper,red);
+    Watcher.draw(g,0,0,r*1.65,0,0,close,1);
+    g.restore();g.restore();
+    const flash=smooth(.24,.65,u)*(1-smooth(.66,.79,u));
+    if(flash>0) {
+      g.save(); g.globalAlpha=flash;
+      box(g,cx-r*2.3,cy-2,r*4.6,4,ink); circle(g,cx,cy,11,red);g.restore();
+    }
+    const mark=smooth(.65,.84,u);
+    if(mark>0) {
+      g.save();g.globalAlpha=mark;
+      at(g,cx,cy-59,.51,.51);
+      circle(g,0,0,105,red);Watcher.draw(g,0,0,190);
+      g.restore();
+      at(g,cx,cy+50,1,1);
+      const text='PARADE';
+      for(let i=0;i<6;i++) lettering(g,text[i],(i-2.5)*64,0,41,ink);
+      g.restore();
+      g.restore();
+    }
+  }
+  return { bloom, recede, solitary, signOff };
+})();
+
+</script>
+  <script>
+/* One edit list, one master clock. A frame is a pure function of recording
+   time. No simulation needs to catch up after seeking or backgrounding. */
+'use strict';
+const Reel = (() => {
+  const { min, max, abs, sin, cos, PI, TAU, floor, fract, pow, clamp, smooth, box, at, poly } = Ink;
+  const { focus, monitors, chorusLine, speakers } = Signal;
+  const cues = [
+    [0,      focus,      'print'],
+    [6.33,   chorusLine, 'print'],
+    [11.13,  monitors,   'alarm'],
+    [15.93,  speakers,   'print'],
+    [20.73,  Rail.city,  'print'],
+    [30.33,  Rail.city,  'print', 1],
+    [39.93,  Avenue.march, 'print'],
+    [49.53,  Avenue.march, 'gold', 1],
+    [59.13,  Tide.ocean, 'mint'],
+    [68.73,  Tide.ocean, 'print', 1],
+    [78.33,  Machinery.gears, 'print'],
+    [83.13,  Space.conduit, 'jade'],
+    [92.73,  Space.conduit, 'eclipse', 1],
+    [102.33, Machinery.gears, 'eclipse', 1],
+    [111.93, Machinery.world, 'gold', 1],
+    [121.53, Space.armillary, 'jade'],
+    [131.13, Space.conduit, 'dark', 2],
+    [138.33, Machinery.shutter, 'dark'],
+    [147.93, Moth.awakening, 'blue'],
+    [157.53, Carousel.carnival, 'jade'],
+    [167.13, Space.armillary, 'blue', 1],
+    [176.73, Carousel.convoy, 'dusk'],
+    [187.53, Tide.stillwater, 'dusk'],
+    [198.33, monitors, 'eclipse', 1],
+    [207.93, Rail.city,  'dusk', 2],
+    [217.53, Rail.city,  'dusk', 3],
+    [227.13, Avenue.engine, 'mint'],
+    [236.73, Avenue.engine, 'gold', 1],
+    [246.33, Tide.ocean, 'dusk', 2],
+    [255.93, Tide.ocean, 'eclipse', 3],
+    [265.53, Machinery.shutter, 'eclipse', 1],
+    [275.13, Moth.awakening, 'eclipse', 1],
+    [284.73, Carousel.carnival, 'eclipse', 1],
+    [294.33, Finale.bloom, 'eclipse'],
+    [303.93, Finale.recede, 'gold'],
+    [313.53, Finale.solitary, 'print'],
+    [323.13, Finale.solitary, 'print', 1],
+    [332.73, Finale.signOff, 'dark'],
+    [344.067]
+  ];
+  function draw(g, width, height, clock, still = false) {
+    const scale = min(width, height) / 900, w = width / scale, h = height / scale;
+    const cx = w * .5, cy = h * .5;
+    let index = 0;
+    while (index < cues.length - 2 && cues[index + 1][0] <= clock) index++;
+    const [start, render, palette, v = 0] = cues[index];
+    const elapsed = max(0, clock - start), span = cues[index + 1][0] - start;
+    const u = clamp(elapsed / span), p = Stage.palettes[palette];
+    const t = still ? elapsed * .145 + 1.1 : elapsed;
+    const beat = still ? t / .6 : (clock - 1.53) / .6 + 1e-6;
+    const kick = still || clock < 1.53 ? 0 : pow(1 - fract(beat), 5);
+    const down = still || clock < 1.53 ? 0 : pow(1 - fract(beat / 2), 7);
+    g.save();
+    g.scale(scale, scale);
+    box(g, 0, 0, w, h, p[0]);
+    const s = {g,w,h,cx,cy,t,u,clock,beat,kick,down,v,p,still,span};
+    render(s);
+    if (still && index < cues.length - 2) {
+      // A short dip at a cut. There is no rapid alternating shutter.
+      const k = 1 - smooth(.01, .58, min(elapsed, span - elapsed));
+      if (k > 0) { g.globalAlpha = k * .82; box(g,0,0,w,h,Ink.BLACK); }
+    }
+    g.restore();
+  }
+  return { draw, cues };
+})();
+
+</script>
+  <script>
+'use strict';
+const LABELS = {
+  ja: {
+    name: 'パレード', title: 'PARADE', artist: '平沢 進', byline: 'SUSUMU HIRASAWA',
+    alt: '朱い太陽の中の眼。テレビや時計の頭を持つ人々が、鉄塔の街を行進する。',
+    language: '言語', home: 'タイトルに戻る', play: '再生', pause: '一時停止', replay: 'もう一度再生',
+    close: '閉じる', position: '再生位置', mute: '消音', unmute: '消音を解除', volume: '音量',
+    full: '全画面表示', exit: '全画面を閉じる', settings: '上映設定', source: '音源',
+    calm: '動きを抑える', repeat: 'リピート', motionTip: '回転や急なズームを含む映像です。動きを抑えると、ゆっくりとした固定視点で再生します。',
+    shortcuts: 'スペースで再生・停止、左右キーで5秒移動。F で全画面、M で消音、R で動きを抑えます。',
+    cloud: 'NetEase Cloud Music', neteaseLink: 'NetEase で曲を開く', recording: 'ローカル音源',
+    browse: '音声ファイルを選択…', silent: '映像のみ', restartVisual: '映像をゼロに戻す',
+    independent: '音楽の再生・停止は上のプレーヤーで操作します。曲が始まったら、映像の位置を合わせてください。',
+    localTip: '音声はこの端末で再生します。ファイルは送信されません。',
+    cloudTip: '外部プレーヤーで再生できない場合は、お手元の音声ファイルを選択してください。',
+    silentTip: '音声なしで上映します。音源はいつでも切り替えられます。',
+    badAudio: '音声を読み込めません。別のファイルを選んでください。',
+    interrupted: '再生ボタンをもう一度押してください。', noFull: 'この環境では全画面表示を利用できません。',
+    visualPause: '映像を一時停止', visualPlay: '映像を再生', first: '最初から', calming: '動きを抑えています',
+    normal: '通常の動き', onlineNotice: '音楽の操作・映像の時刻合わせは「音源」から',
+    wrongLength: '曲の長さが異なるため、映像とずれることがあります。'
+  },
+  en: {
+    name: 'Parade', title: 'PARADE', artist: 'Susumu Hirasawa', byline: '平沢 進',
+    alt: 'An engraved eye in a vermilion sun. Figures with television and clock heads march beneath the pylons.',
+    language: 'Language', home: 'Return to title', play: 'Play', pause: 'Pause', replay: 'Play again',
+    close: 'Close', position: 'Playback position', mute: 'Mute', unmute: 'Unmute', volume: 'Volume',
+    full: 'Full screen', exit: 'Exit full screen', settings: 'Playback settings', source: 'Audio',
+    calm: 'Reduce motion', repeat: 'Repeat', motionTip: 'The film uses spins and fast zooms. Reduce motion keeps the camera steady and slows the action.',
+    shortcuts: 'Space plays or pauses. Left and right skip 5 seconds. F toggles full screen, M mutes, R changes motion.',
+    cloud: 'NetEase Cloud Music', neteaseLink: 'Open the song on NetEase', recording: 'Local recording',
+    browse: 'Choose an audio file…', silent: 'Visuals only', restartVisual: 'Reset visuals',
+    independent: 'Use the player above to start or pause the music. Reset or nudge the visuals to match when the track starts.',
+    localTip: 'Your file plays on this device. It stays here.',
+    cloudTip: 'If the external player is unavailable, choose your own recording.',
+    silentTip: 'The film plays in silence. You can switch audio sources at any time.',
+    badAudio: 'This audio could not be loaded. Choose another file.',
+    interrupted: 'Press play again to continue.', noFull: 'Full screen is unavailable on this device.',
+    visualPause: 'Pause visuals', visualPlay: 'Play visuals', first: 'From the start', calming: 'Motion reduced',
+    normal: 'Full motion', onlineNotice: 'Open Audio for music controls and sync.',
+    wrongLength: 'This recording has a different duration. The visuals may drift.'
+  },
+  zh: {
+    name: '游行', title: '游行 · PARADE', artist: '平泽 进', byline: 'SUSUMU HIRASAWA',
+    alt: '朱红色的太阳中悬着一只眼睛。顶着电视和时钟的行人穿过电塔林立的城市。',
+    language: '语言', home: '返回封面', play: '播放', pause: '暂停', replay: '重播',
+    close: '关闭', position: '播放进度', mute: '静音', unmute: '取消静音', volume: '音量',
+    full: '全屏', exit: '退出全屏', settings: '播放设置', source: '音源',
+    calm: '减弱动效', repeat: '循环播放', motionTip: '影片包含旋转和快速推进镜头。开启后将使用固定视角，放慢画面运动。',
+    shortcuts: '空格播放或暂停，方向键左右跳转 5 秒。F 全屏，M 静音，R 切换动效。',
+    cloud: '网易云音乐', neteaseLink: '在网易云音乐中打开', recording: '本地音源',
+    browse: '选择音频文件…', silent: '仅看画面', restartVisual: '画面归零',
+    independent: '请在上方播放器中控制音乐的播放和暂停。听到开头时，可将画面归零或微调时间。',
+    localTip: '音频只在当前设备播放，文件不会上传。',
+    cloudTip: '如果外部播放器无法播放，可以选择本地音频文件。',
+    silentTip: '仅播放画面。随时可以切换音源。',
+    badAudio: '音频无法读取，请选择其他文件。',
+    interrupted: '请再按一次播放按钮。', noFull: '当前设备不支持全屏播放。',
+    visualPause: '暂停画面', visualPlay: '播放画面', first: '从头开始', calming: '已减弱动效',
+    normal: '已恢复完整动效', onlineNotice: '在「音源」中控制音乐和校准画面',
+    wrongLength: '当前音频的时长与影片不同，画面可能偏移。'
+  }
+};
+
+</script>
+  <script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const all = q => Array.from(document.querySelectorAll(q));
+  const body = document.body, film = $('film'), g = film.getContext('2d', { alpha: false });
+  const audio = $('soundtrack'), seek = $('seek'), screen = $('screen');
+  const calm = $('calm'), repeat = $('repeat'), gain = $('gain');
+  const duration = 344.067, cloud = 'https://music.163.com/outchain/player?type=2&id=28872585&auto=1&height=66';
+  const clamp = Ink.clamp, wall = () => performance.now() / 1000;
+  const stamp = s => [Math.floor(s / 60), Math.floor(s % 60)].map(v => String(v).padStart(2, '0')).join(':');
+  const isLocal = !audio.hasAttribute('data-online') &&
+    (location.protocol === 'file:' || ['localhost', '127.0.0.1','[::1]'].includes(location.hostname));
+  const bundled = audio.hasAttribute('src');
+  let lang = 'ja', L = LABELS.ja;
+  let mode = bundled || isLocal ? 'local' : 'cloud', hasFile = mode === 'local';
+  let state = 'title', position = 0, origin = 0, scrubbing = false;
+  let panel = '', idle, toast, cloudIntro, objectURL, launch = 0, activeControl;
+  let x = 0, y = 0, gx = 0, gy = 0, firstFrame = wall(), frame = 0, lastPaint = -1;
+  let width = 0, height = 0, dpi = 1, dirty = true;
+  let quality = Ink.compact ? 1 : 0, slowFrames = 0, stableFrames = 0;
+  let lastSample = 0, resizing = false;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  calm.checked = motion.matches;
+  body.classList.toggle('calm', calm.checked);
+  audio.volume = +gain.value / 100;
+  const chapterTimes = [20.73,39.93,78.33,102.33,138.33,147.93,167.13,198.33,227.13,265.53,275.13,313.53];
+  for (const s of chapterTimes) {
+    const tick = document.createElement('i'); tick.style.left = s / duration * 100 + '%'; $('chapters').append(tick);
+  }
+  function message(s, time = 3200) {
+    clearTimeout(toast); $('notice').textContent = s;
+    toast = setTimeout(() => { $('notice').textContent = ''; }, time);
+  }
+  function label(el, text) {
+    el.setAttribute('aria-label', text); el.title = text;
+  }
+  function setIcon(id, name, text) {
+    const b = $(id); b.querySelector('use').setAttribute('href', '#i-' + name); label(b, text);
+  }
+  function cloudActive() { return mode === 'cloud' && !!$('widget').firstChild; }
+  function updateSource() {
+    $('provider').hidden = !cloudActive();
+    $('recording').hidden = !hasFile;
+    $('volume').hidden = mode !== 'local';
+    $('source-tip').textContent = L[mode + 'Tip'];
+    $('source').setAttribute('data-mode', mode);
+    for (const [id, key] of [['online','cloud'],['recording','local'],['silent','silent']]) {
+      $(id).setAttribute('aria-pressed', String(mode === key));
+    }
+    $('audio-mode').title = L.source + ' · ' + (mode === 'local' ? L.recording : L[mode]);
+    $('repeat').parentElement.hidden = mode === 'cloud';
+  }
+  function controls() {
+    const playing = state === 'playing';
+    body.classList.toggle('title-mode', state === 'title');
+    body.classList.toggle('playing', playing);
+    $('enter').tabIndex = state === 'title' ? 0 : -1;
+    const verb = playing ? 'Pause' : 'Play';
+    const action = cloudActive() ? L['visual' + verb] : L[verb.toLowerCase()];
+    setIcon('toggle', state === 'ended' ? 'replay' : playing ? 'pause' : 'play', state === 'ended' ? L.replay : action);
+    setIcon('full', fullScreen() ? 'exit' : 'full', fullScreen() ? L.exit : L.full);
+    const muted = audio.muted || audio.volume === 0;
+    setIcon('mute', muted ? 'mute' : 'sound', muted ? L.unmute : L.mute);
+    $('mute').setAttribute('aria-pressed', String(muted));
+    $('quiet').checked = muted;
+    $('quiet').parentElement.hidden = mode !== 'local';
+    updateSource();
+  }
+  function translate(key) {
+    lang = key; L = LABELS[key];
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : key;
+    document.title = L.name + ' ｜ ' + L.artist;
+    all('[data-string]').forEach(el => el.textContent = L[el.dataset.string]);
+    all('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang === key)));
+    all('[data-close]').forEach(el => label(el, L.close));
+    film.setAttribute('aria-label', L.alt);
+    $('film-name').setAttribute('aria-label', L.name);
+    $('languages').setAttribute('aria-label', L.language);
+    label($('home'), L.home); label($('settings'), L.settings); label($('audio-mode'), L.source);
+    label(gain, L.volume); seek.setAttribute('aria-label', L.position);
+    if ($('widget').firstChild) $('widget').firstChild.title = L.cloud;
+    message('', 0);
+    controls();
+  }
+  function reveal() {
+    body.classList.remove('immersive');
+    clearTimeout(idle);
+    if (state === 'playing' && !panel && !scrubbing) {
+      idle = setTimeout(() => {
+        if (panel || scrubbing || state !== 'playing' || document.activeElement.matches(':focus-visible') && document.activeElement.closest('.chrome')) return;
+        body.classList.add('immersive');
+      }, 2650);
+    }
+  }
+  function showPanel(name, focus = false) {
+    clearTimeout(cloudIntro);
+    $('source').classList.remove('intro');
+    if (panel && panel !== name && focus) activeControl?.focus({ preventScroll: true });
+    panel = name;
+    for (const [id, button] of [['source','audio-mode'], ['options','settings']]) {
+      $(id).hidden = id !== name;
+      $(button).setAttribute('aria-expanded', String(name === id));
+      if (name === id) activeControl = $(button);
+    }
+    if (name && focus) $(name).querySelector('button').focus({ preventScroll: true });
+    reveal();
+  }
+  function clock() {
+    if (state !== 'playing' || scrubbing) return position;
+    return clamp(mode === 'local' ? audio.currentTime : wall() - origin, 0, duration);
+  }
+  function progress(t) {
+    if (!scrubbing) seek.value = t;
+    $('track').style.setProperty('--progress', t / duration * 100 + '%');
+    const time = stamp(t);
+    if ($('elapsed').textContent !== time) {
+      $('elapsed').textContent = time;
+      seek.setAttribute('aria-valuetext', time + ' / ' + stamp(duration));
+    }
+  }
+  function change(next) {
+    const wasTitle = state === 'title';
+    state = next;
+    resize();
+    if (wasTitle && state !== 'title') Cover.release();
+    if (next === 'title') firstFrame = wall();
+    controls(); reveal(); redraw();
+  }
+  function setTime(t) {
+    position = clamp(t, 0, duration); origin = wall() - position;
+    if (mode === 'local' && audio.readyState >= 1) audio.currentTime = Math.min(position, audio.duration || duration);
+    if (state === 'title' || state === 'ended') change('paused');
+    progress(position); redraw();
+  }
+  function pause() {
+    launch++; position = clock(); audio.pause();
+    if (state === 'playing') change('paused');
+  }
+  function unloadWidget() {
+    $('widget').replaceChildren(); updateSource();
+  }
+  function widget() {
+    // Only the user-activated official iframe receives the NetEase track ID.
+    // It controls its own media. The film cannot inspect its playback clock.
+    const iframe = document.createElement('iframe');
+    iframe.title = L.cloud; iframe.allow = 'autoplay'; iframe.src = cloud;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    $('widget').replaceChildren(iframe);
+    updateSource();
+    showPanel('source');
+    $('source').classList.add('intro');
+    cloudIntro = setTimeout(() => {
+      if (panel === 'source' && !$('source').matches(':focus-within, :hover')) {
+        showPanel('');
+        message(L.onlineNotice, 2400);
+      }
+    }, 6400);
+  }
+  async function play() {
+    if (state === 'ended' || position >= duration - .01) setTime(0);
+    const attempt = ++launch;
+    showPanel('');
+    if (mode === 'local') {
+      if (Math.abs(audio.currentTime - position) > .04) audio.currentTime = position;
+      try {
+        await audio.play();
+      } catch (e) {
+        if (attempt !== launch) return;
+        if (e.name === 'NotSupportedError') failed();
+        else if (e.name !== 'AbortError') message(L.interrupted);
+        return;
+      }
+      if (attempt !== launch) return;
+    } else if (mode === 'cloud' && !cloudActive()) {
+      widget();
+    }
+    origin = wall() - position;
+    change('playing');
+  }
+  function toggle() {
+    if (state !== 'playing') { play(); return; }
+    pause();
+    if (cloudActive()) showPanel('source');
+  }
+  function rewind() {
+    pause(); unloadWidget(); showPanel('');
+    position = 0;
+    if (hasFile && audio.readyState >= 1) audio.currentTime = 0;
+    change('title'); progress(0);
+  }
+  function finish() {
+    if (state !== 'playing') return;
+    launch++; audio.pause(); unloadWidget(); showPanel('');
+    if (repeat.checked && mode !== 'cloud') {
+      setTime(0); play(); return;
+    }
+    position = duration; progress(position); change('ended');
+  }
+  function switchTo(next) {
+    const resume = state === 'playing';
+    pause(); unloadWidget(); mode = next;
+    showPanel(''); controls();
+    if (resume || next === 'cloud') {
+      if (next === 'cloud') setTime(0);
+      play();
+    } else if (next === 'local' && audio.readyState >= 1) audio.currentTime = position;
+  }
+  function failed() {
+    const explicit = !!objectURL || bundled;
+    hasFile = false;
+    if (mode !== 'local') { updateSource(); return; }
+    const pending = state !== 'title' || explicit;
+    pause(); mode = 'cloud'; controls();
+    if (pending) { message(L.badAudio); showPanel('source'); }
+  }
+  function choose(file) {
+    if (!file) return;
+    if (state === 'playing') pause();
+    unloadWidget();
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    objectURL = URL.createObjectURL(file);
+    hasFile = true; mode = 'local'; audio.src = objectURL;
+    showPanel(''); controls(); play();
+  }
+  function mute() {
+    if (mode !== 'local') { showPanel('source'); return; }
+    if (audio.volume === 0) { audio.volume = .85; gain.value = 85; audio.muted = false; }
+    else audio.muted = !audio.muted;
+    controls();
+  }
+  function fullScreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  async function full() {
+    try {
+      if (fullScreen()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else await (screen.requestFullscreen || screen.webkitRequestFullscreen).call(screen);
+    } catch { message(L.noFull); }
+  }
+  function changeMotion() {
+    body.classList.toggle('calm', calm.checked);
+    gx = gy = x = y = 0;
+    message(calm.checked ? L.calming : L.normal, 1500);
+    redraw();
+  }
+  // Lower raster cost when several frames miss their deadlines. Use
+  // hysteresis, so one expensive cut cannot start a resize loop. The score
+  // and poses are never resampled. Paused frames get the full resolution.
+  function raster() {
+    const playing = state === 'playing' && !scrubbing;
+    const base = Math.min(width * height * Math.min(devicePixelRatio || 1, 2)**2,
+      state === 'title' ? 2600000 : 1920000);
+    const pixels = playing ? Math.min(base, Math.max(370000, base * [1,.72,.49,.32,.22][quality])) : base;
+    dpi = Math.sqrt(pixels / (width * height));
+    const x = Math.max(1, Math.round(width * dpi)), y = Math.max(1, Math.round(height * dpi));
+    if (x !== film.width || y !== film.height) {
+      film.width = x; film.height = y;
+    }
+    g.setTransform(x / width, 0, 0, y / height, 0, 0);
+  }
+  function resize() {
+    width = Math.max(1, screen.clientWidth); height = Math.max(1, screen.clientHeight);
+    lastSample = slowFrames = stableFrames = 0;
+    resizing = true;
+    redraw();
+  }
+  function sample(now) {
+    const dt = now - lastSample;
+    lastSample = now;
+    if (dt < 16 || dt > 360 || document.hidden) return;
+    if (dt > 49) {
+      stableFrames = 0;
+      if (++slowFrames >= 10 && quality < 4) {
+        quality++; slowFrames = 0; raster();
+      }
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1);
+      if (++stableFrames >= 106 && quality > 0) {
+        quality--; stableFrames = 0; raster();
+      }
+    }
+  }
+  // The sound element is the timebase even when frames are skipped. No
+  // accumulated frame delta is used for camera position, poses or edits.
+  function paint(now) {
+    frame = 0;
+    const cover = state === 'title', playing = state === 'playing';
+    const t = clock();
+    if (playing && t >= duration - .004 && !scrubbing) { finish(); return; }
+    if (dirty || now - lastPaint >= (cover ? 49 : 32) - 1) {
+      if (resizing) { raster(); resizing = false; }
+      else if (playing && !dirty && !scrubbing) sample(now);
+      lastPaint = now; dirty = false;
+      g.save();
+      if (cover) {
+        gx += (x - gx) * .17; gy += (y - gy) * .17;
+        Cover.draw(g, width, height, calm.checked ? .1 : (now / 1000 - firstFrame), gx, gy, dpi);
+      } else {
+        Reel.draw(g, width, height, t, calm.checked);
+        progress(t);
+      }
+      g.restore();
+    }
+    if ((playing && !scrubbing) || (cover && !calm.checked)) frame = requestAnimationFrame(paint);
+  }
+  function redraw() {
+    dirty = true;
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
+  function tip(e) {
+    const r = seek.getBoundingClientRect();
+    const fraction = clamp((e.clientX - r.left) / r.width);
+    const out = $('seek-label');
+    out.hidden = false; out.textContent = stamp(fraction * duration);
+    out.style.left = fraction * 100 + '%';
+  }
+  seek.addEventListener('pointermove', tip);
+  seek.addEventListener('pointerleave', () => { $('seek-label').hidden = true; });
+  seek.addEventListener('pointerdown', e => {
+    position = clock(); scrubbing = true; audio.pause(); tip(e);
+  });
+  seek.addEventListener('input', () => setTime(Number(seek.value)));
+  function commitSeek() {
+    if (!scrubbing) return;
+    scrubbing = false; $('seek-label').hidden = true;
+    setTime(+seek.value);
+    if (state === 'playing') play();
+    reveal();
+  }
+  window.addEventListener('pointerup', commitSeek);
+  window.addEventListener('pointercancel', commitSeek);
+  $('enter').onclick = $('toggle').onclick = toggle;
+  $('home').onclick = rewind;
+  $('audio-mode').onclick = () => showPanel(panel === 'source' ? '' : 'source', true);
+  $('settings').onclick = () => showPanel(panel === 'options' ? '' : 'options', true);
+  all('[data-lang]').forEach(el => el.onclick = () => translate(el.dataset.lang));
+  all('[data-close]').forEach(el => el.onclick = () => showPanel('', true));
+  all('[data-sync]').forEach(el => el.onclick = () => setTime(clock() + Number(el.dataset.sync)));
+  $('resync').onclick = () => {
+    setTime(0);
+    if (state !== 'playing') play();
+    showPanel('');
+  };
+  $('browse').onclick = () => $('file').click();
+  $('file').onchange = e => { choose(e.target.files[0]); e.target.value = ''; };
+  $('silent').onclick = () => switchTo('silent');
+  $('online').onclick = () => cloudActive() ? showPanel('source') : switchTo('cloud');
+  $('recording').onclick = () => switchTo('local');
+  gain.oninput = () => {
+    audio.volume = +gain.value / 100; audio.muted = false; controls();
+  };
+  $('mute').onclick = mute;
+  $('quiet').onchange = mute;
+  $('full').onclick = full;
+  calm.onchange = changeMotion;
+  motion.addEventListener?.('change', () => { calm.checked = motion.matches; changeMotion(); });
+  audio.addEventListener('ended', finish);
+  audio.addEventListener('pause', () => {
+    if (state === 'playing' && mode === 'local' && audio.paused && !audio.ended && !scrubbing) pause();
+  });
+  audio.addEventListener('error', failed);
+  audio.addEventListener('loadedmetadata', () => {
+    if (objectURL && Math.abs(audio.duration - duration) > .7) message(L.wrongLength, 4800);
+    if (mode === 'local' && position > .01) audio.currentTime = Math.min(position, audio.duration);
+  });
+  if (!bundled && isLocal) audio.src = 'local/parade.mp3';
+  for (const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event, controls);
+  addEventListener('resize', resize);
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0]; if (file) choose(file);
+  });
+  let hiddenBeforeTap = false;
+  film.addEventListener('pointerdown', e => {
+    hiddenBeforeTap = body.classList.contains('immersive') && e.pointerType === 'touch';
+    reveal();
+  });
+  film.addEventListener('click', () => {
+    if (panel) { showPanel(''); return; }
+    if (!hiddenBeforeTap) toggle();
+  });
+  addEventListener('pointermove', e => {
+    reveal();
+    if (!calm.checked) {
+      x = clamp(e.clientX / width * 2 - 1, -1, 1);
+      y = clamp(e.clientY / height * 2 - 1, -1, 1);
+    }
+  }, { passive: true });
+  document.addEventListener('focusin', reveal);
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    reveal();
+    if (e.key === 'Escape') { showPanel('', true); return; }
+    if (e.target.matches('input[type=checkbox],button,a') && ['Enter',' '].includes(e.key) && e.target.matches(':focus-visible')) return;
+    if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) {
+      if (e.target === gain) return;
+    }
+    switch (e.key.toLowerCase()) {
+      case ' ': toggle(); break;
+      case 'arrowleft': setTime(clock() - 5); break;
+      case 'arrowright': setTime(clock() + 5); break;
+      case 'home': rewind(); break;
+      case 'f': full(); break;
+      case 'r': calm.checked = !calm.checked; changeMotion(); break;
+      case 'm': mute(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  translate('ja');
+  resize();
+  requestAnimationFrame(() => {
+    $('grain').style.backgroundImage = 'url(' + Ink.substrate().toDataURL() + ')';
+  });
+})();
+
+</script>
+</body>
+</html>
