@@ -61,7 +61,25 @@ function cloak(f,parent,tint){
     return curve([[.385,.32,.025],[.346,.282,.02],[.283,.229,.022],
       [.202,.178,.016],[.215,.151,.025],[.284,.176,.021],[.118,.125,.0]],v);
   });
-  function wind(t,step,force,walk){
+  // A cross section of the coat must enclose both moving legs. Project
+  // the articulated bones onto each panel's radial normal in torso space.
+  // A smooth support function prevents popping as a knee crosses the fabric.
+  function support(a,b,y,d,c,r){
+    const dy=a.y-b.y;
+    const q=a.x*d+a.z*c;
+    const dp=q-(b.x*d+b.z*c);
+    // A tilted leg intersects a horizontal slice in an ellipse. Find its
+    // farthest contact by sweeping a sphere between the two bone endpoints.
+    const peak=y+r*dp/Math.sqrt(dy*dy+dp*dp+1e-12);
+    const k=sat((a.y-peak)/max(.0001,dy));
+    const offset=a.y-k*dy-y;
+    if(abs(offset)>r)return -1;
+    return q-k*dp+sqrt(max(0,r*r-offset*offset));
+  }
+  function clearance(leg,y,d,c){
+    return max(support(leg.hip,leg.knee,y,d,c,.115),support(leg.knee,leg.ankle,y,d,c,.108));
+  }
+  function wind(t,step,force,walk,legs){
     reshape(cloth,n,m,(u,v,i,j)=>{
       const {a,c,d,fold}=pattern[i], [w,h]=rows[j];
       const loose=pow(1-v,2.6);
@@ -71,7 +89,11 @@ function cloak(f,parent,tint){
       const x=w*d*broad+loose*(.101*wave+.052*cos(t*2))*force;
       const z=h*c*broad-(.25+force*.42+.09*wave)*billow+.194*walk*step*d*loose;
       const y=-.698+v*1.289+(.048*wave+.058*sin(7*a+t*2.42)+.089*force)*billow+.015*sin(11*a)*loose;
-      return [x,y,z];
+      if(!legs||y>.094)return [x,y,z];
+      const extent=max(clearance(legs[0],y,d,c),clearance(legs[1],y,d,c));
+      const gap=extent-(x*d+z*c);
+      const push=.5*(gap+sqrt(gap*gap+.00047))*(1-smooth(.032,.094,y));
+      return [x+push*d,y,z+push*c];
     });
   }
   wind(0,0,1,0);
@@ -231,19 +253,27 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
       cuff:paddedSleeve(f,root,tint,true),strap:limb(0x4a2919,'leather',18,1.)};
   });
   const light=carry?lantern(f,root,{detail:false}):null;
+  const toBody=new T.Matrix4();
+  const bones=limbs.map(()=>({hip:V(),knee:V(),ankle:V()}));
   function move(t,phase=0,{stride=0,wind=.6,lean=0,raise=.11,look=0,nod=.0,reach=null,arms=0,glow=1}={}){
     const a=phase*TAU,step=cos(a);
     const hip=.928+.045*stride*sin(a)**2+.007*cos(t*2.72);
     body.position.set(.038*sin(a)*stride,hip,.008);
     body.rotation.set(lean+.088*stride,.14*step*stride,-.053*sin(a)*stride);
     head.rotation.set(nod+.044*cos(t*1.47),look-.12*stride*step,.026*cos(t*1.76));
-    cape(t,step,wind,stride);sash?.blow(t,wind);
+    body.updateMatrix();
+    toBody.copy(body.matrix).invert();
+    sash?.blow(t,wind);
     for(const leg of limbs){
       const d=leg.d,stance=((phase+(d<0?.5:0))%1+1)%1, swing=(stance-.5)*2;
       const lift=stance<.5?0:sin(PI*swing);
       const h=V(.116*d,hip,0);
       const ankle=V(.124*d,.104+lift*.195*stride,(stance<.5?.323-1.292*stance:(swing-.5)*.646-.08*sin(TAU*swing))*stride);
-      const knee=joint(h,ankle,.46);
+      const knee=joint(h,ankle,.423+.029*abs(stride));
+      const bone=bones[d<0?0:1];
+      bone.hip.copy(h).applyMatrix4(toBody);
+      bone.knee.copy(knee).applyMatrix4(toBody);
+      bone.ankle.copy(ankle).applyMatrix4(toBody);
       axis(leg.thigh,h,knee,.084);axis(leg.shin,ankle,knee,.066);leg.knee.position.copy(knee);
       leg.boot.position.copy(ankle);leg.boot.rotation.set(lift*(.51-.76*swing)*stride,.094*d,0);
       const shoulder=V(.233*d+body.position.x,hip+.457,.02+lean*.34-.032*d*stride*step);
@@ -267,6 +297,7 @@ export function traveller(f,parent,{tint=0xc4160c,carry=true,ceramic=false,scarf
         light.burn(t,glow);
       }
     }
+    cape(t,step,wind,stride,bones);
   }
   move(0);
   return {root,head,body,limbs,light,move};
