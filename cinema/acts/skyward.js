@@ -15,7 +15,8 @@ function spill(f,parent,x,y,z,w,height,seed=1){
   const mat=new T.ShaderMaterial({uniforms:{...f.u},side:T.DoubleSide,transparent:true,depthWrite:false,
     vertexShader:vertex.replace('vW=(modelMatrix',`
       p.x+=vUV.y*vUV.y*.261*sin(3.1*vUV.y+clockTime*1.73);
-      p.z+=.186*sin(clockTime*1.7+vUV.y*11.)*vUV.y;
+      p.x+=.051*sin(vUV.y*14.-clockTime*5.1+vUV.x*31.)*vUV.y;
+      p.z+=(.186*sin(clockTime*1.7+vUV.y*11.)+.18*pulse.x)*vUV.y;
       vW=(modelMatrix`),
     fragmentShader:functions+`
       varying vec2 vUV;
@@ -32,7 +33,10 @@ function spill(f,parent,x,y,z,w,height,seed=1){
         float foam=smoothstep(.341,.84,a+.12*b+.23*(veins-.5));
         float brightness=.44+foam*.93+.26*b;
         vec3 water=vec3(.66,.94,.98)*brightness;
-        float f=edge*foam*(1.-smoothstep(.23,.99,u.y))*.793;
+        float spray=texture2D(grit,vec2(u.x*2.9,u.y*.29-clockTime*.47)).g;
+        float thread=texture2D(grit,vec2(u.x*8.3,u.y*.736-clockTime*1.024)).r;
+        float f=edge*max(.18,foam+spray*.51+thread*.43-.32)*(1.-smoothstep(.23,.99,u.y))*.82;
+        water*=.67+.54*thread+.23*veins+.137*pulse.z;
         gl_FragColor=vec4(fogged(water,vW,vD),f);
       }`
   });
@@ -116,40 +120,113 @@ export function breach(f,root){
   };
 }
 
+// Bedding runs across the whole rising island, including the detached
+// blocks. Rest coordinates keep all the faults moving with the rock.
+function basalt(f,pigment=0xffffff){
+  const id='uplift-basalt-'+pigment;
+  if(f.tools.has(id))return f.tools.get(id);
+  const material=finishMaterial(f.u,'cliff',C(pigment),{
+    fragmentShader:surface.replace('// HOOK_SURFACE',`
+      vec3 saddle=p;
+      saddle.y+=.038*p.x-.054*p.z+.368*f+.079*pits;
+      vec4 beds=texture(field,saddle*vec3(.094,.741,.071));
+      vec4 flutes=texture(field,(p+.147*w.yzx)*vec3(.361,.038,.361));
+      float laminae=texture(field,saddle*vec3(.31,2.4,.33)).r;
+      float vein=saddle.y*.77+.118*beds.r-.11*flutes.r;
+      float line=abs(fract(vein)-.5);
+      float split=1.-smoothstep(.009,.041+.024*grit3.r,line);
+      split*=1.-smoothstep(.03,.26,fwidth(vein));
+      float gully=1.-smoothstep(.073,.376,flutes.r+.18*pits);
+      float runoff=smoothstep(.45,.817,flutes.g+.18*w.b);
+      float lichen=smoothstep(.25,.91,n.y+.54*f+.47*pits+.58*flutes.b);
+      vec3 shale=mix(vec3(.57,.663,.714),vec3(1.31,1.04,.811),beds.r);
+      base*=shale*max(.14,.34+.78*laminae+.59*flutes.b+.34*pits);
+      base*=1.-.59*gully-.224*runoff;
+      base=mix(base,vec3(.046,.089,.022)*(.71+.53*grit3.b),lichen*.873);
+      base*=1.-.69*split;
+      height=.51*w.g+.21*grit3.g+.22*beds.g+.148*laminae-.33*split-.56*gully;
+      rough=mix(.89,.337,runoff*(1.-lichen));
+      relief=.126;
+    `)
+  });
+  f.tools.set(id,material);
+  return material;
+}
+
+function outcrop(f,variant,near){
+  return f.geo('outcrop-'+variant+'-'+near,()=>skin(near?17:9,near?9:4,(u,v)=>{
+    const a=u*TAU,x=cos(a),z=sin(a);
+    const split=noise(3.73*x,3.73*z,variant)-.5;
+    const grain=noise(11.6*x+v*2.1,11.6*z-3.1*v,variant+17)-.5;
+    const rim=pow(max(0,sin(PI*v)),.293);
+    const d=rim*(.916+.323*split+.22*grain+.068*sin(v*19.+variant));
+    return [x*d+.16*(v-.5),v-.5+rim*(.049*split+.043*grain+.051*x),z*d];
+  },true));
+}
+
 function island(f,parent,index,scale=1) {
   const r=rng(5921+index),root=group(parent);
-  const radius=8.66;
-  const geom=skin(index<6?99:40,index<6?27:13,(u,v)=>{
+  const near=index<6,veins=basalt(f);
+  const geom=skin(near?154:52,near?49:16,(u,v)=>{
     const a=u*TAU;
-    const n=noise(cos(a)*7,sin(a)*7,index*1.75);
-    const facet=.81+.136*cos(5*a)+.094*sin(13*a+index)+.21*n;
-    const shelf=.061*sin(v*23.+a*2.1)+.062*noise(u*47,v*8,index+7);
-    const d=radius*(.17+.641*smooth(.0,.46,v)+.19*v)*facet*(1.+shelf);
-    const edge=.391+1.614*noise(sin(a)*5,cos(a)*5,index)+.267*sin(a*12.+index);
-    return [d*cos(a)+.641*sin(4*v),-11.79*pow(1.-v,1.193)*edge*.65+.369*(v-1.)*cos(19*a),d*sin(a)];
+    const x=cos(a),z=sin(a);
+    const joint=noise(x*6,z*6,index*1.75)-.5;
+    const flake=noise(x*15+v*.9,z*15-v,index+8)-.5;
+    const terrace=.162*sin(61*v+1.47*x+2.12*z)+.19*noise(x*3+v*21,z*4+v*9,index+4);
+    const d=(7.09-4.51*pow(1-v,1.489)+.429*cos(5*a)+.81*joint+.72*flake+terrace)*smooth(0,.19,v);
+    const y=-11.11*(1-v)+sin(v*PI)*(1.56*joint+.294*flake);
+    return [d*x+.316*sin(5*v),y,d*z];
   },true);
-  f.mesh(root,geom,0x705a4a,'cliff');
+  f.mesh(root,geom,0xffffff,basalt(f,0x705a4a));
+  const blocks=seq(5,i=>outcrop(f,i,near));
   const b=f.batch(root);
   b.put(f.cylinder(33),0x4e5331,'cliff',0,-.28,0,7.336,.66,7.336);
   for(let k=0;k<46;k++){
     const a=r(0,TAU),d=r(5.21,7.4),h=r(.921,6.116);
-    b.put(f.cylinder(6,2.346),0x493f37,'cliff',d*cos(a),-h*.51,d*sin(a),r(.246,.533),h,r(.31,.79),r(-.17,.14),a,r(-.26,.26));
-    b.put(f.bead,0x44532c,'leaf',d*cos(a),.337,d*sin(a),.48,.981,.491);
+    b.put(blocks[k%5],0x625345,veins,d*cos(a),-h*.49,d*sin(a),r(.38,.78),h,r(.49,.96),r(-.12,.114),a,r(-.15,.15));
+    b.put(blocks[(k+1)%5],0x44532c,'leaf',d*cos(a),.168,d*sin(a),.58,.783,.593);
   }
-  const crag=f.geo('slate',()=>new T.DodecahedronGeometry(1,0));
-  const leaf=f.geo('island-vine',()=>skin(3,3,(u,v)=>[(u-.5)*.193*(1-v),-v*1.52,.151*cos(v*4.)]));
-  for(let j=0;j<(index<6?133:29);j++){
-    const a=r(0,TAU),u=r(.0,.961),radius=6.8-u*2.8,h=r(.331,1.711);
+  const leaf=f.geo('island-vine',()=>skin(3,19,(u,v)=>[
+    (u-.5)*.039*(1-v)*(.87+.33*cos(49*v))+.031*sin(11*v),-v*1.52,.041*cos(v*4.)]));
+  for(let j=0;j<(near?133:29);j++){
+    const crag=blocks[j%5];
+    const a=r(0,TAU),u=r(.0,.961),radius=7.16-pow(u,1.5)*4.51,h=r(.331,1.39);
     const x=cos(a)*radius,z=sin(a)*radius,y=-u*9.8;
-    b.put(crag,r.pick([0x78675a,0x4a4951,0x7c7167,0x514338]),'cliff',x,y,z,h,h*r(.51,2.09),h*r(.72,1.61),r(0,TAU),a);
+    b.put(crag,r.pick([0x78675a,0x54535a,0x7c7167,0x514338]),veins,x,y,z,h,h*r(1.7,4.18),h*r(.72,1.36),r(-.23,.21),a);
     if(index<6&&j%5===0){
       b.rod([x,y,z],[x+r(-1.41,.93),y-r(1.94,9.1),z+r(-1.21,1.21)],r(.026,.12),0x654334,'rust',6);
-      b.box(x,-1.23,z,.526,r(3.4,8.1),.513,0x625648,'stone',.086,a);
+      b.put(blocks[(j+3)%5],0x625648,veins,x,-1.89,z,.526,r(3.4,8.1),.513,.086,a);
     }
     if(j<64){
       const X=7.28*cos(a),Z=7.28*sin(a);
       b.put(crag,r.pick([0x626821,0x366139,0x7f8539]),'leaf',X,.116,Z,.876,r(.367,1.186),.77,.0,a);
       b.put(leaf,0x425d23,'leaf',X,-.31,Z,3.321,r(1.16,3.6),3.18,.26,a,.19);
+    }
+  }
+  if(near){
+    const plant=rng(688+index);
+    for(let j=0;j<51;j++){
+      const a=TAU*j/51,x=cos(a),z=sin(a);
+      const reach=plant(1.93,6.81);
+      let tip=[x*6.82,.034,z*6.82];
+      const width=plant(.028,.089);
+      for(let k=1;k<=7;k++){
+        const p=k/7,dist=7.72-.44*p+.251*sin(p*6.27+j);
+        const next=[x*dist+.213*sin(p*4.7),-reach*p*p,z*dist+.136*cos(p*8+j)];
+        b.rod(tip,next,width*(1.11-p),0x4c3b28,'wood',6);
+        if(k<5)b.put(leaf,0x405324,'leaf',...next,2.47,plant(.38,1.87),2.3,.097,a);
+        tip=next;
+      }
+      if(j%3)continue;
+      const trunk=[6.07*x,0,6.07*z],peak=[6.57*x,plant(1.27,2.73),6.57*z];
+      b.rod(trunk,peak,.068,0x3d3126,'wood',7);
+      for(let k=0;k<7;k++){
+        const q=.42+.58*k/7,bend=k*2.397+j;
+        const at=[mix(trunk[0],peak[0],q),peak[1]*q,mix(trunk[2],peak[2],q)];
+        const tuft=[at[0]+.556*cos(bend),at[1]+.186,at[2]+.566*sin(bend)];
+        b.rod(at,tuft,.031,0x372e22,'wood',5);
+        b.put(blocks[k%5],plant.pick([0x2c5432,0x173823,0x365333]),'leaf',...tuft,.463,.356,.375,0,bend);
+      }
     }
   }
   for(let j=0;j<(index<3?19:7);j++){
@@ -162,7 +239,7 @@ function island(f,parent,index,scale=1) {
   if(index<6) {
     for(let k=0;k<3;k++){
       const a=k*2.1+r(.46,1.452);
-      const flow=spill(f,root,7.56*cos(a),.017,7.56*sin(a),r(1.11,2.86),r(29,63),k*6+index);
+      const flow=spill(f,root,7.91*cos(a),.017,7.91*sin(a),r(1.11,2.86),r(29,63),k*6+index);
       flow.rotation.y=PI/2-a;
       const ribbon=spill(f,root,7.86*cos(a+.137),-.09,7.86*sin(a+.137),r(.37,.813),r(19,37),111+index*4+k);
       ribbon.rotation.y=PI/2-a;
@@ -213,7 +290,7 @@ export function uplift(f,root) {
   for(let i=0;i<4;i++)cables.push(cable(f,root,[-5,16,-16],[22,18,-28],12+i*.941,.079,0x393438,.832*i));
   return s=>{
     const {t}=s;
-    mood(s,'sun',{sun:[.32,.479,-1],density:.0068,shadow:[-9,12,-11,27],ev:.87,rays:.117,veil:.571,cloud:.64,bloom:.191});
+    mood(s,'sun',{sun:[.877,.506,.236],density:.0063,shadow:[-9,12,-11,27],ev:.861,rays:.137,veil:.33,cloud:.64,bloom:.196});
     const y=2.36*t-8.91;
     islands.forEach(({set,x,y:base,z},i)=>{
       const impulse=s.eventsAt(s.seconds-.029*i).low;
